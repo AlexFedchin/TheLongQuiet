@@ -471,6 +471,7 @@ class Game {
     const mineDepth = inMine ? Math.min(1, (MINE.mouth.z - camPos.z) / 8) : 0;
     this.indoor = indoor;
     this.time.indoor += (Math.max(indoor, mineDepth) - this.time.indoor) * Math.min(1, dt * 2);
+    this.time.mine = mineDepth;
     this.time.update(this.state === 'title' ? 0 : dt, camPos);
 
     this.updateLights(t);
@@ -478,7 +479,7 @@ class Game {
     this.grass.update(camPos, pl.pos);
     this.sky.mesh.position.copy(camPos);
     const daylight = this.time.daylight;
-    this.fx.update(t, camPos, { rainAmt: this.time.w.rain, daylight, night: ATMOS.uNight.value, light: this.time.sun, wind: this.time.w.wind });
+    this.fx.update(t, camPos, { rainAmt: this.time.w.rain * (1 - Math.max(indoor, inMine)), daylight, night: ATMOS.uNight.value, light: this.time.sun, wind: this.time.w.wind });
     ATMOS.uWet.value = this.time.w.rain;
 
     // audio ambience

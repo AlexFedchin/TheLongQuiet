@@ -52,6 +52,7 @@ export class TimeOfDay {
     this.w = { ...WEATHER.clear };
     this.wTarget = { ...WEATHER.clear };
     this.indoor = 0; // 0..1 dampens fog/vol inside buildings
+    this.mine = 0; // 0..1 underground
     this.lightningT = 0;
     this.nextLightning = 8;
 
@@ -147,7 +148,7 @@ export class TimeOfDay {
 
     this.hemi.color.copy(c.hemiSky);
     this.hemi.groundColor.copy(c.hemiGround);
-    this.hemi.intensity = c.hemiI * 1.7 * (1 - oc * 0.2) * (1 - this.indoor * 0.5) + this.lightningFlash * 3.0;
+    this.hemi.intensity = c.hemiI * 1.7 * (1 - oc * 0.2) * (1 - this.indoor * 0.5) * (1 - this.mine * 0.93) + this.lightningFlash * 3.0;
 
     ATMOS.uSkyTop.value.copy(c.skyTop);
     ATMOS.uSkyHorizon.value.copy(c.skyHor);
@@ -155,10 +156,11 @@ export class TimeOfDay {
     ATMOS.uSunFogColor.value.copy(c.sunFog);
     ATMOS.uSunColor.value.copy(lightColor).multiplyScalar(li);
     const baseFog = 0.0009 + night * 0.0003;
-    ATMOS.uFogDensity.value = baseFog * w.fog * (1 - this.indoor * 0.7);
+    ATMOS.uFogDensity.value = baseFog * w.fog * (1 - this.indoor * 0.7) * (1 - this.mine * 0.97);
     ATMOS.uFogFalloff.value = w.fog > 3 ? 0.006 : 0.011;
     ATMOS.uFogBase.value = -8;
-    ATMOS.uHaze.value = 0.00005 * (w.fog > 3 ? 4 : 1);
+    ATMOS.uHaze.value = 0.00005 * (w.fog > 3 ? 4 : 1) * (1 - this.mine * 0.97);
+    if (this.mine > 0) { ATMOS.uFogColor.value.multiplyScalar(1 - this.mine * 0.9); ATMOS.uSunFogColor.value.multiplyScalar(1 - this.mine * 0.9); }
     ATMOS.uWind.value = w.wind;
 
     const su = this.sky.uniforms;

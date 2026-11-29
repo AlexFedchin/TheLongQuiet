@@ -249,8 +249,16 @@ export function buildWorld() {
   const creekS = new Float32Array(N);
   const creekId = new Uint8Array(N);
 
-  W.paths = PATHS.map((p) => ({ ...p, line: catmull(p.pts, 3) }));
-  W.paths.forEach((p) => rasterizePolyline(p.line, p.width + 8, pathDist, null, pathKind, p.kind === 'road' ? 2 : 1));
+  const pathS = new Float32Array(N);
+  const pathId = new Uint8Array(N);
+  W.paths = PATHS.map((p) => {
+    const line = catmull(p.pts, 3);
+    const cum = [0];
+    for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+    return { ...p, line, cum };
+  });
+  W.paths.forEach((p, pi) => rasterizePolyline(p.line, p.width + 8, pathDist, pathS, pathId, pi + 1, p.cum));
+  for (let i = 0; i < N; i++) if (pathId[i]) pathKind[i] = W.paths[pathId[i] - 1].kind === 'road' ? 2 : 1;
 
   // Creek beds: sample raw terrain along the line, enforce a monotonic descent.
   W.creeks = CREEKS.map((c, ci) => {
@@ -287,11 +295,55 @@ export function buildWorld() {
     }
   }
   W.height = height;
+  gradeTrails(height, pathDist, pathS, pathId, creekDist);
   W.built = true;
 
   for (const k of Object.keys(POI)) POI[k].y = heightAt(POI[k].x, POI[k].z);
   POI.mine.y = POI.mine.floor;
   return W;
+}
+
+// Give every trail a smooth longitudinal profile (no cliffs at pad edges) and blend the ground toward it.
+function gradeTrails(height, pathDist, pathS, pathId, creekDist) {
+  const n = GRID.n;
+  const sample = (x, z) => {
+    const i = Math.round((x + GRID.half) / GRID.cell), j = Math.round((z + GRID.half) / GRID.cell);
+    return height[Math.max(0, Math.min(n - 1, j)) * n + Math.max(0, Math.min(n - 1, i))];
+  };
+  const cells = W.paths.map(() => []);
+  for (let idx = 0; idx < height.length; idx++) if (pathId[idx]) cells[pathId[idx] - 1].push(idx);
+  // Grade trails in order; later trails sample the already-graded ground so junctions agree.
+  W.paths.forEach((p, pi) => {
+    let prof = p.line.map(([x, z]) => sample(x, z));
+    const L = prof.length;
+    for (let k = 0; k < 30; k++) {
+      const next = prof.slice();
+      for (let i = 1; i < L - 1; i++) {
+        let s = 0, c = 0;
+        for (let o = -4; o <= 4; o++) { s += prof[Math.max(0, Math.min(L - 1, i + o))]; c++; }
+        next[i] = s / c;
+      }
+      prof = next;
+    }
+    const maxG = 0.42;
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 1; i < L - 1; i++) { const ds = p.cum[i] - p.cum[i - 1]; prof[i] = clamp(prof[i], prof[i - 1] - maxG * ds, prof[i - 1] + maxG * ds); }
+      for (let i = L - 2; i >= 1; i--) { const ds = p.cum[i + 1] - p.cum[i]; prof[i] = clamp(prof[i], prof[i + 1] - maxG * ds, prof[i + 1] + maxG * ds); }
+    }
+    p.profile = prof;
+    const w = p.width + 0.6;
+    for (const idx of cells[pi]) {
+      const d = pathDist[idx];
+      if (d > w + 7) continue;
+      let lo = 0, hi = p.cum.length - 1;
+      const sv = pathS[idx];
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (p.cum[m] < sv) lo = m; else hi = m; }
+      const t = clamp((sv - p.cum[lo]) / Math.max(1e-3, p.cum[hi] - p.cum[lo]), 0, 1);
+      const target = lerp(prof[lo], prof[hi], t);
+      const m = smoothstep(w + 7, w, d) * smoothstep(4.5, 9, creekDist[idx]); // keep creek channels open
+      height[idx] = lerp(height[idx], target, m);
+    }
+  });
 }
 
 function creekBed(id, s) {
