@@ -59,7 +59,7 @@ export async function runAutotest(game) {
     await frames(4);
     const seen = game.target && game.target.it.id === id;
     expect(seen, 'player can aim at and reach ' + id + (seen ? '' : ` (target: ${game.target ? game.target.it.id : 'none'})`));
-    if (report) S.onReport(id); else S.onInteract(id);
+    if (report) S.onReport(id); else if (it.onUse) it.onUse(game, it); else S.onInteract(id);
     await tick(60);
     await idle();
   };
@@ -77,6 +77,24 @@ export async function runAutotest(game) {
     await S.newGame();
     expect(S.s.day === 1, 'new game starts on day 1');
     await idle();
+    log('--- Cabin interactions');
+    const st = game.world.dynamic.cabinState;
+    const door0 = st.doorOpen;
+    await act('door_cabin');
+    expect(st.doorOpen !== door0, 'door toggles');
+    await act('door_cabin');
+    expect(st.doorOpen === door0, 'door toggles back');
+    await act('desk_lamp'); expect(st.deskLamp, 'desk lamp switches on');
+    await act('stove'); expect(st.stove, 'stove lights');
+    await act('lantern_cabin'); expect(st.lamp !== null, 'lantern responds');
+    await act('tape_player'); expect(st.tape && game.music.playing === 'cassette', 'tape player plays the cassette song');
+    await act('tape_player'); expect(!st.tape, 'tape stops');
+    for (const id of ['book_birds', 'book_manual', 'book_lily', 'corkboard']) { await act(id); expect(S.s.notes.includes(id), 'read ' + id + ' (added to journal)'); }
+    for (const id of ['calendar', 'poster_fire', 'poster_green', 'photo', 'mirror', 'trunk', 'pump', 'coffee']) await act(id);
+    await act('sit_armchair'); expect(!!game.player.seat, 'sat in the armchair');
+    game.player.stand(); expect(!game.player.seat, 'stood up');
+    await act('sit_desk'); expect(!!game.player.seat, 'sat at the desk'); game.player.stand();
+    st.stove = false; st.deskLamp = false; st.lamp = null;
     await act('assignment_note');
     for (const k of ['radio', 'map', 'flashlight']) await act('pickup_' + k);
     expect(S.s.inv.radio && S.s.inv.map && S.s.inv.flashlight, 'took radio, map and flashlight');
