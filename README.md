@@ -73,4 +73,4 @@ src/ui/          HUD, menus, map, journal, notes
 scripts/         icon generator, capture/test tools
 ```
 
-Everything — models, textures, sounds and music — is generated in code. There are no external assets.
+Models, textures, ambience and music are generated in code. Voices (June, Daniel) were recorded locally with Qwen3-TTS and checked with Whisper; a few paintings, snapshots and children's drawings were generated locally with SDXL. See CLAUDE.md for the pipelines.

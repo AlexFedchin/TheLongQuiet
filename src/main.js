@@ -26,6 +26,7 @@ import { Story } from './story/story.js';
 import { Dialogue } from './story/dialogue.js';
 import { CHAPTERS, NOTES } from './story/script.js';
 import { Music } from './audio/music.js';
+import { VoiceBank } from './audio/voice.js';
 import { playIntro } from './cinematic.js';
 import { TIMING } from './engine/timing.js';
 import { runAutotest } from './autotest.js';
@@ -94,6 +95,7 @@ class Game {
     this.ui.sound = { hover: () => this.audio.uiHover(), click: () => this.audio.uiClick() };
     this.story = new Story(this);
     this.dlg = new Dialogue(this.ui, this.audio, this.story);
+    this.dlg.voices = new VoiceBank(this.audio);
     this.player.onStep = (s, k) => this.audio.footstep(s, k);
     this.applySettings();
 

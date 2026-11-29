@@ -4,6 +4,7 @@ import { GeoBuilder, mat4, textTexture, blobGeometry } from '../engine/geo.js';
 import { POI, MINE, heightAt } from './layout.js';
 import { PAL, C, V, frameAt, subFrame, chair, texturedPlane } from './propkit.js';
 import * as T from './textures.js';
+import { withArt } from './textures.js';
 
 const think = (g, text) => g.dlg.play([{ s: 'T', t: text }]);
 
@@ -204,6 +205,13 @@ function lilyDrawingTexture(variant = 0) {
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  const art = ['drawing_tower', 'drawing_castle', 'drawing_cabin'][variant];
+  withArt(art, t, (img) => {
+    const s = Math.max(256 / img.width, 192 / img.height);
+    x.drawImage(img, (img.width - 256 / s) / 2, (img.height - 192 / s) / 2, 256 / s, 192 / s, 0, 0, 256, 192);
+    x.fillStyle = '#5a3a8a'; x.font = '16px "Special Elite", monospace';
+    x.fillText(['ME + DAD', 'DROWNED CASTLE', 'OUR CABIN'][variant], 14, 24);
+  });
   return t;
 }
 

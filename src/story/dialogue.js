@@ -50,6 +50,12 @@ export class Dialogue {
   }
 
   async runLines(lines) {
+    if (this.voices && !TIMING.fast) {
+      const flat = [];
+      const walk = (ls) => { for (const l of ls) { if (l.choice) l.choice.forEach((o) => o.then && walk(o.then)); else flat.push(l); } };
+      walk(lines);
+      this.voices.prefetch(flat);
+    }
     for (const line of lines) {
       if (line.choice) { await this.runChoice(line); continue; }
       await this.line(line);
@@ -64,15 +70,24 @@ export class Dialogue {
     if (l.pause) await wait(l.pause);
     if (l.t === '...') { this.ui.subtitle(speaker, NAMES[speaker], '. . .', l.radio); await wait(1.6); this.ui.subtitle(null); return; }
     let voiceDur = 0;
-    if (PITCH[speaker]) voiceDur = this.audio.murmur(l.t, PITCH[speaker], speaker !== 'S' || radio, speaker === 'D' ? 0.8 : 1);
-    if (speaker === 'D') this.audio.setStatic(0.9, 0.2);
-    const dur = Math.max(2.2, l.t.length * 0.055 + 1.1, voiceDur + 0.6) * TIMING.scale;
+    let handle = null;
+    if (this.voices && !TIMING.fast && this.voices.has(speaker, l.t)) {
+      const p = this.voices.get(speaker, l.t);
+      const buf = p ? await Promise.race([p, wait(0.8)]) : null;
+      if (buf) {
+        const mode = speaker === 'J' ? (l.radio === 'weak' ? 'weak' : 'radio') : speaker === 'D' ? (l.radio === 'tape' ? 'tape' : 'transmission') : 'dry';
+        handle = this.voices.play(buf, mode);
+      }
+    }
+    if (!handle && PITCH[speaker]) voiceDur = this.audio.murmur(l.t, PITCH[speaker], speaker !== 'S' || radio, speaker === 'D' ? 0.8 : 1);
+    if (speaker === 'D') this.audio.setStatic(handle ? 0.45 : 0.9, 0.2);
+    const dur = handle ? (handle.dur + 0.45) / 0.65 : Math.max(2.2, l.t.length * 0.055 + 1.1, voiceDur + 0.6) * TIMING.scale;
     this.skip = false;
     await this.ui.typeSubtitle(speaker, NAMES[speaker], l.t, l.radio, () => this.skip);
     const t0 = performance.now();
     this.skip = false;
     while ((performance.now() - t0) / 1000 < dur * 0.65) {
-      if (this.skip) break;
+      if (this.skip) { if (handle) handle.stop(); break; }
       await wait(0.05);
     }
     this.ui.subtitle(null);

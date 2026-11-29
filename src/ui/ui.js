@@ -13,6 +13,7 @@ export class UI {
     const mk = (id, cls = 'layer') => { const e = el('div', cls); e.id = id; root.appendChild(e); this.layers[id] = e; return e; };
     // loading
     const ld = mk('loading');
+    { const img = new Image(); img.onload = () => { ld.style.backgroundImage = 'url(./art/keyart.jpg)'; }; img.src = './art/keyart.jpg'; }
     ld.innerHTML = '<div class="t">The Long Quiet</div><div class="bar"><i></i></div><div class="s">Preparing the basin</div>';
     // hud
     const hud = mk('hud');

@@ -20,6 +20,17 @@ function grain(x, w, h, n = 1400, a = 0.05) {
   }
 }
 const cache = {};
+// Painted art from public/art (generated locally, see scripts/art). Drawn into the canvas when it loads.
+export function withArt(name, t, draw) {
+  const img = new Image();
+  img.onload = () => { draw(img); t.needsUpdate = true; };
+  img.src = './art/' + name + '.jpg';
+}
+const cover = (x, img, dx, dy, dw, dh) => {
+  const s = Math.max(dw / img.width, dh / img.height);
+  const sw = dw / s, sh = dh / s;
+  x.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, dx, dy, dw, dh);
+};
 const once = (k, f) => cache[k] || (cache[k] = f());
 
 export const plaid = (a = '#9c2a22', b = '#1c1414', c2 = '#c8483a') => once('plaid' + a + b, () => {
@@ -88,7 +99,9 @@ export const corkBoard = () => once('cork', () => {
   x.fillStyle = '#3a4a3a'; x.beginPath(); x.moveTo(-23, 15); x.lineTo(-5, -5); x.lineTo(8, 6); x.lineTo(23, -10); x.lineTo(23, 15); x.fill();
   x.restore();
   grain(x, 512, 340, 1500, 0.05);
-  return tex(c);
+  const t = tex(c);
+  withArt('dock_polaroid', t, (img) => { x.save(); x.translate(470, 300); x.rotate(0.15); cover(x, img, -23, -27, 46, 42); x.restore(); });
+  return t;
 });
 
 export const calendar = () => once('cal', () => {
@@ -112,7 +125,9 @@ export const calendar = () => once('cal', () => {
     if (d === 13) { x.strokeStyle = '#b02a1c'; x.lineWidth = 2.5; x.beginPath(); x.arc(22 + col * 35, 235 + row * 28, 13, 0, 6.28); x.stroke(); }
   }
   grain(x, 256, 380, 900, 0.05);
-  return tex(c);
+  const t = tex(c);
+  withArt('calendar', t, (img) => { cover(x, img, 10, 10, 236, 130); });
+  return t;
 });
 
 export const fireDangerSign = () => once('fire', () => {
@@ -149,7 +164,9 @@ export const poster = () => once('poster', () => {
   x.font = '15px "Josefin Sans", sans-serif'; x.fillText('Every fire starts small.', 150, 378);
   x.fillText('U.S. FOREST SERVICE', 150, 402);
   grain(x, 300, 420, 2200, 0.08);
-  return tex(c);
+  const t = tex(c);
+  withArt('poster', t, (img) => { cover(x, img, 16, 16, 268, 290); grain(x, 300, 420, 1200, 0.06); });
+  return t;
 });
 
 export const radioPanel = () => once('radio', () => {
@@ -220,7 +237,9 @@ export const photo = () => once('photo', () => {
   x.beginPath(); x.arc(84, 70, 8, 0, 6.28); x.fill(); x.fillRect(78, 78, 12, 26);
   x.beginPath(); x.arc(110, 72, 7, 0, 6.28); x.fill(); x.fillRect(105, 79, 11, 24);
   x.fillStyle = 'rgba(255,240,210,0.25)'; x.fillRect(10, 10, 180, 120);
-  return tex(c);
+  const t = tex(c);
+  withArt('coast_photo', t, (img) => { cover(x, img, 10, 10, 180, 120); });
+  return t;
 });
 
 export const bookCover = (title, color, fg = '#f2e2b8') => once('book' + title, () => {

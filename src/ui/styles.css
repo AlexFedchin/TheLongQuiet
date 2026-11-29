@@ -167,3 +167,9 @@ body { font-family: 'Josefin Sans', sans-serif; color: var(--ink); user-select: 
 #cinelayer .tcard h1 { font-weight: 300; font-size: clamp(48px, 7vw, 120px); letter-spacing: 0.24em; line-height: 0.95; text-align: center; text-transform: uppercase; color: #f4ead6; }
 #cinelayer .tcard h1 b { font-weight: 700; display: block; }
 #cinelayer .tcard.on h1 { animation: titleIn 4s ease both; }
+
+/* loading screen key art (public/art/keyart.jpg, generated locally) */
+#loading { background-color: #0d0b10; background-position: center; background-size: cover; background-repeat: no-repeat; }
+#loading::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13,11,16,0.35) 0%, rgba(13,11,16,0.55) 55%, rgba(13,11,16,0.92) 100%); }
+#loading > * { position: relative; }
+#loading .t { font-size: 22px; letter-spacing: 0.7em; color: #f4ead6; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }

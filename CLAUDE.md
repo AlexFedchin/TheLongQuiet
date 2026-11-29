@@ -19,3 +19,12 @@ First-person narrative game (three.js + Vite, packaged with Electron). See READM
 - Terrain is a 2 m height grid (`layout.js`); `heightAt` matches the mesh triangles exactly. Trails get graded profiles (`gradeTrails`) — after map edits run `node scripts/dev/slopes.mjs` so trail grades stay well under the 125% climb limit.
 - Story sequences are async; saving is blocked while `story.busy` or a dialogue is playing.
 - Use `TIMING`/`wait` from `src/engine/timing.js` for any delay in story/UI so the automated test can fast-forward it.
+
+## Local AI assets (voice + art)
+
+Models and the CUDA Python envs live in the user's other project (`F:\LastBastion\last-bastion\scripts\{audio,art}\.cache`). RTX 3070 Ti, 8 GB — run TTS and SDXL one at a time.
+
+- **Voices** (June, Daniel; Sam is the unvoiced player): `node scripts/voice/extract_lines.mjs` → `<venv-qwen>/python scripts/voice/record.py` (Qwen3-TTS VoiceDesign makes one reference per character, Base clones every line from it) → `<venv-qwen>/python scripts/voice/qa.py` (Whisper WER check, deletes failed takes) → re-run `record.py` until QA passes. Output: `public/voice/*.ogg` + `public/voice/lines.json` keyed `"J|text"`. Radio/tape processing is applied at runtime in `src/audio/voice.js`, so editing a line only needs that line re-recorded.
+  `<venv-qwen>` = `F:\LastBastion\last-bastion\scripts\audio\.cache\venv-qwen\Scripts`.
+- **Art**: `<venv-art>/python scripts/art/generate.py [shot]` → candidates in `scripts/art/.cache/out/` → chosen ones resized into `public/art/<shot>.jpg`. Textures draw a canvas fallback and swap the painting in when the file exists (`withArt` in `src/world/textures.js`). Never generate text in images; draw it on the canvas.
+  `<venv-art>` = `F:\LastBastion\last-bastion\scripts\art\.cache\venv\Scripts`.

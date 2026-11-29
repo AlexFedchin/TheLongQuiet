@@ -6,3 +6,5 @@ release/
 build/icon.png
 build/icon.ico
 captures/
+scripts/voice/.cache/
+scripts/art/.cache/

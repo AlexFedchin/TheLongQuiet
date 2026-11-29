@@ -1,0 +1,85 @@
+"""The Long Quiet — automatic listening test for recorded voice takes.
+
+Whisper (large-v3-turbo, local) transcribes every take; the word error rate against the script
+flags slurred, skipped or invented words. Failed takes are deleted so record.py re-records them.
+
+    <venv>/python scripts/voice/qa.py [--max-wer 0.3] [--keep]
+Writes scripts/voice/.cache/qa.json.
+"""
+import json
+import os
+import re
+import sys
+
+import numpy as np
+import soundfile as sf
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CACHE = os.path.join(HERE, '.cache')
+TAKES = os.path.join(CACHE, 'takes')
+WHISPER = os.environ.get('WHISPER_MODEL', r'F:\LastBastion\last-bastion\scripts\audio\.cache\models\whisper\large-v3-turbo.pt')
+sys.path.insert(0, HERE)
+from record import spoken  # noqa: E402
+
+NUM = {'one': '1', 'two': '2', 'three': '3', 'four': '4', 'five': '5', 'six': '6', 'seven': '7', 'eight': '8', 'nine': '9', 'zero': '0'}
+
+
+def words(s):
+    s = s.lower().replace('’', "'")
+    s = re.sub(r"[^a-z0-9' ]+", ' ', s)
+    out = []
+    for w in s.split():
+        w = w.strip("'")
+        if w in ('uh', 'um', 'hmm', 'mm'):
+            continue
+        out.append(NUM.get(w, w))
+    return out
+
+
+def wer(ref, hyp):
+    r, h = words(ref), words(hyp)
+    d = np.zeros((len(r) + 1, len(h) + 1), int)
+    d[:, 0] = np.arange(len(r) + 1)
+    d[0, :] = np.arange(len(h) + 1)
+    for i in range(1, len(r) + 1):
+        for j in range(1, len(h) + 1):
+            d[i, j] = min(d[i - 1, j] + 1, d[i, j - 1] + 1, d[i - 1, j - 1] + (r[i - 1] != h[j - 1]))
+    return d[len(r), len(h)] / max(1, len(r))
+
+
+def main():
+    args = sys.argv[1:]
+    max_wer = float(args[args.index('--max-wer') + 1]) if '--max-wer' in args else 0.3
+    import whisper
+    model = whisper.load_model(WHISPER, device='cuda')
+    lines = json.load(open(os.path.join(CACHE, 'lines.json'), encoding='utf8'))
+    report, failed = [], 0
+    for l in lines:
+        p = os.path.join(TAKES, l['id'] + '.wav')
+        if not os.path.exists(p):
+            continue
+        a, sr = sf.read(p, dtype='float32')
+        if sr != 16000:
+            from scipy.signal import resample_poly
+            a = resample_poly(a, 16000, sr).astype(np.float32)
+        hyp = model.transcribe(a, language='en', fp16=True)['text'].strip()
+        ref = spoken(l['text'])
+        e = wer(ref, hyp)
+        dur = len(a) / 16000
+        n = max(1, len(words(ref)))
+        pace = dur / n  # seconds per word
+        bad = e > max_wer or pace > 1.2 or pace < 0.18
+        report.append({'id': l['id'], 'who': l['who'], 'text': l['text'], 'hyp': hyp, 'wer': round(e, 3), 'pace': round(pace, 2), 'ok': not bad})
+        if bad:
+            failed += 1
+            print(f"FAIL {l['id']} wer={e:.2f} pace={pace:.2f}\n   ref: {ref}\n   got: {hyp}", flush=True)
+            if '--keep' not in args:
+                os.remove(p)
+    json.dump(report, open(os.path.join(CACHE, 'qa.json'), 'w', encoding='utf8'), indent=1, ensure_ascii=False)
+    ok = len(report) - failed
+    mean = np.mean([r['wer'] for r in report]) if report else 0
+    print(f'QA: {ok}/{len(report)} takes pass, mean WER {mean:.3f}', flush=True)
+
+
+if __name__ == '__main__':
+    main()
