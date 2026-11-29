@@ -11,11 +11,14 @@
   "scripts": {
     "dev": "vite",
     "build:web": "vite build",
-    "start": "vite build && electron .",
+    "start": "node scripts/make-icon.mjs && vite build && electron .",
     "electron": "electron .",
     "icon": "node scripts/make-icon.mjs",
     "dist": "node scripts/make-icon.mjs && vite build && electron-builder --win portable nsis",
-    "dist:portable": "node scripts/make-icon.mjs && vite build && electron-builder --win portable"
+    "dist:portable": "node scripts/make-icon.mjs && vite build && electron-builder --win portable",
+    "test": "node scripts/test.mjs",
+    "shots": "node scripts/shots.mjs",
+    "debug-map": "node scripts/debug-map.mjs"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.0",
