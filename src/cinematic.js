@@ -1,13 +1,13 @@
 // Opening lore sequence: slow camera moves across the basin with captions and the intro score.
 import * as THREE from 'three';
-import { POI, heightAt } from './world/layout.js';
+import { POI, heightAt, waterLevelAt } from './world/layout.js';
 import { TIMING, wait } from './engine/timing.js';
 
 const ease = (t) => t * t * (3 - 2 * t);
 
 function shots() {
   const A = POI.repeaterA, S = POI.steeple, D = POI.dam, C = POI.cabin, T = POI.towerFar;
-  const h = (x, z, o) => heightAt(x, z) + o;
+  const h = (x, z, o) => Math.max(heightAt(x, z), waterLevelAt(x, z)) + o;
   return [
     {
       hour: 6.4, weather: 'hazy', dur: 9.5,
@@ -15,8 +15,8 @@ function shots() {
       text: 'Kestrel Basin, Oregon.\nNinety square miles of fir, granite and cold water, closed in by mountains on every side.',
     },
     {
-      hour: 7.6, weather: 'hazy', dur: 9,
-      from: [292, h(292, 318, 9), 318], to: [312, h(312, 336, 7), 336], look: [D.x, D.y + 2, D.z], look2: [D.x + 8, D.y, D.z + 4],
+      hour: 8.3, weather: 'clear', dur: 9,
+      from: [300, h(300, 332, 6), 332], to: [318, h(318, 348, 5), 348], look: [D.x, D.y + 2, D.z], look2: [D.x + 8, D.y, D.z + 4],
       text: 'In 1958 the Bureau of Reclamation dammed the Orrin River.\nA town of two hundred people went under the water.',
     },
     {

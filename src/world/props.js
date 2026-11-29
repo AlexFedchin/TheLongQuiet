@@ -593,7 +593,7 @@ function buildFarTower(ctx) {
   glow.position.copy(f.toWorld(0, H + 1.9 * s, 0));
   ctx.root.add(glow);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ color: new THREE.Color(0, 0, 0), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
-  sprite.scale.set(28, 28, 1);
+  sprite.scale.set(70, 70, 1);
   sprite.position.copy(glow.position);
   ctx.root.add(sprite);
   ctx.lights.push({ kind: 'tower', mat: glowMat, sprite });

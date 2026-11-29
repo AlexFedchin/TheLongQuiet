@@ -148,7 +148,7 @@ export class TimeOfDay {
 
     this.hemi.color.copy(c.hemiSky);
     this.hemi.groundColor.copy(c.hemiGround);
-    this.hemi.intensity = c.hemiI * 1.7 * (1 - oc * 0.2) * (1 - this.indoor * 0.25) * (1 - this.mine * 0.93) + this.lightningFlash * 1.4;
+    this.hemi.intensity = c.hemiI * 1.7 * (1 - oc * 0.2) * (1 - this.indoor * 0.25) * (1 - this.mine * 0.985) + this.lightningFlash * 1.4;
 
     ATMOS.uSkyTop.value.copy(c.skyTop);
     ATMOS.uSkyHorizon.value.copy(c.skyHor);
