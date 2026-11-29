@@ -62,12 +62,14 @@ export class UI {
     t.style.opacity = 1;
     const m = t.querySelector('.menu');
     m.innerHTML = '';
-    for (const it of items) {
+    items.forEach((it, i) => {
       const b = el('button', null, it.label);
       b.disabled = !!it.disabled;
-      b.onclick = () => it.action();
+      b.style.animationDelay = `${0.8 + i * 0.12}s`;
+      b.onclick = () => { this.sound?.click(); it.action(); };
+      b.onmouseenter = () => { if (!b.disabled) this.sound?.hover(); };
       m.appendChild(b);
-    }
+    });
     this.layers.hud.classList.add('hidden');
   }
   hideTitle() {
@@ -451,7 +453,8 @@ export class UI {
       for (const it of items) {
         const b = el('button', null, it.label);
         b.disabled = !!it.disabled;
-        b.onclick = it.action;
+        b.onclick = () => { this.sound?.click(); it.action(); };
+        b.onmouseenter = () => { if (!b.disabled) this.sound?.hover(); };
         m.appendChild(b);
       }
     });
@@ -556,6 +559,37 @@ export class UI {
     c.style.opacity = 0;
     await wait(2.2);
     c.classList.add('hidden');
+  }
+
+  // ------------------------------------------------------------ intro cinematic
+  ensureCine() {
+    if (this.cineEl) return this.cineEl;
+    const e = el('div', 'layer');
+    e.id = 'cinelayer';
+    e.innerHTML = '<div class="lb top"></div><div class="lb bot"></div><div class="cap"></div><div class="skiph"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" class="bg"/><circle cx="15" cy="15" r="12" class="fg" stroke-dasharray="75.4" stroke-dashoffset="75.4" transform="rotate(-90 15 15)"/></svg><span>Hold Space to skip</span></div><div class="tcard"><h1>The Long<b>Quiet</b></h1></div>';
+    this.root.appendChild(e);
+    this.cineEl = e;
+    return e;
+  }
+  letterbox(on) { this.ensureCine().classList.toggle('lbon', on); }
+  caption(text) {
+    const c = this.ensureCine().querySelector('.cap');
+    if (!text) { c.classList.remove('on'); return; }
+    c.textContent = text;
+    void c.offsetWidth;
+    c.classList.add('on');
+  }
+  skipHint(p) {
+    const e = this.ensureCine().querySelector('.skiph');
+    e.classList.toggle('on', p > 0 || this.cineEl.classList.contains('lbon'));
+    e.querySelector('.fg').setAttribute('stroke-dashoffset', String(75.4 * (1 - p)));
+  }
+  async titleCard() {
+    const t = this.ensureCine().querySelector('.tcard');
+    t.classList.add('on');
+    await wait(5.5);
+    t.classList.remove('on');
+    await wait(2.0);
   }
 
   fade(on, time = 1) {

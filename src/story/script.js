@@ -166,6 +166,70 @@ LIL #388 — 10/1/80
 [The last one is unlabeled.]`,
     ],
   },
+  book_birds: {
+    title: 'Birds of the Cascades',
+    style: 'typed',
+    pages: [
+      `HERMIT THRUSH (Catharus guttatus)
+
+A shy bird of the forest floor, more often heard than seen. Its song is a single clear note followed by a spiralling, flute-like cascade, usually at dusk.
+
+[In the margin, in pencil: "Heard one at the lake 6/19 — L. says it sounds like a spaceship." Underlined twice.]`,
+      `GRAY JAY (Perisoreus canadensis)
+
+Bold and curious. Known to campers as the "camp robber" for its habit of taking food from tables and even from hands.
+
+[Pencil: "Took Lil's whole pancake. She forgave him."]`,
+    ],
+  },
+  book_manual: {
+    title: 'Relay Maintenance Manual',
+    style: 'typed',
+    pages: [
+      `U.S.F.S. VHF RELAY STATION — FIELD MANUAL (rev. 1976)
+
+Section 4: Restoring a station after outage
+  1. Inspect the solar array and battery bank.
+  2. Replace the receiver board (part RX-12).
+  3. Confirm carrier on CH 3 (146.52 MHz).
+  4. Log the date and your initials inside the cabinet door.
+
+A relay will retransmit ANY carrier it receives on channel 3. Stations left powered unattended may relay unexpected signals across the basin.`,
+    ],
+  },
+  book_lily: {
+    title: 'The Little Lighthouse',
+    style: 'hand',
+    pages: [
+      `[A thin children's picture book. A red lighthouse on the cover, a small boat beneath it.]
+
+"Every night the little lighthouse turned on its light, so the boats would always know the way home."`,
+      `[Inside the front cover, in crayon:]
+
+THIS BOOK BELONGS TO
+LILY ASH
+AGE 7
+
+[Underneath, in an adult's hand: "Reading #34. She makes me do all the voices."]`,
+    ],
+  },
+  corkboard: {
+    title: 'Notices',
+    style: 'typed',
+    pages: [
+      `RELAY SCHEDULE (posted 1979)
+  A — Birch Ridge ........ check monthly
+  B — Mirror Lake ........ check monthly
+  C — Guard Station ...... check monthly
+  D — Orrin Dam .......... check monthly
+
+EMERGENCY: Channel 3 · 146.52 · Halvorsen Lookout monitors 24 hrs.
+
+[A yellow note, newer:] BEARS ARE ACTIVE. STORE FOOD IN THE TIN.
+
+[A polaroid, faded nearly white: two people and a very small third one, standing on a dock.]`,
+    ],
+  },
   cemetery: {
     title: 'Headstones',
     style: 'hand',

@@ -32,7 +32,9 @@ uniform float uFogBase;
 uniform float uHaze;
 uniform float uVolNear;
 uniform float uLightning;
+uniform float uWet;
 vec3 lqApplyFog(vec3 col, vec3 wpos) {
+  col *= 1.0 - uWet * 0.14; // rain-darkened surfaces
   vec3 ro = cameraPosition;
   vec3 rd = wpos - ro;
   float dist = length(rd);
@@ -45,7 +47,7 @@ vec3 lqApplyFog(vec3 col, vec3 wpos) {
   float ext = 1.0 - exp(-max(fogAmt, 0.0));
   float sunAmt = pow(max(dot(rd, uSunDir), 0.0), 5.0);
   vec3 fogCol = mix(uFogColor, uSunFogColor, sunAmt * smoothstep(uVolNear * 0.6, uVolNear * 1.2, dist));
-  fogCol += vec3(0.55, 0.6, 0.8) * uLightning * 0.6;
+  fogCol += vec3(0.55, 0.6, 0.8) * uLightning * 0.3;
   return mix(col, fogCol, ext);
 }
 `;

@@ -35,7 +35,6 @@ uniform vec3 uLightDir;
 uniform vec3 uShallow;
 uniform vec3 uDeep;
 uniform float uNight;
-uniform float uWet;
 varying vec3 vWorld;
 varying float vFlow;
 varying float vAcross;

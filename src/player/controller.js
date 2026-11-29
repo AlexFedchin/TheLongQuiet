@@ -84,8 +84,38 @@ export class PlayerController {
     return 'leaves';
   }
 
+  sit(seat) {
+    this.seat = seat;
+    this.pos.copy(seat.pos);
+    this.yaw = seat.yaw;
+    this.pitch = -0.08;
+    this.vel.set(0, 0, 0);
+  }
+
+  stand() {
+    if (!this.seat) return;
+    const s = this.seat;
+    this.seat = null;
+    // step forward off the seat
+    const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw);
+    const p = { x: s.pos.x + fx * 0.55, y: s.pos.y, z: s.pos.z + fz * 0.55 };
+    this.colliders.resolve(p, 0.32, 1.75);
+    this.pos.set(p.x, this.colliders.groundAt(p.x, p.z, s.pos.y + 0.2), p.z);
+  }
+
   update(dt) {
     const k = this.keys;
+    if (this.seat) {
+      if (this.enabled && (k.KeyW || k.KeyA || k.KeyS || k.KeyD || k.Space)) this.stand();
+      else {
+        const cam = this.camera;
+        const breathe = Math.sin(performance.now() * 0.0011) * 0.006;
+        cam.position.set(this.pos.x, this.pos.y + 0.8 + breathe, this.pos.z);
+        cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+        if (Math.abs(cam.fov - this.fovBase) > 0.05) { cam.fov += (this.fovBase - cam.fov) * Math.min(1, dt * 6); cam.updateProjectionMatrix(); }
+        return { moved: 0, sprint: false };
+      }
+    }
     let fx = 0, fz = 0;
     if (this.enabled && this.moveEnabled) {
       if (k.KeyW || k.ArrowUp) fz -= 1;

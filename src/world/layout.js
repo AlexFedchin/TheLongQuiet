@@ -25,8 +25,8 @@ export const POI = {
   overlook: { x: 40, z: 322, label: 'Orrin Overlook' },
   town: { x: 165, z: 292, label: 'Old Orrin' },
   steeple: { x: 213, z: 304 },
-  dam: { x: 362, z: 372, label: 'Orrin Dam', rot: -Math.PI / 4 },
-  damHouse: { x: 338, z: 395 },
+  dam: { x: 362, z: 372, label: 'Orrin Dam', rot: Math.PI / 4 },
+  damHouse: { x: 318, z: 412 },
   mine: { x: -260, z: -376, label: 'Kestrel Mine' },
   burn: { x: 150, z: -330, r: 95, label: 'The \'79 Burn' },
   birchMeadow: { x: -300, z: 70 },
@@ -34,13 +34,13 @@ export const POI = {
 
 // Trails. Control points get Catmull-Rom smoothed.
 export const PATHS = [
-  { id: 'road', width: 4.2, kind: 'road', pts: [[-420, 500], [-385, 445], [-330, 380], [-275, 335], [-215, 285], [-172, 248], [-150, 228]] },
-  { id: 'ridge', width: 1.8, kind: 'trail', pts: [[-150, 220], [-190, 196], [-232, 170], [-262, 132], [-292, 92], [-318, 58], [-340, 30]] },
-  { id: 'lake', width: 1.8, kind: 'trail', pts: [[-150, 220], [-122, 182], [-98, 140], [-76, 98], [-62, 66], [-48, 22], [-30, -30], [-12, -80], [10, -118], [38, -138]] },
-  { id: 'station', width: 1.7, kind: 'trail', pts: [[38, -138], [80, -152], [130, -160], [180, -166], [238, -172], [268, -180], [298, -190], [322, -214], [343, -236]] },
-  { id: 'reservoir', width: 1.8, kind: 'trail', pts: [[-150, 220], [-108, 252], [-60, 282], [-10, 306], [38, 318], [86, 312], [128, 296], [160, 290], [200, 282], [240, 290]] },
-  { id: 'damtrail', width: 1.8, kind: 'trail', pts: [[160, 290], [150, 340], [170, 398], [230, 432], [290, 432], [330, 404], [345, 388]] },
-  { id: 'mine', width: 1.6, kind: 'trail', pts: [[298, -190], [262, -262], [205, -318], [140, -350], [70, -362], [0, -372], [-80, -384], [-160, -380], [-215, -376], [-258, -374]] },
+  { id: 'road', width: 4.2, kind: 'road', pts: [[-420, 500], [-385, 445], [-330, 380], [-275, 335], [-215, 285], [-172, 248], [-150, 232], [-146, 230]] },
+  { id: 'ridge', width: 1.8, kind: 'trail', pts: [[-146, 230], [-170, 214], [-190, 196], [-232, 170], [-262, 132], [-292, 92], [-318, 58], [-340, 30]] },
+  { id: 'lake', width: 1.8, kind: 'trail', pts: [[-146, 230], [-128, 205], [-122, 182], [-98, 140], [-76, 98], [-62, 66], [-48, 22], [-30, -30], [-12, -80], [10, -118], [38, -138]] },
+  { id: 'station', width: 1.7, kind: 'trail', pts: [[38, -138], [80, -152], [130, -160], [180, -166], [238, -172], [268, -180], [290, -177], [314, -186], [326, -214], [343, -236]] },
+  { id: 'reservoir', width: 1.8, kind: 'trail', pts: [[-146, 230], [-108, 252], [-60, 282], [-10, 306], [38, 318], [86, 312], [128, 296], [160, 290], [200, 282], [240, 290]] },
+  { id: 'damtrail', width: 1.8, kind: 'trail', pts: [[160, 290], [150, 340], [170, 398], [230, 432], [290, 432], [312, 420]] },
+  { id: 'mine', width: 1.6, kind: 'trail', pts: [[290, -177], [270, -230], [262, -262], [205, -318], [140, -350], [70, -362], [0, -372], [-80, -384], [-160, -380], [-215, -376], [-258, -374]] },
   { id: 'ridgemine', width: 1.4, kind: 'trail', pts: [[-340, 30], [-352, -40], [-352, -120], [-338, -210], [-310, -290], [-282, -350], [-262, -372]] },
   { id: 'lakeshore', width: 1.3, kind: 'trail', pts: [[-48, 22], [-20, 60], [30, 92], [90, 96], [130, 70], [160, 30], [178, -20], [168, -70], [160, -110], [180, -166]] },
 ];
@@ -68,6 +68,8 @@ const PADS = [
   { k: 'trailhead', r: 14, f: 10 }, { k: 'overlook', r: 7, f: 6 }, { k: 'mine', r: 9, f: 6 },
   { k: 'damHouse', r: 9, f: 8 },
 ];
+
+const BUILDING_PADS = { cabin: 12, station: 9, damHouse: 6 };
 
 // Gorges/valleys that cut through the mountain rim (for views out of the basin).
 const VALLEYS = [
@@ -340,7 +342,9 @@ function gradeTrails(height, pathDist, pathS, pathId, creekDist) {
       while (hi - lo > 1) { const m = (lo + hi) >> 1; if (p.cum[m] < sv) lo = m; else hi = m; }
       const t = clamp((sv - p.cum[lo]) / Math.max(1e-3, p.cum[hi] - p.cum[lo]), 0, 1);
       const target = lerp(prof[lo], prof[hi], t);
-      const m = smoothstep(w + 7, w, d) * smoothstep(4.5, 9, creekDist[idx]); // keep creek channels open
+      let m = smoothstep(w + 7, w, d) * smoothstep(4.5, 9, creekDist[idx]); // keep creek channels open
+      const cx = (idx % n) * GRID.cell - GRID.half, cz = Math.floor(idx / n) * GRID.cell - GRID.half;
+      for (const pd of PADS) { if (!BUILDING_PADS[pd.k]) continue; const dd = Math.hypot(cx - pd.x, cz - pd.z); const R = BUILDING_PADS[pd.k]; if (dd < R) m *= smoothstep(R * 0.7, R, dd); } // never re-shape building footprints
       height[idx] = lerp(height[idx], target, m);
     }
   });

@@ -3,44 +3,13 @@ import * as THREE from 'three';
 import { ATMOS } from '../engine/atmosphere.js';
 import { MEADOWS, heightAt } from './layout.js';
 import { makeRng as makeRngProxy } from './noise.js';
+import { createRain } from './rain.js';
 
-export function createFX(scene) {
+export function createFX(scene, hTex) {
   const group = new THREE.Group();
   scene.add(group);
 
-  // ---------------------------------------------------------- rain
-  const RN = 7000, box = new THREE.Vector3(44, 28, 44);
-  const rp = new Float32Array(RN * 2 * 3);
-  const rr = new Float32Array(RN * 2);
-  for (let i = 0; i < RN; i++) {
-    const x = Math.random() * box.x, y = Math.random() * box.y, z = Math.random() * box.z;
-    rp.set([x, y, z, x, y, z], i * 6);
-    rr[i * 2] = 0; rr[i * 2 + 1] = 1;
-  }
-  const rg = new THREE.BufferGeometry();
-  rg.setAttribute('position', new THREE.BufferAttribute(rp, 3));
-  rg.setAttribute('aEnd', new THREE.BufferAttribute(rr, 1));
-  const rainMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false,
-    uniforms: { uCam: { value: new THREE.Vector3() }, uTime: ATMOS.uTime, uBox: { value: box }, uAmt: { value: 0 }, uFog: ATMOS.uFogColor, uFlash: ATMOS.uLightning },
-    vertexShader: /* glsl */ `
-      attribute float aEnd; uniform vec3 uCam; uniform float uTime; uniform vec3 uBox; varying float vA;
-      void main() {
-        vec3 p = position;
-        p.y = mod(p.y - uTime * 16.0, uBox.y);
-        p.x += aEnd * 0.12; p.y += aEnd * 0.75;
-        vec3 w = uCam + mod(p - uCam + uBox * 0.5, uBox) - uBox * 0.5;
-        w.y = uCam.y - uBox.y * 0.5 + p.y;
-        vA = aEnd;
-        gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform float uAmt; uniform vec3 uFog; uniform float uFlash; varying float vA;
-      void main() { gl_FragColor = vec4(uFog * 1.6 + vec3(0.25) + uFlash, 0.22 * uAmt * (0.4 + vA * 0.6)); }`,
-  });
-  const rain = new THREE.LineSegments(rg, rainMat);
-  rain.frustumCulled = false;
-  group.add(rain);
+  const rainSys = createRain(group, hTex);
 
   // ---------------------------------------------------------- dust motes (lit by the shadow map)
   const DN = 2200, dbox = new THREE.Vector3(26, 12, 26);
@@ -145,10 +114,10 @@ export function createFX(scene) {
 
   return {
     group,
-    update(t, camPos, { rainAmt, daylight, night, light, wind }) {
-      rainMat.uniforms.uCam.value.copy(camPos);
-      rainMat.uniforms.uAmt.value = rainAmt;
-      rain.visible = rainAmt > 0.02;
+    rain: rainSys,
+    update(t, camPos, opts) {
+      const { rainAmt, daylight, night, light, wind } = opts;
+      rainSys.update(t, camPos, rainAmt, wind, opts);
       dustMat.uniforms.uCam.value.copy(camPos);
       const sm = light && light.castShadow && light.shadow.map ? light.shadow.map.depthTexture : null;
       dustMat.uniforms.tShadow.value = sm;

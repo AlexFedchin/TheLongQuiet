@@ -153,7 +153,7 @@ export class AudioEngine {
     if (!this.ready) return;
     Object.assign(this.state, s);
     const st = this.state, t = this.ctx.currentTime;
-    const out = 1 - st.indoor * 0.75 - st.mine * 0.9;
+    const out = 1 - st.indoor * (st.doorOpen === false ? 0.9 : 0.6) - st.mine * 0.9;
     const gust = 0.6 + 0.4 * Math.sin(t * 0.21) * Math.sin(t * 0.077 + 1.3);
     const wind = st.wind * gust;
     this.windGain.gain.setTargetAtTime((0.05 + wind * 0.22) * Math.max(0.15, out), t, 0.3);
@@ -193,6 +193,16 @@ export class AudioEngine {
     if (this.nextFrog < 0) {
       if (st.lake > 0.1 && (st.night > 0.3 || st.hour > 19)) this.frog(st.lake);
       this.nextFrog = rand(0.6, 2.5);
+    }
+    // stove fire crackle
+    if (st.fire > 0.02) {
+      this.fireT = (this.fireT || 0) - dt;
+      if (this.fireT < 0) {
+        this.fireT = rand(0.03, 0.22);
+        const t2 = this.ctx.currentTime;
+        this.noiseHit(t2, rand(1500, 5000), 3, 'bandpass', rand(0.01, 0.04), 0.12 * st.fire, this.amb);
+        if (Math.random() < 0.08) this.noiseHit(t2, 400, 1, 'lowpass', 0.3, 0.1 * st.fire, this.amb, this.brown);
+      }
     }
     // tree creaks & distant woodpecker
     this.nextCreak -= dt;
@@ -394,6 +404,71 @@ export class AudioEngine {
       case 'ash': burst(1500, 0.7, 'bandpass', 0.09, 0.14); burst(400, 0.7, 'lowpass', 0.06, 0.15, 0, this.brown); break;
       default: burst(1500, 0.7, 'bandpass', 0.08, 0.2);
     }
+  }
+
+  noiseHit(t, freq, q, type, dur, gain, dest = this.sfx, buf = this.white) {
+    const ctx = this.ctx;
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain();
+    this.env(g, t, 0.004, gain, dur);
+    s.connect(f).connect(g).connect(dest);
+    g.connect(this.fxSend);
+    s.start(t, Math.random() * 3); s.stop(t + dur + 0.1);
+    return f;
+  }
+
+  door(open = true) {
+    if (!this.ready) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(open ? 180 : 260, t);
+    o.frequency.linearRampToValueAtTime(open ? 320 : 150, t + 0.55);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 7;
+    const g = ctx.createGain(); this.env(g, t, 0.08, 0.035, 0.5);
+    o.connect(bp).connect(g).connect(this.sfx); g.connect(this.fxSend);
+    o.start(t); o.stop(t + 0.7);
+    if (!open) { this.noiseHit(t + 0.5, 200, 1, 'lowpass', 0.18, 0.5, this.sfx, this.brown); this.click(900, 0.05); }
+  }
+
+  match() {
+    if (!this.ready) return;
+    const t = this.ctx.currentTime;
+    this.noiseHit(t, 3000, 1.5, 'bandpass', 0.12, 0.25);
+    this.noiseHit(t + 0.1, 1200, 0.6, 'bandpass', 0.6, 0.12);
+  }
+
+  pump(amount = 1) {
+    if (!this.ready) return;
+    const t = this.ctx.currentTime;
+    for (let i = 0; i < 3; i++) this.noiseHit(t + i * 0.35, 300, 2, 'bandpass', 0.15, 0.12 * amount, this.sfx, this.brown);
+    this.noiseHit(t + 0.6, 1400, 0.7, 'bandpass', 1.3 * amount, 0.18 * amount);
+  }
+
+  page() {
+    if (!this.ready) return;
+    const t = this.ctx.currentTime;
+    this.noiseHit(t, 4500, 0.8, 'highpass', 0.15, 0.08);
+    this.noiseHit(t + 0.07, 2500, 0.8, 'bandpass', 0.12, 0.06);
+  }
+
+  creakWood() {
+    if (!this.ready) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(110, t); o.frequency.linearRampToValueAtTime(150, t + 0.3);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 5;
+    const g = ctx.createGain(); this.env(g, t, 0.05, 0.03, 0.3);
+    o.connect(bp).connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.45);
+  }
+
+  uiHover() { if (this.ready) { const t = this.ctx.currentTime; this.noiseHit(t, 5000, 2, 'bandpass', 0.04, 0.03); } }
+  uiClick() {
+    if (!this.ready) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(660, t); o.frequency.exponentialRampToValueAtTime(440, t + 0.12);
+    const g = ctx.createGain(); this.env(g, t, 0.005, 0.06, 0.2);
+    o.connect(g).connect(this.sfx); o.start(t); o.stop(t + 0.3);
   }
 
   click(freq = 1800, gain = 0.1) {

@@ -248,6 +248,20 @@ export function createGroundTextures() {
   hTex.minFilter = hTex.magFilter = THREE.NearestFilter;
   hTex.needsUpdate = true;
   const dens = new Uint8Array(n * n * 4);
+  // building footprints (local box in each building's frame) — no grass, ferns or flowers inside
+  const feet = [
+    { p: POI.cabin, rot: POI.cabin.rot, x0: -5.6, x1: 5.6, z0: -6.4, z1: 8.6 },
+    { p: POI.station, rot: POI.station.rot, x0: -5.8, x1: 5.8, z0: -4.8, z1: 4.8 },
+    { p: POI.damHouse, rot: POI.dam.rot + Math.PI, x0: -4.4, x1: 4.4, z0: -4.0, z1: 4.4 },
+  ];
+  const inFoot = (x, z) => {
+    for (const ft of feet) {
+      const dx = x - ft.p.x, dz = z - ft.p.z, c = Math.cos(ft.rot), s2 = Math.sin(ft.rot);
+      const lx = dx * c - dz * s2, lz = dx * s2 + dz * c;
+      if (lx > ft.x0 && lx < ft.x1 && lz > ft.z0 && lz < ft.z1) return true;
+    }
+    return false;
+  };
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = i * GRID.cell - GRID.half, z = j * GRID.cell - GRID.half;
     const idx = j * n + i;
@@ -273,6 +287,9 @@ export function createGroundTextures() {
     const dry = clamp(0.5 + fbm(nB, x * 0.02, z * 0.02, 2) * 0.8 + birchAt(x, z) * 0.3 - meadow * 0.1, 0, 1);
     let fern = clamp(fd * 1.2 - 0.2, 0, 1) * (1 - p.mask) * (1 - burn) * smoothstep(0.8, 0.4, slope) * smoothstep(2, 6, creekAt(x, z) + 2);
     if (wl > -1e9 && h < wl + 0.5) { f = 0; fern = 0; }
+    if (Math.abs(x - POI.cabin.x) < 40 || Math.abs(x - POI.station.x) < 20 || Math.abs(x - POI.damHouse.x) < 20) {
+      if (inFoot(x, z)) { g = 0; f = 0; fern = 0; }
+    }
     dens[idx * 4] = g * 255; dens[idx * 4 + 1] = f * 255; dens[idx * 4 + 2] = dry * 255; dens[idx * 4 + 3] = fern * 255;
   }
   const dTex = new THREE.DataTexture(dens, n, n, THREE.RGBAFormat, THREE.UnsignedByteType);

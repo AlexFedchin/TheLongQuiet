@@ -84,7 +84,10 @@ export class Story {
       if (d[id]) d[id].visible = !s.inv[key];
       g.setInteractEnabled(id, !s.inv[key]);
     }
-    if (d.cabin_mess) d.cabin_mess.visible = !!s.flags.cabinMess && s.day === 3;
+    const messy = !!s.flags.cabinMess && s.day === 3;
+    if (d.cabin_mess) d.cabin_mess.visible = messy;
+    if (d.cabin_tidy) d.cabin_tidy.visible = !messy;
+    if (d.floorboardInteract) d.floorboardInteract.enabled = !!s.flags.cabinMess && s.day >= 3;
     if (d.circled_map) d.circled_map.visible = !!s.flags.cabinMess && s.day <= 4 && !s.flags.mapTaken;
     g.setInteractEnabled('circled_map', !!s.flags.cabinMess && !s.flags.mapTaken && s.day <= 4);
     const day5 = s.day === 5;
@@ -104,7 +107,7 @@ export class Story {
     this.s = defaultState();
     this.applyEnvironment();
     this.busy = true;
-    await this.g.ui.textSlides(PROLOGUE);
+    await this.g.playIntro();
     this.busy = false;
     await this.startDay(1);
   }

@@ -1,0 +1,112 @@
+// Opening lore sequence: slow camera moves across the basin with captions and the intro score.
+import * as THREE from 'three';
+import { POI, heightAt } from './world/layout.js';
+import { TIMING, wait } from './engine/timing.js';
+
+const ease = (t) => t * t * (3 - 2 * t);
+
+function shots() {
+  const A = POI.repeaterA, S = POI.steeple, D = POI.dam, C = POI.cabin, T = POI.towerFar;
+  const h = (x, z, o) => heightAt(x, z) + o;
+  return [
+    {
+      hour: 6.4, weather: 'hazy', dur: 9.5,
+      from: [110, h(110, 240, 16), 238], to: [140, h(140, 262, 12), 262], look: [S.x, -2, S.z], look2: [S.x + 10, 0, S.z + 6],
+      text: 'Kestrel Basin, Oregon.\nNinety square miles of fir, granite and cold water, closed in by mountains on every side.',
+    },
+    {
+      hour: 7.6, weather: 'hazy', dur: 9,
+      from: [292, h(292, 318, 9), 318], to: [312, h(312, 336, 7), 336], look: [D.x, D.y + 2, D.z], look2: [D.x + 8, D.y, D.z + 4],
+      text: 'In 1958 the Bureau of Reclamation dammed the Orrin River.\nA town of two hundred people went under the water.',
+    },
+    {
+      hour: 17.9, weather: 'clear', dur: 9.5,
+      from: [A.x + 16, h(A.x + 16, A.z + 24, 4), A.z + 24], to: [A.x + 9, h(A.x + 9, A.z + 16, 3), A.z + 16], look: [A.x, A.y + 9, A.z], look2: [A.x, A.y + 6, A.z],
+      text: 'In 1976 the Forest Service strung four radio relays across the basin,\nso that one voice from a lookout could reach anywhere below.',
+    },
+    {
+      hour: 19.7, weather: 'clear', dur: 9.5,
+      from: [40, 4.5, 78], to: [70, 4.0, 72], look: [70, 8, -80], look2: [90, 6, -80],
+      text: 'In the summer of 1979 the relays went quiet, one by one.\nNobody came to fix them.',
+    },
+    {
+      hour: 21.8, weather: 'clear', dur: 9,
+      from: [C.x + 30, h(C.x + 30, C.z - 40, 30), C.z - 40], to: [C.x + 38, h(C.x + 38, C.z - 46, 32), C.z - 46], look: [T.x, T.y + 20, T.z], look2: [T.x, T.y + 10, T.z],
+      text: 'For ten years the lookout on Halvorsen Peak kept watch\nover a basin that had stopped answering.',
+    },
+    {
+      hour: 16.6, weather: 'clear', dur: 12,
+      from: [C.x + 24, h(C.x + 24, C.z + 40, 3.5), C.z + 40], to: [C.x + 12, h(C.x + 12, C.z + 24, 2.6), C.z + 24], look: [C.x, C.y + 2.5, C.z], look2: [C.x, C.y + 2.2, C.z],
+      text: 'In the spring of 1989 you answer an ad in the back of the Bend Bulletin.',
+      text2: '"SEASONAL TECHNICIAN WANTED. Remote radio relay maintenance.\nCabin provided. Solitude guaranteed."',
+    },
+    {
+      hour: 16.9, weather: 'clear', dur: 12,
+      from: [C.x - 14, h(C.x - 14, C.z + 16, 1.7), C.z + 16], to: [C.x - 8, h(C.x - 8, C.z + 12, 1.7), C.z + 12], look: [C.x + 2, C.y + 1.8, C.z], look2: [C.x + 4, C.y + 1.8, C.z],
+      text: 'The woman on the phone says her name is June.\nShe says the work is simple. She says the basin is beautiful this time of year.',
+      text2: 'She is right about one of those things.',
+    },
+  ];
+}
+
+export async function playIntro(g) {
+  const list = shots();
+  const prevState = g.state;
+  g.state = 'intro';
+  g.ui.showHUD(false);
+  g.player.enabled = false;
+  g.time.paused = true;
+  g.music.play('intro', { crossfade: 2, fadeIn: 1.5 });
+  const cam = g.camera;
+  const cur = { shot: null, t: 0 };
+  g.cine = cur;
+  let skip = false;
+  let holdT = 0;
+  const onKey = (e) => { if (e.code === 'Space' || e.code === 'Escape' || e.code === 'Enter') holdT = holdT || performance.now(); };
+  const onUp = () => { holdT = 0; g.ui.skipHint(0); };
+  addEventListener('keydown', onKey);
+  addEventListener('keyup', onUp);
+  const checkSkip = () => {
+    if (holdT) { const p = (performance.now() - holdT) / 1000 / 1.2; g.ui.skipHint(Math.min(1, p)); if (p >= 1) skip = true; }
+    return skip;
+  };
+  const v = new THREE.Vector3(), lk = new THREE.Vector3();
+  g.cineUpdate = (dt) => {
+    if (!cur.shot) return;
+    cur.t += dt / TIMING.scale;
+    const s = cur.shot;
+    const k = ease(Math.min(1, cur.t / s.dur));
+    v.set(...s.from).lerp(new THREE.Vector3(...s.to), k);
+    lk.set(...s.look).lerp(new THREE.Vector3(...s.look2), k);
+    cam.position.copy(v);
+    cam.lookAt(lk);
+    checkSkip();
+  };
+  g.ui.letterbox(true);
+  for (let i = 0; i < list.length && !skip; i++) {
+    const s = list[i];
+    g.time.hour = s.hour;
+    g.time.setWeather(s.weather, true);
+    cur.shot = s; cur.t = 0;
+    await g.fadeIn(1.4);
+    g.ui.caption(s.text);
+    const half = s.text2 ? s.dur * 0.5 : s.dur - 1.6;
+    for (let t = 0; t < half && !skip; t += 0.1) await wait(0.1);
+    if (s.text2 && !skip) { g.ui.caption(null); await wait(0.9); g.ui.caption(s.text2); for (let t = 0; t < s.dur * 0.5 - 2.4 && !skip; t += 0.1) await wait(0.1); }
+    g.ui.caption(null);
+    await g.fadeOut(skip ? 0.4 : 1.4);
+  }
+  if (!skip) {
+    g.ui.letterbox(false);
+    await g.ui.titleCard();
+  }
+  removeEventListener('keydown', onKey);
+  removeEventListener('keyup', onUp);
+  g.ui.skipHint(0);
+  g.ui.caption(null);
+  g.ui.letterbox(false);
+  cur.shot = null;
+  g.cineUpdate = null;
+  g.music.stop(skip ? 1.5 : 4);
+  g.state = prevState;
+}

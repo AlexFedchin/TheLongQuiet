@@ -24,7 +24,9 @@ import { AudioEngine } from './audio/audio.js';
 import { UI } from './ui/ui.js';
 import { Story } from './story/story.js';
 import { Dialogue } from './story/dialogue.js';
-import { CHAPTERS } from './story/script.js';
+import { CHAPTERS, NOTES } from './story/script.js';
+import { Music } from './audio/music.js';
+import { playIntro } from './cinematic.js';
 import { TIMING } from './engine/timing.js';
 import { runAutotest } from './autotest.js';
 import { listSaves, writeSave, readSave, latestSave, loadSettings, saveSettings } from './save.js';
@@ -73,7 +75,8 @@ class Game {
     this.scene.add(this.grass.group);
     this.sky = createSky();
     this.scene.add(this.sky.mesh);
-    this.fx = createFX(this.scene);
+    this.fx = createFX(this.scene, tex.hTex);
+    this.notes = NOTES;
     patchScene(this.scene);
     this.ui.progress(0.78, 'Drawing the map');
     await frame();
@@ -87,6 +90,8 @@ class Game {
     this.time.onLightning = () => this.audio.thunder(1 + Math.random() * 1.5);
     this.player = new PlayerController(this.camera, this.canvas, this.colliders);
     this.audio = new AudioEngine();
+    this.music = new Music(this.audio);
+    this.ui.sound = { hover: () => this.audio.uiHover(), click: () => this.audio.uiClick() };
     this.story = new Story(this);
     this.dlg = new Dialogue(this.ui, this.audio, this.story);
     this.player.onStep = (s, k) => this.audio.footstep(s, k);
@@ -155,6 +160,16 @@ class Game {
     this.story.applyEnvironment();
     this.titleT = 0;
     this.fadeIn(3);
+    // title ambience + theme (Electron allows audio without a gesture; browsers start on first input)
+    this.audio.init();
+    this.audio.resume();
+    if (!this.audioUnlockBound) {
+      this.audioUnlockBound = true;
+      const unlock = () => { this.audio.resume(); if (this.state === 'title' && this.music.playing !== 'title') this.music.play('title'); };
+      addEventListener('pointerdown', unlock);
+      addEventListener('keydown', unlock);
+    }
+    if (this.music.playing !== 'title') this.music.play('title', { fadeIn: 4 });
     const latest = await latestSave();
     this.ui.showTitle([
       { label: 'Continue', disabled: !latest, action: () => this.loadSlot(latest.slot) },
@@ -237,6 +252,8 @@ class Game {
     this.ui.hideTitle();
     this.ui.hidePanel();
     this.audio.stopMusic();
+    this.music.stop(2);
+    if (this.player.seat) this.player.stand();
     this.dlg.queue = [];
     this.time.hour = data.hour;
     this.time.setWeather(data.weather || 'clear', true);
@@ -347,8 +364,12 @@ class Game {
       }
       if (e.code === 'KeyE') {
         if (this.viewer) { this.endViewer(); return; }
+        if (this.player.seat) { this.player.stand(); this.audio.creakWood(); return; }
         const t = this.target;
-        if (t && !t.prompt?.hold && !t.prompt?.disabled && t.hasE) this.story.onInteract(t.it.id);
+        if (t && !t.prompt?.hold && !t.prompt?.disabled && t.hasE) {
+          if (t.it.onUse) t.it.onUse(this, t.it);
+          else this.story.onInteract(t.it.id);
+        }
       }
       if (e.code === 'KeyR' && this.target && this.target.canReport) this.story.onReport(this.target.it.id);
       if (e.code === 'KeyF') { if (this.player.hasFlashlight) { this.player.setFlashlight(!this.player.flashOn); this.audio.click(1200, 0.06); } }
@@ -373,6 +394,14 @@ class Game {
   }
 
   isIndoors() { return this.indoor > 0.5; }
+
+  sit(seat) {
+    this.player.sit(seat);
+    this.audio.creakWood();
+    this.ui.toast('[E] or move to stand up');
+  }
+
+  playIntro() { return playIntro(this); }
 
   useViewer() {
     const o = POI.overlook;
@@ -408,7 +437,7 @@ class Game {
       if (score < bestScore) { bestScore = score; best = it; }
     }
     if (!best) return null;
-    const prompt = this.story.prompt(best.id);
+    const prompt = best.labelFn ? { label: best.labelFn(this) } : this.story.prompt(best.id);
     const canReport = best.report && this.story.hasReport(best.id);
     const hasE = !best.report || best.id === 'truck';
     return { it: best, prompt, canReport, hasE };
@@ -421,17 +450,21 @@ class Game {
     ATMOS.uTime.value = t;
     const pl = this.player;
 
+    for (const a of this.world.anims) a(dt, this);
     if (this.state === 'title') {
       this.titleT += dt;
       this.titleCam(this.titleT);
+    } else if (this.state === 'intro') {
+      if (this.cineUpdate) this.cineUpdate(dt);
     } else {
       if (this.state === 'play') this.playtime += dt;
       pl.update(this.state === 'play' ? dt : 0);
       if (this.viewer) { pl.zoom = Math.min(1, pl.zoom + dt * 1.5); }
       // interaction
       if (this.state === 'play' && !this.ui.modal) {
-        this.target = this.pickInteractable();
+        this.target = pl.seat ? null : this.pickInteractable();
         const items = [];
+        if (pl.seat) items.push({ key: 'E', label: 'Stand up' });
         if (this.target) {
           const { it, prompt, canReport, hasE } = this.target;
           if (hasE) items.push({ key: 'E', label: prompt?.label || it.label, hold: prompt?.hold, disabled: prompt?.disabled });
@@ -541,10 +574,17 @@ class Game {
     this.time.paused = !!H.freeze;
     this.time.setWeather(H.w || 'clear', true);
     const x = parseFloat(H.x || POI.cabin.spawn.x), z = parseFloat(H.z || POI.cabin.spawn.z);
-    if (H.poi && POI[H.poi]) this.player.teleport(POI[H.poi].x + parseFloat(H.ox || 0), POI[H.poi].z + parseFloat(H.oz || 0), parseFloat(H.yaw || 0));
+    if (H.cab) { const cf = POI.cabin.frame; const p = cf.toWorld(parseFloat(H.lx || 0), 0, parseFloat(H.lz || 0)); this.player.teleport(p.x, p.z, cf.rot + parseFloat(H.yaw || 0)); }
+    else if (H.poi && POI[H.poi]) this.player.teleport(POI[H.poi].x + parseFloat(H.ox || 0), POI[H.poi].z + parseFloat(H.oz || 0), parseFloat(H.yaw || 0));
     else this.player.teleport(x, z, parseFloat(H.yaw || 0));
     this.player.pitch = parseFloat(H.pitch || 0);
     if (H.fly) this.player.pos.y += parseFloat(H.fly);
+    if (H.sitdesk) this.world.interactables.find((i) => i.id === 'sit_desk').onUse(this);
+    if (H.stove) this.world.dynamic.cabinState.stove = true;
+    if (H.desklamp) this.world.dynamic.cabinState.deskLamp = true;
+    if (H.intro) { this.music.play('intro'); setTimeout(() => this.playIntro(), 100); }
+    if (H.raintest) { const L = this.fx.rain.near; L.mat.uniforms.uWidth.value = 0.3; L.mat.uniforms.uAlpha.value = 1; console.warn('[DBG] rain near visible', L.mesh.visible, 'count', L.mesh.geometry.instanceCount, 'in scene', !!L.mesh.parent, L.mesh.parent && L.mesh.parent.parent === this.scene); setTimeout(() => console.warn('[DBG] later visible', L.mesh.visible, 'amt', L.mat.uniforms.uAmt.value, 'time', L.mat.uniforms.uTime.value.toFixed(2)), 5000); }
+    if (H.mess) { this.story.s.flags.cabinMess = true; this.story.s.day = 3; this.story.applyEnvironment(); }
     this.player.enabled = true;
     if (H.flash) { this.player.hasFlashlight = true; this.player.setFlashlight(true); }
     this.ui.showHUD(!H.nohud);

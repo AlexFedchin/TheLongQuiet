@@ -27,7 +27,7 @@ export const WEATHER = {
   clear: { fog: 1.0, cover: 0.25, overcast: 0, rain: 0, wind: 0.45, vol: 1.0 },
   hazy: { fog: 1.8, cover: 0.45, overcast: 0.15, rain: 0, wind: 0.5, vol: 1.4 },
   fog: { fog: 9.0, cover: 0.85, overcast: 0.55, rain: 0, wind: 0.25, vol: 2.2 },
-  storm: { fog: 3.2, cover: 1.0, overcast: 0.9, rain: 1, wind: 1.0, vol: 0.4 },
+  storm: { fog: 2.1, cover: 1.0, overcast: 0.9, rain: 1, wind: 1.0, vol: 0.4 },
 };
 
 const _c = new THREE.Color();
@@ -121,8 +121,8 @@ export class TimeOfDay {
 
     const oc = w.overcast;
     desat(c.skyTop, oc * 0.8, 1 - oc * 0.45);
-    desat(c.skyHor, oc * 0.8, 1 - oc * 0.3);
-    desat(c.fog, oc * 0.75, 1 - oc * 0.3);
+    desat(c.skyHor, oc * 0.75, 1 - oc * 0.45);
+    desat(c.fog, oc * 0.7, 1 - oc * 0.52);
     desat(c.sunFog, oc * 0.85, 1 - oc * 0.45);
     desat(c.cloudLit, oc * 0.7, 1 - oc * 0.55);
     desat(c.cloudShade, oc * 0.6, 1 - oc * 0.5);
@@ -148,7 +148,7 @@ export class TimeOfDay {
 
     this.hemi.color.copy(c.hemiSky);
     this.hemi.groundColor.copy(c.hemiGround);
-    this.hemi.intensity = c.hemiI * 1.7 * (1 - oc * 0.2) * (1 - this.indoor * 0.5) * (1 - this.mine * 0.93) + this.lightningFlash * 3.0;
+    this.hemi.intensity = c.hemiI * 1.7 * (1 - oc * 0.2) * (1 - this.indoor * 0.25) * (1 - this.mine * 0.93) + this.lightningFlash * 1.4;
 
     ATMOS.uSkyTop.value.copy(c.skyTop);
     ATMOS.uSkyHorizon.value.copy(c.skyHor);
@@ -201,7 +201,7 @@ export class TimeOfDay {
       this.lightningFlash = (t > 0.45 ? 1 : t > 0.35 ? 0.2 : t > 0.25 ? 0.8 : Math.max(0, t) * 1.5) * 0.9;
     }
     ATMOS.uLightning.value = this.lightningFlash;
-    R.post.uFlash.value = this.lightningFlash * 0.25;
+    R.post.uFlash.value = this.lightningFlash * 0.12;
   }
 
   snapShadow(camPos, lightDir) {
