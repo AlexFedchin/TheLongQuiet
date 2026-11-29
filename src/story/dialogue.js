@@ -1,0 +1,97 @@
+// Plays dialogue line arrays: subtitles + radio sfx + murmured "voice" + choices.
+import { wait, TIMING } from '../engine/timing.js';
+const NAMES = { J: 'June', S: 'You', D: '???', T: '', N: '' };
+const PITCH = { J: 205, S: 140, D: 102 };
+
+export class Dialogue {
+  constructor(ui, audio, story) {
+    this.ui = ui;
+    this.audio = audio;
+    this.story = story;
+    this.busy = false;
+    this.queue = [];
+    this.skip = false;
+    this.radioOpen = false;
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.code === 'NumpadEnter') this.skip = true;
+    });
+  }
+
+  play(lines) {
+    return new Promise((resolve) => {
+      this.queue.push({ lines, resolve });
+      if (!this.busy) this.pump();
+    });
+  }
+
+  async pump() {
+    this.busy = true;
+    while (this.queue.length) {
+      const { lines, resolve } = this.queue.shift();
+      await this.runLines(lines);
+      await this.closeRadio();
+      resolve();
+    }
+    this.busy = false;
+  }
+
+  async openRadio() {
+    if (this.radioOpen) return;
+    this.radioOpen = true;
+    this.audio.squelch(true);
+    await wait(0.25);
+  }
+
+  async closeRadio() {
+    if (!this.radioOpen) return;
+    this.radioOpen = false;
+    this.audio.squelch(false);
+    await wait(0.2);
+  }
+
+  async runLines(lines) {
+    for (const line of lines) {
+      if (line.choice) { await this.runChoice(line); continue; }
+      await this.line(line);
+    }
+  }
+
+  async line(l) {
+    const speaker = l.s;
+    const radio = speaker === 'J' || speaker === 'S';
+    if (radio && this.story.s.inv.radio) await this.openRadio();
+    else await this.closeRadio();
+    if (l.pause) await wait(l.pause);
+    if (l.t === '...') { this.ui.subtitle(speaker, NAMES[speaker], '. . .', l.radio); await wait(1.6); this.ui.subtitle(null); return; }
+    let voiceDur = 0;
+    if (PITCH[speaker]) voiceDur = this.audio.murmur(l.t, PITCH[speaker], speaker !== 'S' || radio, speaker === 'D' ? 0.8 : 1);
+    if (speaker === 'D') this.audio.setStatic(0.9, 0.2);
+    const dur = Math.max(2.2, l.t.length * 0.055 + 1.1, voiceDur + 0.6) * TIMING.scale;
+    this.skip = false;
+    await this.ui.typeSubtitle(speaker, NAMES[speaker], l.t, l.radio, () => this.skip);
+    const t0 = performance.now();
+    this.skip = false;
+    while ((performance.now() - t0) / 1000 < dur * 0.65) {
+      if (this.skip) break;
+      await wait(0.05);
+    }
+    this.ui.subtitle(null);
+    if (speaker === 'D') this.audio.setStatic(0.5, 0.4);
+    await wait(0.28);
+  }
+
+  async runChoice(node) {
+    await this.closeRadio();
+    const opts = node.choice;
+    const silentIdx = opts.findIndex((o) => o.silent);
+    const timeout = node.timeout ?? (silentIdx >= 0 ? 14 : 0);
+    const idx = await this.ui.choose(opts.map((o) => o.t), timeout, silentIdx);
+    const o = opts[idx] || opts[opts.length - 1];
+    if (o.set) this.story.s.flags[o.set] = true;
+    if (o.trust) this.story.s.trust += o.trust;
+    let text = o.t;
+    if (!o.silent && !text.startsWith('[')) await this.line({ s: 'S', t: text });
+    else if (text.startsWith('[Radio]')) await this.line({ s: 'S', t: text.replace('[Radio]', '').trim() });
+    if (o.then) await this.runLines(o.then);
+  }
+}

@@ -1,0 +1,568 @@
+import '@fontsource/josefin-sans/300.css';
+import '@fontsource/josefin-sans/400.css';
+import '@fontsource/josefin-sans/700.css';
+import '@fontsource/special-elite/400.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
+import '@fontsource/cormorant-garamond/600-italic.css';
+import '@fontsource/cormorant-garamond/700.css';
+import './ui/styles.css';
+import * as THREE from 'three';
+import { Renderer } from './engine/renderer.js';
+import { installAtmosphere, patchScene, ATMOS } from './engine/atmosphere.js';
+import { buildWorld, POI, LAKE, waterShapeD, creekAt, insideMine, MINE, heightAt } from './world/layout.js';
+import { createTerrain, createGroundTextures, densityAt } from './world/terrain.js';
+import { createWater } from './world/water.js';
+import { createVegetation } from './world/vegetation.js';
+import { createGrass } from './world/grass.js';
+import { createProps } from './world/props.js';
+import { createSky } from './world/sky.js';
+import { createFX } from './world/fx.js';
+import { TimeOfDay } from './world/timeofday.js';
+import { Colliders } from './player/collision.js';
+import { PlayerController } from './player/controller.js';
+import { AudioEngine } from './audio/audio.js';
+import { UI } from './ui/ui.js';
+import { Story } from './story/story.js';
+import { Dialogue } from './story/dialogue.js';
+import { CHAPTERS } from './story/script.js';
+import { TIMING } from './engine/timing.js';
+import { runAutotest } from './autotest.js';
+import { listSaves, writeSave, readSave, latestSave, loadSettings, saveSettings } from './save.js';
+
+const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+
+class Game {
+  async boot() {
+    this.ui = new UI(document.getElementById('ui'));
+    this.hash = Object.fromEntries(location.hash.slice(1).split('&').filter(Boolean).map((kv) => { const [k, v] = kv.split('='); return [k, v ?? '1']; }));
+    this.settings = await loadSettings();
+    if (this.hash.quality) this.settings.quality = this.hash.quality;
+    const q = this.settings.quality;
+    this.ui.progress(0.05, 'Surveying the basin');
+    await frame();
+
+    installAtmosphere();
+    this.canvas = document.getElementById('game');
+    this.renderer = new Renderer(this.canvas);
+    this.renderer.setQuality(q);
+    this.scene = new THREE.Scene();
+    this.scene.fog = new THREE.FogExp2(0x000000, 0.0); // enables USE_FOG in materials
+    this.camera = new THREE.PerspectiveCamera(this.settings.fov, innerWidth / innerHeight, 0.1, 9000);
+    this.scene.add(this.camera);
+
+    buildWorld();
+    this.ui.progress(0.15, 'Raising the mountains');
+    await frame();
+    this.colliders = new Colliders();
+    const terrain = createTerrain();
+    this.scene.add(terrain.group);
+    this.ui.progress(0.35, 'Filling the lakes');
+    await frame();
+    const tex = createGroundTextures();
+    this.scene.add(createWater(tex.hTex));
+    this.ui.progress(0.45, 'Planting the forest');
+    await frame();
+    this.veg = createVegetation(this.colliders, q);
+    this.scene.add(this.veg.group);
+    this.ui.progress(0.65, 'Building the cabin');
+    await frame();
+    this.world = createProps(this.colliders, q);
+    this.scene.add(this.world.group);
+    this.grass = createGrass(tex.hTex, tex.dTex, q);
+    this.scene.add(this.grass.group);
+    this.sky = createSky();
+    this.scene.add(this.sky.mesh);
+    this.fx = createFX(this.scene);
+    patchScene(this.scene);
+    this.ui.progress(0.78, 'Drawing the map');
+    await frame();
+    this.ui.buildMap();
+    this.ui.progress(0.86, 'Tuning the radio');
+    await frame();
+
+    this.time = new TimeOfDay({ scene: this.scene, sky: this.sky, renderer: this.renderer });
+    this.time.setShadowQuality(q);
+    this.time.lightningFlash = 0;
+    this.time.onLightning = () => this.audio.thunder(1 + Math.random() * 1.5);
+    this.player = new PlayerController(this.camera, this.canvas, this.colliders);
+    this.audio = new AudioEngine();
+    this.story = new Story(this);
+    this.dlg = new Dialogue(this.ui, this.audio, this.story);
+    this.player.onStep = (s, k) => this.audio.footstep(s, k);
+    this.applySettings();
+
+    this.state = 'title';
+    this.holdT = 0;
+    this.viewer = null;
+    this.playtime = 0;
+    this.setupInput();
+    addEventListener('resize', () => { this.camera.aspect = innerWidth / innerHeight; this.camera.updateProjectionMatrix(); });
+
+    // warm up shaders
+    this.ui.progress(0.94, 'Waiting for dusk');
+    this.time.hour = 19.3;
+    this.time.update(0, new THREE.Vector3());
+    this.titleCam(0);
+    this.ui.progress(0.96, 'Compiling shaders');
+    await frame();
+    try { await this.renderer.r.compileAsync(this.scene, this.camera); } catch (e) { console.warn(e); }
+    this.renderer.render(this.scene, this.camera, this.time.sun);
+    await frame();
+    this.ui.progress(1, '');
+    this.clock = new THREE.Clock();
+    this.renderer.r.setAnimationLoop(() => this.loop());
+
+    if (this.hash.autotest) return runAutotest(this);
+    if (this.hash.debug) return this.startDebug();
+    this.ui.hideLoading();
+    this.showTitle();
+  }
+
+  // ------------------------------------------------------------ settings
+  applySettings() {
+    const s = this.settings;
+    this.player.sensitivity = s.sensitivity;
+    this.player.invertY = s.invertY;
+    this.player.headBob = s.headBob ? 1 : 0;
+    this.player.fovBase = s.fov;
+    Object.assign(this.audio.vol, { master: s.master, music: s.music, ambience: s.ambience, sfx: s.sfx, voice: s.voice });
+    this.audio.applyVolumes();
+    if (window.lqNative) window.lqNative.setFullscreen(s.fullscreen);
+  }
+
+  onSettingChange(s, k) {
+    if (k === 'quality') {
+      this.renderer.setQuality(s.quality);
+      this.time.setShadowQuality(s.quality);
+      this.veg.setNearDist(s.quality === 'low' ? 110 : s.quality === 'medium' ? 150 : 190);
+      this.ui.toast('Some quality changes apply fully after restart');
+    }
+    this.applySettings();
+    saveSettings(s);
+  }
+
+  // ------------------------------------------------------------ title
+  async showTitle() {
+    this.state = 'title';
+    this.ui.showHUD(false);
+    this.player.enabled = false;
+    this.player.unlock();
+    this.time.hour = 19.25;
+    this.time.paused = true;
+    this.time.setWeather('clear', true);
+    this.story.s.day = 1;
+    this.story.applyEnvironment();
+    this.titleT = 0;
+    this.fadeIn(3);
+    const latest = await latestSave();
+    this.ui.showTitle([
+      { label: 'Continue', disabled: !latest, action: () => this.loadSlot(latest.slot) },
+      { label: 'New Game', action: () => this.newGame() },
+      { label: 'Load Game', action: () => this.loadMenu(() => this.showTitle()) },
+      { label: 'Settings', action: () => this.ui.settingsPanel(this.settings, (s, k) => this.onSettingChange(s, k), () => this.ui.hidePanel()) },
+      { label: 'Quit', action: () => (window.lqNative ? window.lqNative.quit() : window.close()) },
+    ]);
+  }
+
+  titleCam(t) {
+    const a = -0.35 + Math.sin(t * 0.02) * 0.25;
+    const cx = LAKE.x - 20, cz = LAKE.z + 40;
+    const r = 150;
+    const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
+    this.camera.position.set(x, Math.max(heightAt(x, z) + 9, LAKE.level + 12), z);
+    this.camera.lookAt(cx - 40, 18, cz - 120);
+  }
+
+  async beginPlay() {
+    this.audio.init();
+    this.audio.resume();
+    this.ui.hideTitle();
+    this.ui.hidePanel();
+    this.state = 'play';
+    this.time.paused = false;
+    this.player.enabled = true;
+    this.ui.showHUD(true);
+    this.player.lock();
+  }
+
+  async newGame() {
+    this.audio.init();
+    this.audio.resume();
+    await this.fadeOut(1.5);
+    this.ui.hideTitle();
+    this.ui.hidePanel();
+    this.state = 'cinematic';
+    this.playtime = 0;
+    this.player.lock();
+    await this.story.newGame();
+    this.state = 'play';
+    this.time.paused = false;
+    this.player.enabled = true;
+    this.ui.showHUD(true);
+  }
+
+  // ------------------------------------------------------------ save / load
+  saveData() {
+    const s = this.story.s;
+    const h = this.time.hour;
+    const clock = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
+    return {
+      version: 1,
+      meta: { day: s.day, title: CHAPTERS[s.day].title, clock, savedAt: Date.now(), playtime: this.playtime },
+      story: this.story.serialize(),
+      player: { x: this.player.pos.x, y: this.player.pos.y, z: this.player.pos.z, yaw: this.player.yaw, pitch: this.player.pitch, flash: this.player.flashOn },
+      hour: h,
+      weather: this.time.weatherName,
+    };
+  }
+
+  async autosave() {
+    try { await writeSave('auto', this.saveData()); } catch (e) { console.error(e); }
+  }
+
+  async saveTo(slot) {
+    if (!this.story.canSave()) { this.ui.toast('Can\'t save right now'); return false; }
+    await writeSave(slot, this.saveData());
+    this.ui.toast('Game saved');
+    return true;
+  }
+
+  async loadSlot(slot) {
+    const data = await readSave(slot);
+    if (!data) return;
+    this.audio.init();
+    this.audio.resume();
+    await this.fadeOut(1.2);
+    this.ui.hideTitle();
+    this.ui.hidePanel();
+    this.audio.stopMusic();
+    this.dlg.queue = [];
+    this.time.hour = data.hour;
+    this.time.setWeather(data.weather || 'clear', true);
+    this.story.load(data.story);
+    this.ui.setDayLabel(`Day ${['', 'One', 'Two', 'Three', 'Four', 'Five'][data.story.day]} · ${CHAPTERS[data.story.day].title}`);
+    this.ui.showObjective(null, true);
+    const p = data.player;
+    this.player.teleport(p.x, p.z, p.yaw, p.y);
+    this.player.pitch = p.pitch || 0;
+    this.player.setFlashlight(!!p.flash);
+    this.playtime = data.meta.playtime || 0;
+    this.state = 'play';
+    this.time.paused = false;
+    this.player.enabled = true;
+    this.ui.showHUD(true);
+    this.player.lock();
+    this.fadeIn(2);
+  }
+
+  async loadMenu(back) {
+    const slots = await listSaves();
+    this.ui.slotsPanel('Load Game', slots, (s) => this.loadSlot(s.slot), back, 'load');
+  }
+
+  async saveMenu() {
+    const slots = await listSaves();
+    if (!this.story.canSave()) this.ui.toast('Can\'t save during a conversation');
+    this.ui.slotsPanel('Save Game', slots, async (s) => { if (await this.saveTo(s.slot)) this.saveMenu(); }, () => this.pauseMenu(), 'save');
+  }
+
+  // ------------------------------------------------------------ pause
+  pauseMenu() {
+    this.state = 'paused';
+    this.player.unlock();
+    this.time.paused = true;
+    if (this.audio.ctx) this.audio.ctx.suspend();
+    this.ui.menuPanel('Paused', [
+      { label: 'Resume', action: () => this.resume() },
+      { label: 'Save Game', action: () => this.saveMenu() },
+      { label: 'Load Game', action: () => this.loadMenu(() => this.pauseMenu()) },
+      { label: 'Settings', action: () => this.ui.settingsPanel(this.settings, (s, k) => this.onSettingChange(s, k), () => this.pauseMenu()) },
+      { label: 'Quit to Title', action: () => this.quitToTitle() },
+    ], '<div class="hint">WASD move · Shift run · E interact · R report · M map · J journal · F flashlight · Enter skip line</div>');
+  }
+
+  resume() {
+    this.ui.hidePanel();
+    this.state = 'play';
+    this.time.paused = false;
+    if (this.audio.ctx) this.audio.ctx.resume();
+    this.player.lock();
+  }
+
+  async quitToTitle() {
+    this.ui.hidePanel();
+    if (this.audio.ctx) this.audio.ctx.resume();
+    await this.fadeOut(1);
+    this.audio.stopMusic();
+    this.dlg.queue = [];
+    this.ui.subtitle(null);
+    this.ui.toggleMap(false);
+    this.ui.showJournal(false, this.story);
+    this.showTitle();
+  }
+
+  finishGame() {
+    this.ui.subtitle(null);
+    this.showTitle();
+  }
+
+  // ------------------------------------------------------------ fades
+  fadeTo(target, time) {
+    return new Promise((resolve) => {
+      const u = this.renderer.post.uFade;
+      const from = u.value;
+      const t0 = performance.now();
+      const step = () => {
+        const k = Math.min(1, (performance.now() - t0) / 1000 / Math.max(0.01, time * TIMING.scale));
+        u.value = from + (target - from) * k;
+        if (k < 1) requestAnimationFrame(step); else resolve();
+      };
+      step();
+    });
+  }
+  fadeIn(t = 2) { return this.fadeTo(0, t); }
+  fadeOut(t = 2) { return this.fadeTo(1, t); }
+
+  // ------------------------------------------------------------ input
+  setupInput() {
+    this.canvas.addEventListener('click', () => {
+      if (this.state === 'play' && !this.ui.modal) this.player.lock();
+    });
+    document.addEventListener('pointerlockchange', () => {
+      if (!document.pointerLockElement && this.state === 'play' && !this.ui.modal && !this.ui.mapOpen && !this.ui.journalOpen && !this.viewer) {
+        setTimeout(() => { if (!document.pointerLockElement && this.state === 'play') this.pauseMenu(); }, 60);
+      }
+    });
+    addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (this.state === 'paused' && e.code === 'Escape') { this.resume(); return; }
+      if (this.state !== 'play' || this.ui.modal) return;
+      if (e.code === 'Escape') {
+        if (this.viewer) { this.endViewer(); return; }
+        if (this.ui.mapOpen) { this.ui.toggleMap(false); this.player.lock(); return; }
+        if (this.ui.journalOpen) { this.ui.showJournal(false, this.story); this.player.lock(); return; }
+        this.pauseMenu();
+        return;
+      }
+      if (e.code === 'KeyE') {
+        if (this.viewer) { this.endViewer(); return; }
+        const t = this.target;
+        if (t && !t.prompt?.hold && !t.prompt?.disabled && t.hasE) this.story.onInteract(t.it.id);
+      }
+      if (e.code === 'KeyR' && this.target && this.target.canReport) this.story.onReport(this.target.it.id);
+      if (e.code === 'KeyF') { if (this.player.hasFlashlight) { this.player.setFlashlight(!this.player.flashOn); this.audio.click(1200, 0.06); } }
+      if (e.code === 'KeyM') {
+        if (!this.ui.hasMap) { this.ui.toast('I don\'t have a map yet'); return; }
+        this.ui.toggleMap(!this.ui.mapOpen);
+        if (this.ui.journalOpen) this.ui.showJournal(false, this.story);
+        this.audio.click(500, 0.05);
+      }
+      if (e.code === 'KeyJ' || e.code === 'Tab') {
+        e.preventDefault();
+        const on = !this.ui.journalOpen;
+        this.ui.showJournal(on, this.story);
+        if (on) { this.ui.toggleMap(false); this.player.unlock(); } else this.player.lock();
+        this.ui.showObjective(null, true);
+      }
+    });
+  }
+
+  setInteractEnabled(id, on) {
+    for (const it of this.world.interactables) if (it.id === id) it.enabled = on;
+  }
+
+  isIndoors() { return this.indoor > 0.5; }
+
+  useViewer() {
+    const o = POI.overlook;
+    this.viewer = { t: 0 };
+    this.player.moveEnabled = false;
+    this.player.lookTarget = new THREE.Vector3(POI.steeple.x, -2, POI.steeple.z);
+    this.ui.toast('[E] step away');
+    setTimeout(() => { if (this.viewer) this.player.lookTarget = null; }, 1600);
+    void o;
+  }
+  endViewer() {
+    this.viewer = null;
+    this.player.zoom = 0;
+    this.player.moveEnabled = true;
+    this.player.lookTarget = null;
+  }
+
+  // ------------------------------------------------------------ interaction picking
+  pickInteractable() {
+    const cam = this.camera.position;
+    const fwd = this.player.forward(new THREE.Vector3());
+    let best = null, bestScore = 1e9;
+    for (const it of this.world.interactables) {
+      if (!it.enabled) continue;
+      const d = it.pos.clone().sub(cam);
+      const dist = d.length();
+      if (dist > it.radius + 0.6) continue;
+      const along = d.dot(fwd);
+      if (along < 0.2) continue;
+      const perp = Math.sqrt(Math.max(0, dist * dist - along * along));
+      if (perp > 0.35 + dist * 0.18) continue;
+      const score = perp + dist * 0.15;
+      if (score < bestScore) { bestScore = score; best = it; }
+    }
+    if (!best) return null;
+    const prompt = this.story.prompt(best.id);
+    const canReport = best.report && this.story.hasReport(best.id);
+    const hasE = !best.report || best.id === 'truck';
+    return { it: best, prompt, canReport, hasE };
+  }
+
+  // ------------------------------------------------------------ main loop
+  loop() {
+    const dt = Math.min(0.05, this.clock.getDelta());
+    const t = this.clock.elapsedTime;
+    ATMOS.uTime.value = t;
+    const pl = this.player;
+
+    if (this.state === 'title') {
+      this.titleT += dt;
+      this.titleCam(this.titleT);
+    } else {
+      if (this.state === 'play') this.playtime += dt;
+      pl.update(this.state === 'play' ? dt : 0);
+      if (this.viewer) { pl.zoom = Math.min(1, pl.zoom + dt * 1.5); }
+      // interaction
+      if (this.state === 'play' && !this.ui.modal) {
+        this.target = this.pickInteractable();
+        const items = [];
+        if (this.target) {
+          const { it, prompt, canReport, hasE } = this.target;
+          if (hasE) items.push({ key: 'E', label: prompt?.label || it.label, hold: prompt?.hold, disabled: prompt?.disabled });
+          if (canReport) items.push({ key: 'R', label: 'Report' });
+        }
+        this.ui.setPrompt(items.length ? items : null);
+        // hold to repair
+        const hold = this.target?.prompt?.hold;
+        if (hold && pl.keys.KeyE && !this.target.prompt.disabled) {
+          this.holdT += dt;
+          if (Math.floor(this.holdT * 6) !== Math.floor((this.holdT - dt) * 6)) this.audio.click(700 + this.holdT * 300, 0.03);
+          this.ui.setHold(this.holdT / hold);
+          if (this.holdT >= hold) { this.holdT = 0; this.ui.setHold(0); this.story.onInteract(this.target.it.id); }
+        } else if (this.holdT > 0) { this.holdT = 0; this.ui.setHold(0); }
+      } else this.ui.setPrompt(null);
+      this.story.update(dt);
+      this.ui.tick(dt);
+      this.ui.setEdge(pl.nearEdge && this.state === 'play');
+      const heading = -pl.yaw;
+      const target = this.story.objectiveTarget();
+      this.ui.updateCompass(heading, pl.pos.x, pl.pos.z, target, this.settings.marker);
+      this.ui.drawMapOverlay(pl.pos.x, pl.pos.z, heading, target, this.story.s.relays);
+    }
+
+    const camPos = this.camera.position;
+    // indoor detection
+    const cf = POI.cabin.frame;
+    let indoor = 0;
+    if (cf) {
+      const dx = camPos.x - cf.x, dz = camPos.z - cf.z;
+      const lx = dx * Math.cos(cf.rot) - dz * Math.sin(cf.rot), lz = dx * Math.sin(cf.rot) + dz * Math.cos(cf.rot);
+      if (Math.abs(lx) < 3.4 && Math.abs(lz) < 4.4 && camPos.y < POI.cabin.floorY + 3.2) indoor = 1;
+    }
+    const dh = POI.damHouse;
+    if (Math.hypot(camPos.x - dh.x, camPos.z - dh.z) < 2.3 && camPos.y < heightAt(dh.x, dh.z) + 3.5) indoor = 1;
+    const inMine = insideMine(camPos.x, camPos.z) ? 1 : 0;
+    const mineDepth = inMine ? Math.min(1, (MINE.mouth.z - camPos.z) / 8) : 0;
+    this.indoor = indoor;
+    this.time.indoor += (Math.max(indoor, mineDepth) - this.time.indoor) * Math.min(1, dt * 2);
+    this.time.update(this.state === 'title' ? 0 : dt, camPos);
+
+    this.updateLights(t);
+    this.veg.update(camPos);
+    this.grass.update(camPos, pl.pos);
+    this.sky.mesh.position.copy(camPos);
+    const daylight = this.time.daylight;
+    this.fx.update(t, camPos, { rainAmt: this.time.w.rain, daylight, night: ATMOS.uNight.value, light: this.time.sun, wind: this.time.w.wind });
+    ATMOS.uWet.value = this.time.w.rain;
+
+    // audio ambience
+    if (this.audio.ready) {
+      const ld = waterShapeD(LAKE, camPos.x, camPos.z);
+      this.audio.update(dt, {
+        wind: this.time.w.wind, daylight, night: ATMOS.uNight.value, rain: this.time.w.rain,
+        creek: THREE.MathUtils.smoothstep(45, 6, creekAt(camPos.x, camPos.z)),
+        lake: THREE.MathUtils.smoothstep(1.5, 1.02, ld) * (ld > 0.95 ? 1 : 0.4),
+        forest: densityAt(camPos.x, camPos.z), indoor, mine: mineDepth, hour: this.time.hour,
+      });
+    }
+    this.renderer.render(this.scene, this.camera, this.time.sun);
+  }
+
+  updateLights(t) {
+    const h = this.time.hour;
+    const night = ATMOS.uNight.value;
+    const day = this.story.s.day;
+    for (const L of this.world.lights) {
+      if (L.kind === 'cabin') {
+        const on = (h > 19.3 || h < 6.6) || (day === 5 && this.story.s.phase !== 'dawn');
+        L.light.intensity = on ? L.base : 0;
+        L.shade.material.color.setRGB(on ? 2.4 : 0.3, on ? 1.6 : 0.25, on ? 0.8 : 0.2);
+      } else if (L.kind === 'cabinGlow') {
+        const on = (h > 19.3 || h < 6.6) || day === 5;
+        const k = on ? 0.9 + Math.sin(t * 3) * 0.02 : 0.0;
+        L.mat.color.setRGB(1.6 * k, 0.95 * k, 0.45 * k);
+      } else if (L.kind === 'tower') {
+        const on = this.world.towerLight && night > 0.2;
+        const k = on ? night : 0;
+        L.mat.color.setRGB(2.2 * k, 1.4 * k, 0.6 * k);
+        L.sprite.material.color.setRGB(0.9 * k, 0.6 * k, 0.25 * k);
+      } else if (L.kind === 'lantern_june' || L.kind === 'lantern_den') {
+        const on = this.world.lanternsOn;
+        const fl = 0.85 + Math.sin(t * 13 + L.base) * 0.06 + Math.sin(t * 31) * 0.04;
+        L.light.intensity = on ? L.base * fl : 0;
+        L.glass.material.color.setRGB(on ? 3 * fl : 0.05, on ? 1.8 * fl : 0.05, on ? 0.7 : 0.05);
+      }
+    }
+    // relay beacons blink at night once repaired
+    for (const k of ['A', 'B', 'C', 'D']) {
+      const b = this.world.dynamic['beacon_' + k];
+      if (!b) continue;
+      const on = this.story.s.relays[k] && night > 0.3 && Math.sin(t * 2.2 + k.charCodeAt(0)) > 0.6;
+      b.material.color.setRGB(on ? 6 : 0.15, on ? 0.3 : 0.02, on ? 0.2 : 0.02);
+    }
+  }
+
+  // ------------------------------------------------------------ debug capture
+  startDebug() {
+    const H = this.hash;
+    this.ui.hideLoading();
+    this.state = 'play';
+    this.story.s.inv = { radio: true, map: true, flashlight: true };
+    if (H.day) { this.story.s.day = +H.day; }
+    this.story.applyEnvironment();
+    this.time.hour = parseFloat(H.h || '15');
+    this.time.paused = !!H.freeze;
+    this.time.setWeather(H.w || 'clear', true);
+    const x = parseFloat(H.x || POI.cabin.spawn.x), z = parseFloat(H.z || POI.cabin.spawn.z);
+    if (H.poi && POI[H.poi]) this.player.teleport(POI[H.poi].x + parseFloat(H.ox || 0), POI[H.poi].z + parseFloat(H.oz || 0), parseFloat(H.yaw || 0));
+    else this.player.teleport(x, z, parseFloat(H.yaw || 0));
+    this.player.pitch = parseFloat(H.pitch || 0);
+    if (H.fly) this.player.pos.y += parseFloat(H.fly);
+    this.player.enabled = true;
+    if (H.flash) { this.player.hasFlashlight = true; this.player.setFlashlight(true); }
+    this.ui.showHUD(!H.nohud);
+    if (H.title) { this.ui.showHUD(false); this.showTitle(); }
+    if (H.map) this.ui.toggleMap(true);
+    if (H.say) { this.ui.showObjective('Restore Relay B on the north shore of Mirror Lake', true); this.ui.setDayLabel('Day Two · Mirror Lake'); this.ui.showObjective(null, true); this.ui.subtitle('J', 'June', "That's skip. Atmospheric skip — signals bouncing off the ionosphere. It happens in summer."); this.ui.choose(['It sounded close. Really close.', 'Okay. Weird, though.']); }
+    if (H.hide) for (const n of H.hide.split(',')) this.scene.traverse((o) => { if (o.name === n) o.visible = false; });
+    window.__game = this;
+    let n = 0; const t0 = performance.now() + 4000;
+    const fps = () => { if (performance.now() < t0) return requestAnimationFrame(fps); n++; if (performance.now() - t0 < 5000) requestAnimationFrame(fps); else console.warn('[PERF] avg fps', (n / 5).toFixed(1), 'draw calls', this.renderer.stats.calls, 'tris', this.renderer.stats.tris); };
+    requestAnimationFrame(fps);
+  }
+}
+
+const game = new Game();
+game.boot().catch((e) => {
+  console.error(e);
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#f4ead6;font:16px sans-serif;background:#0d0b10;z-index:99;padding:40px;text-align:center';
+  d.textContent = 'Something went wrong while loading the basin: ' + (e && e.message ? e.message : e);
+  document.body.appendChild(d);
+});

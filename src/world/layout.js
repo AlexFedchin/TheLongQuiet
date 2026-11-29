@@ -1,0 +1,451 @@
+// Hand-designed map of the Kestrel Basin. Pure JS (no three.js) so it can also run in node tooling.
+// Coordinates: x = east, z = south (north is -z), y = up. Units are meters.
+import { makeNoise2D, fbm, ridged, clamp, lerp, smoothstep, hash2 } from './noise.js';
+
+export const GRID = { half: 700, cell: 2 };
+GRID.n = (GRID.half * 2) / GRID.cell + 1; // vertices per side
+export const PLAY_RADIUS = 575;
+
+export const LAKE = { name: 'Mirror Lake', x: 70, z: -30, r: 105, level: 0, seed: 3 };
+export const RESERVOIR = { name: 'Orrin Reservoir', x: 260, z: 270, r: 130, level: -7, seed: 7 };
+export const TOWER_FAR = { x: 1500, z: -1050 }; // Halvorsen Lookout (June) — on a far peak
+
+// Points of interest. y is filled in by buildWorld().
+export const POI = {
+  trailhead: { x: -330, z: 380, label: 'Trailhead' },
+  cabin: { x: -150, z: 220, label: 'Kestrel Cabin', rot: 0.35 },
+  truck: { x: -168, z: 246 },
+  campsite: { x: -60, z: 62, label: 'Old Campsite' },
+  repeaterA: { x: -345, z: 25, label: 'Repeater A' },
+  carvedTree: { x: -322, z: 46 },
+  repeaterB: { x: 40, z: -142, label: 'Repeater B' },
+  bridge: { x: 238, z: -172 },
+  station: { x: 300, z: -190, label: 'Kestrel Guard Station', rot: -0.2 },
+  repeaterC: { x: 345, z: -240, label: 'Repeater C' },
+  overlook: { x: 40, z: 322, label: 'Orrin Overlook' },
+  town: { x: 165, z: 292, label: 'Old Orrin' },
+  steeple: { x: 213, z: 304 },
+  dam: { x: 362, z: 372, label: 'Orrin Dam', rot: -Math.PI / 4 },
+  damHouse: { x: 338, z: 395 },
+  mine: { x: -260, z: -376, label: 'Kestrel Mine' },
+  burn: { x: 150, z: -330, r: 95, label: 'The \'79 Burn' },
+  birchMeadow: { x: -300, z: 70 },
+};
+
+// Trails. Control points get Catmull-Rom smoothed.
+export const PATHS = [
+  { id: 'road', width: 4.2, kind: 'road', pts: [[-420, 500], [-385, 445], [-330, 380], [-275, 335], [-215, 285], [-172, 248], [-150, 228]] },
+  { id: 'ridge', width: 1.8, kind: 'trail', pts: [[-150, 220], [-190, 196], [-232, 170], [-262, 132], [-292, 92], [-318, 58], [-340, 30]] },
+  { id: 'lake', width: 1.8, kind: 'trail', pts: [[-150, 220], [-122, 182], [-98, 140], [-76, 98], [-62, 66], [-48, 22], [-30, -30], [-12, -80], [10, -118], [38, -138]] },
+  { id: 'station', width: 1.7, kind: 'trail', pts: [[38, -138], [80, -152], [130, -160], [180, -166], [238, -172], [268, -180], [298, -190], [322, -214], [343, -236]] },
+  { id: 'reservoir', width: 1.8, kind: 'trail', pts: [[-150, 220], [-108, 252], [-60, 282], [-10, 306], [38, 318], [86, 312], [128, 296], [160, 290], [200, 282], [240, 290]] },
+  { id: 'damtrail', width: 1.8, kind: 'trail', pts: [[160, 290], [150, 340], [170, 398], [230, 432], [290, 432], [330, 404], [345, 388]] },
+  { id: 'mine', width: 1.6, kind: 'trail', pts: [[298, -190], [262, -262], [205, -318], [140, -350], [70, -362], [0, -372], [-80, -384], [-160, -380], [-215, -376], [-258, -374]] },
+  { id: 'ridgemine', width: 1.4, kind: 'trail', pts: [[-340, 30], [-352, -40], [-352, -120], [-338, -210], [-310, -290], [-282, -350], [-262, -372]] },
+  { id: 'lakeshore', width: 1.3, kind: 'trail', pts: [[-48, 22], [-20, 60], [30, 92], [90, 96], [130, 70], [160, 30], [178, -20], [168, -70], [160, -110], [180, -166]] },
+];
+
+export const CREEKS = [
+  { id: 'kestrel', width: 3.2, pts: [[600, -660], [520, -540], [440, -440], [380, -350], [310, -268], [262, -205], [238, -172], [200, -140], [160, -112], [128, -96]], end: 0.15 },
+  { id: 'outlet', width: 2.6, pts: [[118, 58], [138, 100], [162, 132], [186, 152], [205, 166]], end: -7.0 },
+];
+
+export const MEADOWS = [
+  { x: -150, z: 222, r: 46 },
+  { x: -300, z: 70, r: 55 },
+  { x: -20, z: 120, r: 40 },
+  { x: 110, z: 90, r: 38 },
+  { x: 300, z: -185, r: 32 },
+  { x: -330, z: 375, r: 30 },
+  { x: 40, z: 318, r: 28 },
+  { x: -240, z: -372, r: 26 },
+];
+
+// Flattened pads around structures (target height computed from the raw terrain).
+const PADS = [
+  { k: 'cabin', r: 24, f: 14 }, { k: 'station', r: 16, f: 12 }, { k: 'campsite', r: 9, f: 8 },
+  { k: 'repeaterA', r: 8, f: 8 }, { k: 'repeaterB', r: 6, f: 6 }, { k: 'repeaterC', r: 8, f: 8 },
+  { k: 'trailhead', r: 14, f: 10 }, { k: 'overlook', r: 7, f: 6 }, { k: 'mine', r: 9, f: 6 },
+  { k: 'damHouse', r: 9, f: 8 },
+];
+
+// Gorges/valleys that cut through the mountain rim (for views out of the basin).
+const VALLEYS = [
+  { a: [330, 340], b: [900, 960], w: 70, drop: 75 },
+  { a: [-330, 380], b: [-820, 960], w: 90, drop: 10 },
+];
+
+// Mine tunnel (in local frame: entrance at mouth, extends toward -z).
+export const MINE = {
+  mouth: { x: -260, z: -390 },
+  length: 40,
+  width: 3.2,
+  height: 3.0,
+  chamber: { len: 18, w: 12, h: 4.4 },
+};
+
+const nA = makeNoise2D(11);
+const nB = makeNoise2D(23);
+const nC = makeNoise2D(37);
+const nD = makeNoise2D(51);
+const nE = makeNoise2D(73);
+
+function distSeg(px, pz, ax, az, bx, bz) {
+  const vx = bx - ax, vz = bz - az;
+  const wx = px - ax, wz = pz - az;
+  const t = clamp((wx * vx + wz * vz) / (vx * vx + vz * vz), 0, 1);
+  const dx = wx - vx * t, dz = wz - vz * t;
+  return [Math.sqrt(dx * dx + dz * dz), t];
+}
+
+export function catmull(pts, step = 3) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    const n = Math.max(2, Math.ceil(len / step));
+    for (let j = 0; j < n; j++) {
+      const t = j / n, t2 = t * t, t3 = t2 * t;
+      const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  out.push(pts[pts.length - 1].slice());
+  return out;
+}
+
+function waterShapeD(body, x, z) {
+  const dx = x - body.x, dz = z - body.z;
+  const a = Math.atan2(dz, dx);
+  const wob = 1 + 0.16 * Math.sin(a * 3 + body.seed) + 0.09 * Math.sin(a * 5 + body.seed * 2.1) + 0.05 * nE(Math.cos(a) * 2 + body.seed, Math.sin(a) * 2);
+  return Math.sqrt(dx * dx + dz * dz) / (body.r * wob);
+}
+
+// ----------------------------------------------------------------------------
+// Rasters (computed once)
+const W = { built: false };
+
+function rasterIndex(x, z) {
+  const fx = (x + GRID.half) / GRID.cell, fz = (z + GRID.half) / GRID.cell;
+  return [fx, fz];
+}
+
+function bilinear(arr, x, z, outside = 0) {
+  const n = GRID.n;
+  const [fx, fz] = rasterIndex(x, z);
+  if (fx < 0 || fz < 0 || fx >= n - 1 || fz >= n - 1) return outside;
+  const ix = fx | 0, iz = fz | 0;
+  const tx = fx - ix, tz = fz - iz;
+  const i = iz * n + ix;
+  const a = arr[i], b = arr[i + 1], c = arr[i + n], d = arr[i + n + 1];
+  return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+}
+
+function rasterizePolyline(pts, maxR, dist, param, extra, extraVal, cumLen) {
+  const n = GRID.n;
+  for (let s = 0; s < pts.length - 1; s++) {
+    const [ax, az] = pts[s], [bx, bz] = pts[s + 1];
+    const minX = Math.min(ax, bx) - maxR, maxX = Math.max(ax, bx) + maxR;
+    const minZ = Math.min(az, bz) - maxR, maxZ = Math.max(az, bz) + maxR;
+    const i0 = Math.max(0, Math.floor((minX + GRID.half) / GRID.cell)), i1 = Math.min(n - 1, Math.ceil((maxX + GRID.half) / GRID.cell));
+    const j0 = Math.max(0, Math.floor((minZ + GRID.half) / GRID.cell)), j1 = Math.min(n - 1, Math.ceil((maxZ + GRID.half) / GRID.cell));
+    for (let j = j0; j <= j1; j++) {
+      const z = j * GRID.cell - GRID.half;
+      for (let i = i0; i <= i1; i++) {
+        const x = i * GRID.cell - GRID.half;
+        const [d, t] = distSeg(x, z, ax, az, bx, bz);
+        const idx = j * n + i;
+        if (d < dist[idx]) {
+          dist[idx] = d;
+          if (param) param[idx] = cumLen ? lerp(cumLen[s], cumLen[s + 1], t) : 0;
+          if (extra) extra[idx] = extraVal;
+        }
+      }
+    }
+  }
+}
+
+function rawHeight(x, z, opts = {}) {
+  const R = Math.hypot(x, z * 1.08);
+  // Regional tilt: high to the northwest, low toward the southeast reservoir.
+  let h = 7 - x * 0.012 - z * 0.022;
+  h += fbm(nA, x * 0.0032, z * 0.0032, 4) * 15;
+  const pathM = opts.pathM || 0;
+  h += fbm(nB, x * 0.017, z * 0.017, 3) * 2.4 * (1 - pathM * 0.75);
+  h += nC(x * 0.09, z * 0.09) * 0.22 * (1 - pathM);
+
+  // Birch Ridge
+  {
+    const [d, t] = distSeg(x, z, -440, -130, -265, 175);
+    const along = Math.sin(t * Math.PI) * 0.6 + 0.4;
+    h += 40 * along * Math.exp(-((d / 62) ** 2)) * (0.85 + 0.15 * nD(x * 0.01, z * 0.01));
+  }
+  // Station hill, overlook bluff, rocky point at Repeater B
+  h += 16 * Math.exp(-(((x - 352) ** 2 + (z + 250) ** 2) / (55 * 55)));
+  h += 9 * Math.exp(-(((x - 40) ** 2 + (z - 328) ** 2) / (34 * 34)));
+  h += 5 * Math.exp(-(((x - 40) ** 2 + (z + 146) ** 2) / (16 * 16)));
+
+  // Mountain rim
+  let rim = smoothstep(380, 690, R);
+  let valleyCut = 0;
+  for (const v of VALLEYS) {
+    const [d, t] = distSeg(x, z, v.a[0], v.a[1], v.b[0], v.b[1]);
+    const m = smoothstep(v.w * 1.6, v.w * 0.4, d) * smoothstep(-0.05, 0.02, t);
+    rim *= 1 - m * 0.92;
+    valleyCut = Math.max(valleyCut, m * v.drop * smoothstep(0.0, 0.35, t));
+  }
+  const ridgeN = ridged(nD, x * 0.0021 + 3.1, z * 0.0021, 5);
+  h += rim * (70 + 230 * ridgeN + 60 * fbm(nE, x * 0.001, z * 0.001, 2));
+  h -= valleyCut;
+  // Far lookout peak
+  const dT = Math.hypot(x - TOWER_FAR.x, z - TOWER_FAR.z);
+  h += 150 * Math.exp(-((dT / 300) ** 2));
+
+  // Cliff behind the mine
+  {
+    const wx = smoothstep(-350, -300, x) * smoothstep(-160, -210, x);
+    h += wx * smoothstep(-388, -402, z) * 28;
+    h += wx * smoothstep(-400, -470, z) * 30;
+  }
+  return h;
+}
+
+function carveWater(h, x, z) {
+  // Mirror Lake
+  {
+    const d = waterShapeD(LAKE, x, z);
+    if (d < 1.7) {
+      h = lerp(h, LAKE.level + 1.4 + (d - 1) * 4, smoothstep(1.7, 1.0, d));
+      if (d < 1.1) {
+        const t = clamp((1.07 - d) / 0.55, 0, 1);
+        h -= Math.pow(t, 0.75) * 10;
+      }
+    }
+  }
+  // Reservoir (drawn down; a pale "bathtub ring" sits above the waterline)
+  {
+    const d = waterShapeD(RESERVOIR, x, z);
+    if (d < 1.8) {
+      h = lerp(h, RESERVOIR.level + 2.0 + (d - 1) * 12, smoothstep(1.8, 1.0, d));
+      if (d < 1.12) {
+        const t = clamp((1.1 - d) / 0.6, 0, 1);
+        h -= Math.pow(t, 0.7) * 16;
+      }
+      // Exposed flats of the drowned town
+      const dt = Math.hypot(x - POI.town.x, z - POI.town.z);
+      const m = smoothstep(62, 30, dt);
+      if (m > 0) h = lerp(h, RESERVOIR.level + 0.55 + nC(x * 0.05, z * 0.05) * 0.25, m);
+    }
+  }
+  return h;
+}
+
+export function buildWorld() {
+  if (W.built) return W;
+  const n = GRID.n, N = n * n;
+  const pathDist = new Float32Array(N).fill(999);
+  const pathKind = new Uint8Array(N);
+  const creekDist = new Float32Array(N).fill(999);
+  const creekS = new Float32Array(N);
+  const creekId = new Uint8Array(N);
+
+  W.paths = PATHS.map((p) => ({ ...p, line: catmull(p.pts, 3) }));
+  W.paths.forEach((p) => rasterizePolyline(p.line, p.width + 8, pathDist, null, pathKind, p.kind === 'road' ? 2 : 1));
+
+  // Creek beds: sample raw terrain along the line, enforce a monotonic descent.
+  W.creeks = CREEKS.map((c, ci) => {
+    const line = catmull(c.pts, 3);
+    const cum = [0];
+    for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+    let bed = line.map(([x, z]) => carveWater(rawHeight(x, z), x, z) - 1.0);
+    bed[bed.length - 1] = Math.min(bed[bed.length - 1], c.end - 0.6);
+    for (let i = 1; i < bed.length; i++) bed[i] = Math.min(bed[i], bed[i - 1] - 0.02);
+    // gentle smoothing (keeps monotonic)
+    for (let k = 0; k < 6; k++) for (let i = 1; i < bed.length - 1; i++) bed[i] = Math.min(bed[i - 1], (bed[i - 1] + bed[i] * 2 + bed[i + 1]) / 4);
+    rasterizePolyline(line, c.width + 14, creekDist, creekS, creekId, ci + 1, cum);
+    return { ...c, line, cum, bed, total: cum[cum.length - 1] };
+  });
+
+  W.pathDist = pathDist; W.pathKind = pathKind;
+  W.creekDist = creekDist; W.creekS = creekS; W.creekId = creekId;
+
+  // Pad targets
+  for (const p of PADS) {
+    const poi = POI[p.k];
+    p.x = poi.x; p.z = poi.z;
+    p.h = carveWater(rawHeight(p.x, p.z), p.x, p.z);
+  }
+  POI.mine.floor = PADS.find((p) => p.k === 'mine').h;
+
+  const height = new Float32Array(N);
+  for (let j = 0; j < n; j++) {
+    const z = j * GRID.cell - GRID.half;
+    for (let i = 0; i < n; i++) {
+      const x = i * GRID.cell - GRID.half;
+      const idx = j * n + i;
+      height[idx] = composeHeight(x, z, pathDist[idx], pathKind[idx], creekDist[idx], creekS[idx], creekId[idx]);
+    }
+  }
+  W.height = height;
+  W.built = true;
+
+  for (const k of Object.keys(POI)) POI[k].y = heightAt(POI[k].x, POI[k].z);
+  POI.mine.y = POI.mine.floor;
+  return W;
+}
+
+function creekBed(id, s) {
+  const c = W.creeks[id - 1];
+  const cum = c.cum;
+  let lo = 0, hi = cum.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] < s) lo = m; else hi = m; }
+  const t = clamp((s - cum[lo]) / Math.max(1e-3, cum[hi] - cum[lo]), 0, 1);
+  return lerp(c.bed[lo], c.bed[hi], t);
+}
+
+function composeHeight(x, z, pd, pk, cd, cs, cid) {
+  const pathW = pk === 2 ? 4.2 : 1.8;
+  const pathM = pd < 900 ? smoothstep(pathW + 3, pathW * 0.5, pd) : 0;
+  let h = rawHeight(x, z, { pathM });
+  h = carveWater(h, x, z);
+  // pads
+  for (const p of PADS) {
+    const d = Math.hypot(x - p.x, z - p.z);
+    if (d < p.r + p.f) h = lerp(h, p.h, smoothstep(p.r + p.f, p.r, d));
+  }
+  // creek channel
+  if (cid > 0 && cd < 20) {
+    const c = CREEKS[cid - 1];
+    const bed = creekBed(cid, cs);
+    const wide = c.width;
+    const bankM = smoothstep(wide + 12, wide * 0.6, cd);
+    const target = bed + smoothstep(0, wide + 10, cd) * 2.2;
+    if (h > target) h = lerp(h, target, bankM);
+    h -= smoothstep(wide, 0, cd) * 0.5;
+  }
+  // path trench (slight)
+  if (pathM > 0) h -= pathM * 0.18;
+  // mine pad keeps the floor flat into the tunnel mouth
+  {
+    const mx = x - MINE.mouth.x, mz = z - MINE.mouth.z;
+    if (Math.abs(mx) < 7 && mz > -3 && mz < 14) h = lerp(h, POI.mine.floor ?? h, smoothstep(7, 4.5, Math.abs(mx)) * smoothstep(14, 8, mz));
+  }
+  return h;
+}
+
+// ----------------------------------------------------------------------------
+// Queries
+export function heightAt(x, z) {
+  const n = GRID.n;
+  const fx = (x + GRID.half) / GRID.cell, fz = (z + GRID.half) / GRID.cell;
+  if (fx < 0 || fz < 0 || fx >= n - 1 || fz >= n - 1) return farHeight(x, z);
+  // Triangle-exact interpolation matching the terrain mesh (diagonal from (i,j+1) to (i+1,j))
+  const ix = fx | 0, iz = fz | 0;
+  const tx = fx - ix, tz = fz - iz;
+  const i = iz * n + ix;
+  const H = W.height;
+  const a = H[i], b = H[i + 1], c = H[i + n], d = H[i + n + 1];
+  if (tx + tz <= 1) return a + (b - a) * tx + (c - a) * tz;
+  return d + (c - d) * (1 - tx) + (b - d) * (1 - tz);
+}
+
+export function farHeight(x, z) {
+  return carveWater(rawHeight(x, z), x, z);
+}
+
+export function normalAt(x, z, out = [0, 1, 0]) {
+  const e = 1.5;
+  const hx = heightAt(x + e, z) - heightAt(x - e, z);
+  const hz = heightAt(x, z + e) - heightAt(x, z - e);
+  const l = Math.hypot(hx, 2 * e, hz);
+  out[0] = -hx / l; out[1] = (2 * e) / l; out[2] = -hz / l;
+  return out;
+}
+
+export function pathAt(x, z) {
+  const d = bilinear(W.pathDist, x, z, 999);
+  const [fx, fz] = rasterIndex(x, z);
+  const n = GRID.n;
+  const k = fx >= 0 && fz >= 0 && fx < n && fz < n ? W.pathKind[(Math.round(fz) * n + Math.round(fx))] : 0;
+  const w = k === 2 ? 4.2 : 1.8;
+  return { d, kind: k, mask: smoothstep(w * 0.75, w * 0.3, d) };
+}
+
+export function creekAt(x, z) {
+  const d = bilinear(W.creekDist, x, z, 999);
+  return d;
+}
+
+export function waterLevelAt(x, z) {
+  // returns water surface height or -Infinity
+  if (waterShapeD(LAKE, x, z) < 1.25) return LAKE.level;
+  if (waterShapeD(RESERVOIR, x, z) < 1.3) return RESERVOIR.level;
+  const [fx, fz] = rasterIndex(x, z);
+  const n = GRID.n;
+  if (fx >= 0 && fz >= 0 && fx < n - 1 && fz < n - 1) {
+    const idx = Math.round(fz) * n + Math.round(fx);
+    const id = W.creekId[idx];
+    if (id && W.creekDist[idx] < CREEKS[id - 1].width + 1) return creekBed(id, W.creekS[idx]) + 0.55;
+  }
+  return -Infinity;
+}
+
+export function creekSurfaceAt(id, s) { return creekBed(id, s) + 0.55; }
+
+export function meadowAt(x, z) {
+  let m = 0;
+  for (const md of MEADOWS) {
+    const d = Math.hypot(x - md.x, z - md.z) / md.r;
+    m = Math.max(m, smoothstep(1.15, 0.55, d + nE(x * 0.03, z * 0.03) * 0.25));
+  }
+  return m;
+}
+
+export function burnAt(x, z) {
+  const b = POI.burn;
+  const d = Math.hypot(x - b.x, z - b.z) / b.r;
+  return smoothstep(1.1, 0.7, d + nD(x * 0.02, z * 0.02) * 0.25);
+}
+
+export function birchAt(x, z) {
+  const [d] = distSeg(x, z, -440, -130, -265, 175);
+  return smoothstep(110, 40, d + nC(x * 0.015, z * 0.015) * 30);
+}
+
+const _n = [0, 1, 0];
+export function forestDensity(x, z) {
+  const R = Math.hypot(x, z * 1.08);
+  let d = smoothstep(-0.35, 0.3, fbm(nB, x * 0.0055 + 7, z * 0.0055, 3));
+  d = 0.25 + 0.75 * d;
+  d *= 1 - meadowAt(x, z) * 0.97;
+  const p = pathAt(x, z);
+  const pw = p.kind === 2 ? 4.2 : 1.8;
+  d *= smoothstep(pw + 0.8, pw + 4.5, p.d);
+  d *= smoothstep(4, 9, creekAt(x, z));
+  const wl = waterLevelAt(x, z);
+  const h = heightAt(x, z);
+  if (wl > -1e9 && h < wl + 1.2) d = 0;
+  if (waterShapeD(LAKE, x, z) < 1.12 || waterShapeD(RESERVOIR, x, z) < 1.18) d = 0;
+  normalAt(x, z, _n);
+  d *= smoothstep(0.62, 0.8, _n[1]);
+  // treeline on far mountains
+  d *= smoothstep(190, 120, h);
+  // keep structure areas clear
+  for (const k of ['cabin', 'station', 'campsite', 'repeaterA', 'repeaterB', 'repeaterC', 'trailhead', 'overlook', 'mine', 'damHouse', 'dam']) {
+    const q = POI[k];
+    const r = k === 'cabin' ? 26 : k === 'dam' ? 50 : k === 'station' ? 18 : 10;
+    d *= smoothstep(r, r + 6, Math.hypot(x - q.x, z - q.z));
+  }
+  // denser forest beyond the walkable basin
+  if (R > 520) d = Math.min(1, d * 1.25 + 0.1);
+  return clamp(d, 0, 1);
+}
+
+export function insideMine(x, z, pad = 0) {
+  const lx = x - MINE.mouth.x, lz = z - MINE.mouth.z;
+  if (lz <= 0.5 && lz >= -MINE.length) return Math.abs(lx) < MINE.width / 2 + pad;
+  if (lz < -MINE.length && lz >= -(MINE.length + MINE.chamber.len)) return Math.abs(lx) < MINE.chamber.w / 2 + pad;
+  return false;
+}
+
+export { hash2, nA, nB, nC, nD, nE, waterShapeD };

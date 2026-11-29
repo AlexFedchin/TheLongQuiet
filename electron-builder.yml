@@ -1,0 +1,33 @@
+appId: com.longquiet.game
+productName: The Long Quiet
+copyright: Copyright (c) 2026 Long Quiet Team
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - electron/**
+  - build/icon.png
+  - package.json
+asar: true
+compression: normal
+win:
+  icon: build/icon.ico
+  legalTrademarks: The Long Quiet
+  target:
+    - portable
+    - nsis
+  artifactName: TheLongQuiet-${version}-${arch}-${target}.${ext}
+  signAndEditExecutable: true
+portable:
+  artifactName: TheLongQuiet.exe
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: The Long Quiet
+  artifactName: TheLongQuiet-Setup-${version}.exe
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico

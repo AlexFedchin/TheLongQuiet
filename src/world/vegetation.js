@@ -1,0 +1,370 @@
+import * as THREE from 'three';
+import { GeoBuilder, blobGeometry, mat4 } from '../engine/geo.js';
+import { ATMOS } from '../engine/atmosphere.js';
+import { makeRng, smoothstep, hash2 } from './noise.js';
+import { GRID, PLAY_RADIUS, heightAt, normalAt, birchAt, burnAt, creekAt, pathAt, waterLevelAt, POI, meadowAt } from './layout.js';
+import { densityAt } from './terrain.js';
+
+const C = (h) => new THREE.Color(h);
+
+// ---------------------------------------------------------------- geometry
+function pineGeometry({ H = 18, tiers = 8, rMax = 3.4, seg = 10, rng, far = false, colors }) {
+  const b = new GeoBuilder();
+  const trunkC = colors.trunk;
+  if (!far) b.cylAt(0.12 * H / 18, 0.32 * H / 18, H * 0.5, 6, 0, H * 0.25, 0, trunkC);
+  else b.cylAt(0.1, 0.3, H * 0.25, 4, 0, H * 0.125, 0, trunkC);
+  const T = far ? 3 : tiers;
+  const sg = far ? 6 : seg;
+  const base = H * 0.16;
+  const span = H - base;
+  for (let i = 0; i < T; i++) {
+    const f = i / T;
+    const y0 = base + span * f * 0.94;
+    const th = span / T * (far ? 1.45 : 1.85);
+    const r = (rMax * Math.pow(1 - f, 0.95) + 0.35) * (0.92 + rng() * 0.16);
+    const apex = new THREE.Vector3((rng() - 0.5) * 0.15, y0 + th, (rng() - 0.5) * 0.15);
+    const ring = [];
+    const rot = rng() * Math.PI;
+    for (let k = 0; k < sg * 2; k++) {
+      const a = rot + (k / (sg * 2)) * Math.PI * 2;
+      const outer = k % 2 === 0;
+      const rr = r * (outer ? 1 : 0.72) * (0.9 + rng() * 0.2);
+      const droop = outer ? -th * 0.18 : th * 0.04;
+      ring.push(new THREE.Vector3(Math.cos(a) * rr, y0 + droop + (rng() - 0.5) * 0.15, Math.sin(a) * rr));
+    }
+    const inner = new THREE.Vector3(0, y0 + th * 0.3, 0);
+    const cTop = colors.top.clone().lerp(colors.tip, f * 0.6);
+    const cEdge = colors.edge.clone().lerp(colors.tip, f * 0.3);
+    const cUnder = colors.under;
+    // outer skirt
+    for (let k = 0; k < ring.length; k++) {
+      const p1 = ring[k], p2 = ring[(k + 1) % ring.length];
+      pushSoft(b, [apex, p2, p1], [cTop, cEdge, cEdge], H);
+      // underside
+      pushSoft(b, [inner, p1, p2], [cUnder, cUnder.clone().lerp(cEdge, 0.3), cUnder.clone().lerp(cEdge, 0.3)], H, true);
+    }
+  }
+  return b.build();
+}
+
+// triangle with soft "spherical" normals around the tree axis — gives the painterly Firewatch shading
+function pushSoft(b, pts, cols, H, under = false) {
+  for (let i = 0; i < 3; i++) {
+    const p = pts[i];
+    const n = new THREE.Vector3(p.x, (p.y - H * 0.42) * 0.55, p.z);
+    if (under) n.y -= 0.35;
+    if (n.lengthSq() < 1e-4) n.set(0, 1, 0);
+    n.normalize();
+    b.pos.push(p.x, p.y, p.z);
+    b.nor.push(n.x, n.y, n.z);
+    b.col.push(cols[i].r, cols[i].g, cols[i].b);
+    b.uv.push(0, 0);
+  }
+}
+
+function aspenGeometry(rng, far = false) {
+  const b = new GeoBuilder();
+  const H = 13;
+  const bark = C('#d8d2c2');
+  const barkDark = C('#3a3530');
+  const trunk = new THREE.CylinderGeometry(0.12, 0.2, H * 0.8, far ? 4 : 7, far ? 1 : 6);
+  b.addGeometry(trunk, mat4(0, H * 0.4, 0), (x, y, z) => {
+    // dark eye-shaped bark marks
+    const m = Math.sin(y * 7.3 + Math.atan2(z, x) * 2.0) > 0.86 ? 1 : 0;
+    return m ? barkDark : bark;
+  });
+  const leafA = C('#c8b846'), leafB = C('#e0b648'), leafC = C('#9fae46');
+  const blobs = far ? 3 : 7;
+  for (let i = 0; i < blobs; i++) {
+    const r = (far ? 2.4 : 1.5 + rng() * 1.1);
+    const g = blobGeometry(r, far ? 0 : 1, rng, 0.28, 0.85);
+    const a = rng() * Math.PI * 2, d = far ? 0.6 : 0.6 + rng() * 1.3;
+    const y = H * (0.55 + (far ? i * 0.14 : rng() * 0.42));
+    const leaf = leafA.clone().lerp(rng() < 0.5 ? leafB : leafC, rng());
+    const center = new THREE.Vector3(Math.cos(a) * d, y, Math.sin(a) * d);
+    b.addGeometry(g, mat4(center.x, center.y, center.z, rng() * 6), (lx, ly, lz) => leaf.clone().multiplyScalar(0.72 + 0.4 * (ly / r * 0.5 + 0.5)), {
+      normalFn: (v, n) => { n.set(v.x, (v.y - H * 0.72) * 0.8, v.z).normalize(); },
+    });
+    g.dispose();
+  }
+  return b.build();
+}
+
+function snagGeometry(rng, burnt = false) {
+  const b = new GeoBuilder();
+  const H = burnt ? 11 : 15;
+  const c = burnt ? C('#221c19') : C('#8c8276');
+  const c2 = burnt ? C('#3a2e28') : C('#a59a8a');
+  b.addGeometry(new THREE.CylinderGeometry(0.06, 0.3, H, 6), mat4(0, H / 2, 0), (x, y) => (y > 0 ? c2 : c));
+  const n = burnt ? 6 : 9;
+  for (let i = 0; i < n; i++) {
+    const y = H * (0.3 + rng() * 0.6);
+    const a = rng() * Math.PI * 2;
+    const L = (1 - y / H) * 2.6 + 0.4;
+    const s = new THREE.Vector3(0, y, 0);
+    const e = new THREE.Vector3(Math.cos(a) * L, y + L * (burnt ? 0.5 : -0.1 + rng() * 0.4), Math.sin(a) * L);
+    b.beam(s, e, 0.07, c, null, 4);
+  }
+  return b.build();
+}
+
+function bushGeometry(rng, kind) {
+  const b = new GeoBuilder();
+  const base = kind === 0 ? C('#4e6230') : kind === 1 ? C('#6b7a34') : C('#7a5a3a');
+  for (let i = 0; i < 4; i++) {
+    const r = 0.5 + rng() * 0.45;
+    const g = blobGeometry(r, 1, rng, 0.3, 0.75);
+    const a = rng() * 6.28, d = rng() * 0.6;
+    const cc = base.clone().multiplyScalar(0.85 + rng() * 0.3);
+    b.addGeometry(g, mat4(Math.cos(a) * d, r * 0.55, Math.sin(a) * d), (x, y) => cc.clone().multiplyScalar(0.75 + 0.35 * (y / r * 0.5 + 0.5)), {
+      normalFn: (v, n) => { n.set(v.x, v.y - 0.2, v.z).normalize(); },
+    });
+    g.dispose();
+  }
+  return b.build();
+}
+
+export function rockGeometry(rng, size = 1, mossy = true) {
+  const b = new GeoBuilder();
+  const g = blobGeometry(size, 1, rng, 0.32, 0.62);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) < -size * 0.15) p.setY(i, -size * 0.15 - (p.getY(i) + size * 0.15) * 0.2);
+  g.computeVertexNormals();
+  const rock = C('#8d867a'), rock2 = C('#6e6a62'), moss = C('#5f6e34');
+  b.addGeometry(g, mat4(0, 0, 0), (x, y, z, v) => {
+    const t = (y / size) * 0.5 + 0.5;
+    const c = rock2.clone().lerp(rock, t);
+    if (mossy && y > size * 0.25 && Math.sin(x * 3.1 + z * 2.3) > -0.3) c.lerp(moss, 0.65);
+    return c;
+  });
+  g.dispose();
+  return b.build();
+}
+
+export function logGeometry(rng, len = 7) {
+  const b = new GeoBuilder();
+  const bark = C('#5a4030'), end = C('#b08a5a');
+  const g = new THREE.CylinderGeometry(0.32, 0.4, len, 8, 1);
+  b.addGeometry(g, mat4(0, 0, 0, 0, 1, 1, 1, 0, Math.PI / 2), (x, y, z) => (Math.abs(y) > len / 2 - 0.01 ? end : bark));
+  for (let i = 0; i < 4; i++) {
+    const x = (rng() - 0.5) * len * 0.8, a = rng() * 6.28;
+    b.beam(new THREE.Vector3(x, 0, 0), new THREE.Vector3(x + 0.3, Math.cos(a) * 1.0, Math.sin(a) * 1.0), 0.07, bark, null);
+  }
+  return b.build();
+}
+
+// ---------------------------------------------------------------- wind material
+export function vegetationMaterial({ height = 18, sway = 0.6, flutter = 0 } = {}) {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = ATMOS.uTime;
+    shader.uniforms.uWind = ATMOS.uWind;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uWind;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
+        #else
+          vec3 ip = vec3(0.0);
+        #endif
+        float hgt = max(position.y, 0.0) / ${height.toFixed(1)};
+        float ph = ip.x * 0.13 + ip.z * 0.17;
+        float gust = 0.6 + 0.4 * sin(uTime * 0.31 + ip.x * 0.01);
+        float sway = (sin(uTime * 1.1 + ph) * 0.6 + sin(uTime * 2.3 + ph * 1.7) * 0.25) * uWind * gust;
+        transformed.x += sway * hgt * hgt * ${sway.toFixed(2)};
+        transformed.z += sway * hgt * hgt * ${(sway * 0.6).toFixed(2)} * cos(ph);
+        ${flutter > 0 ? `transformed += normal * sin(uTime * 9.0 + position.x * 3.0 + position.y * 2.0 + ph) * ${flutter.toFixed(3)} * uWind * hgt;` : ''}`);
+  };
+  mat.customProgramCacheKey = () => `veg-${height}-${sway}-${flutter}`;
+  return mat;
+}
+
+// ---------------------------------------------------------------- placement
+const CHUNK = 100;
+
+export function createVegetation(colliders, quality = 'high') {
+  const rng = makeRng(4242);
+  const group = new THREE.Group();
+  const conifer = (o) => ({
+    trunk: C('#5b3a28'), top: C(o.top), tip: C(o.tip), edge: C(o.edge), under: C(o.under),
+  });
+  const firC = conifer({ top: '#3f5a33', tip: '#6d8a42', edge: '#2f4a2c', under: '#2c3c2a' });
+  const spruceC = conifer({ top: '#34503c', tip: '#5a7a4a', edge: '#284434', under: '#26362c' });
+  const youngC = conifer({ top: '#4e6a36', tip: '#86a048', edge: '#3a5630', under: '#30402a' });
+
+  const species = {
+    fir: { near: pineGeometry({ H: 18, tiers: 8, rMax: 3.6, rng, colors: firC }), far: pineGeometry({ H: 18, rMax: 3.6, rng, far: true, colors: firC }), mat: vegetationMaterial({ height: 18, sway: 0.5 }), r: 0.42 },
+    spruce: { near: pineGeometry({ H: 20, tiers: 10, rMax: 2.7, seg: 9, rng, colors: spruceC }), far: pineGeometry({ H: 20, rMax: 2.7, rng, far: true, colors: spruceC }), mat: vegetationMaterial({ height: 20, sway: 0.45 }), r: 0.4 },
+    young: { near: pineGeometry({ H: 6, tiers: 5, rMax: 1.9, seg: 8, rng, colors: youngC }), far: pineGeometry({ H: 6, rMax: 1.9, rng, far: true, colors: youngC }), mat: vegetationMaterial({ height: 6, sway: 0.25 }), r: 0.18 },
+    aspen: { near: aspenGeometry(rng), far: aspenGeometry(rng, true), mat: vegetationMaterial({ height: 13, sway: 0.55, flutter: 0.05 }), r: 0.22 },
+    snag: { near: snagGeometry(rng), far: snagGeometry(rng), mat: vegetationMaterial({ height: 15, sway: 0.08 }), r: 0.3 },
+    burnt: { near: snagGeometry(rng, true), far: snagGeometry(rng, true), mat: vegetationMaterial({ height: 11, sway: 0.05 }), r: 0.3 },
+    bush: { near: bushGeometry(rng, 0), far: null, mat: vegetationMaterial({ height: 1.5, sway: 0.06 }), r: 0, nearOnly: true },
+    bush2: { near: bushGeometry(rng, 1), far: null, mat: vegetationMaterial({ height: 1.5, sway: 0.06 }), r: 0, nearOnly: true },
+  };
+  const rockGeos = [0, 1, 2, 3].map(() => rockGeometry(rng, 1, true));
+  const rockMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const logGeo = logGeometry(rng);
+  const logMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+
+  const chunks = new Map();
+  const getChunk = (x, z) => {
+    const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+    const k = cx + ',' + cz;
+    let c = chunks.get(k);
+    if (!c) { c = { cx, cz, center: new THREE.Vector3((cx + 0.5) * CHUNK, 0, (cz + 0.5) * CHUNK), items: {} }; chunks.set(k, c); }
+    return c;
+  };
+  const push = (sp, x, z, s, ry, tint, yOff = -0.25) => {
+    const y = heightAt(x, z) + yOff * s;
+    const c = getChunk(x, z);
+    (c.items[sp] ||= []).push({ m: mat4(x, y, z, ry, s, s * (0.9 + hash2(x | 0, z | 0) * 0.25), s), tint });
+    c.center.y = y;
+  };
+
+  const spacing = quality === 'low' ? 6.4 : 5.4;
+  const half = GRID.half - 4;
+  const tint = new THREE.Color();
+  let count = 0;
+  for (let gz = -half; gz < half; gz += spacing) {
+    for (let gx = -half; gx < half; gx += spacing) {
+      const x = gx + (rng() - 0.5) * spacing * 0.95;
+      const z = gz + (rng() - 0.5) * spacing * 0.95;
+      const d = densityAt(x, z);
+      const r = rng();
+      const burn = burnAt(x, z);
+      if (burn > 0.4) {
+        if (r < 0.05 + burn * 0.12) {
+          push(rng() < 0.85 ? 'burnt' : 'snag', x, z, 0.8 + rng() * 0.5, rng() * 6.28, null);
+          if (Math.hypot(x, z) < PLAY_RADIUS) colliders.addCircle(x, z, 0.3);
+        }
+        continue;
+      }
+      if (r > d * 0.92) {
+        // occasional lone tree in meadows
+        if (d < 0.2 && r < 0.004 && meadowAt(x, z) > 0.5 && pathAt(x, z).d > 6 && waterLevelAt(x, z) < -1e8) {
+          push('fir', x, z, 0.9 + rng() * 0.4, rng() * 6.28, null);
+          colliders.addCircle(x, z, 0.45);
+        }
+        continue;
+      }
+      const birch = birchAt(x, z);
+      let sp;
+      const q = rng();
+      if (birch > 0.3 && q < birch * 0.85) sp = 'aspen';
+      else if (q < 0.03) sp = 'snag';
+      else if (q < 0.2 || d < 0.35) sp = rng() < 0.6 ? 'young' : 'fir';
+      else sp = rng() < 0.62 ? 'fir' : 'spruce';
+      let s = sp === 'young' ? 0.6 + rng() * 0.8 : 0.7 + rng() * 0.55;
+      const t = rng();
+      tint.setRGB(0.88 + t * 0.2, 0.9 + rng() * 0.16, 0.86 + (1 - t) * 0.18);
+      push(sp, x, z, s, rng() * 6.28, tint.clone());
+      count++;
+      if (Math.hypot(x, z) < PLAY_RADIUS + 10) colliders.addCircle(x, z, species[sp].r * s + 0.12);
+    }
+  }
+
+  // understory bushes
+  for (let gz = -half; gz < half; gz += 3.6) {
+    for (let gx = -half; gx < half; gx += 3.6) {
+      const x = gx + (rng() - 0.5) * 3.4, z = gz + (rng() - 0.5) * 3.4;
+      if (Math.hypot(x, z) > PLAY_RADIUS + 40) continue;
+      const d = densityAt(x, z);
+      const edge = d * (1 - d) * 4; // forest edges get the most shrubs
+      if (rng() > edge * 0.16 + d * 0.03) continue;
+      if (pathAt(x, z).d < 2.6 || creekAt(x, z) < 3 || waterLevelAt(x, z) > -1e8) continue;
+      push(rng() < 0.6 ? 'bush' : 'bush2', x, z, 0.7 + rng() * 0.7, rng() * 6.28, null, 0);
+    }
+  }
+
+  // rocks & boulders
+  const rocks = [];
+  for (let i = 0; i < 2600; i++) {
+    const x = (rng() - 0.5) * 2 * (PLAY_RADIUS + 60), z = (rng() - 0.5) * 2 * (PLAY_RADIUS + 60);
+    const n = normalAt(x, z);
+    const slope = 1 - n[1];
+    const cd = creekAt(x, z);
+    const p = pathAt(x, z);
+    const chance = 0.12 + slope * 1.6 + (cd < 10 ? 0.5 : 0) + birchAt(x, z) * 0.15;
+    if (rng() > chance) continue;
+    if (p.d < 2.5) continue;
+    const wl = waterLevelAt(x, z);
+    const h = heightAt(x, z);
+    if (wl > -1e8 && h < wl - 1.5) continue;
+    let s = 0.3 + Math.pow(rng(), 3) * 2.6;
+    if (cd < 8) s = 0.3 + rng() * 0.9;
+    rocks.push({ x, z, s, v: (rng() * 4) | 0, ry: rng() * 6.28 });
+  }
+  // hand-placed boulders for landmarks
+  [[44, -150, 2.4], [32, -136, 1.6], [50, -130, 1.3], [-330, 40, 1.8], [-360, 10, 2.2], [360, -250, 2.0], [330, -230, 1.4],
+    [46, 328, 2.6], [30, 316, 1.7], [-244, -364, 2.0], [-282, -370, 1.6], [-30, 140, 1.4], [-176, 196, 1.1]].forEach(([x, z, s]) => rocks.push({ x, z, s, v: (x & 3), ry: x * 0.1 }));
+  for (const r of rocks) {
+    const y = heightAt(r.x, r.z) - r.s * 0.12;
+    const c = getChunk(r.x, r.z);
+    (c.items['rock' + r.v] ||= []).push({ m: mat4(r.x, y, r.z, r.ry, r.s, r.s * (0.8 + (r.v % 2) * 0.3), r.s * 1.1) });
+    if (r.s > 0.6) colliders.addCircle(r.x, r.z, r.s * 0.95);
+  }
+
+  // fallen logs
+  for (let i = 0; i < 380; i++) {
+    const x = (rng() - 0.5) * 2 * PLAY_RADIUS, z = (rng() - 0.5) * 2 * PLAY_RADIUS;
+    if (densityAt(x, z) < 0.45 || pathAt(x, z).d < 4 || creekAt(x, z) < 5) continue;
+    const ry = rng() * Math.PI;
+    const s = 0.7 + rng() * 0.5;
+    const y = heightAt(x, z) + 0.3 * s;
+    const c = getChunk(x, z);
+    (c.items.log ||= []).push({ m: mat4(x, y, z, ry, s) });
+    const dx = Math.cos(ry), dz = -Math.sin(ry);
+    for (let k = -2; k <= 2; k++) colliders.addCircle(x + dx * k * 1.4 * s, z + dz * k * 1.4 * s, 0.45 * s);
+  }
+
+  // build instanced meshes per chunk
+  const geos = {
+    ...Object.fromEntries(Object.entries(species).map(([k, v]) => [k, v])),
+  };
+  const lodList = [];
+  for (const c of chunks.values()) {
+    const entry = { center: c.center, near: [], far: [] };
+    for (const [sp, list] of Object.entries(c.items)) {
+      let nearGeo, farGeo, mat, cast = true;
+      if (sp.startsWith('rock')) { nearGeo = rockGeos[+sp.slice(4)]; farGeo = nearGeo; mat = rockMat; }
+      else if (sp === 'log') { nearGeo = logGeo; farGeo = null; mat = logMat; }
+      else { const s = geos[sp]; nearGeo = s.near; farGeo = s.far; mat = s.mat; cast = !s.nearOnly; }
+      const make = (geo, castShadow) => {
+        const im = new THREE.InstancedMesh(geo, mat, list.length);
+        list.forEach((it, i) => { im.setMatrixAt(i, it.m); if (it.tint) im.setColorAt(i, it.tint); });
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        im.computeBoundingSphere();
+        im.castShadow = castShadow;
+        im.receiveShadow = true;
+        im.matrixAutoUpdate = false;
+        group.add(im);
+        return im;
+      };
+      if (list.some((it) => it.tint) === false && !sp.startsWith('rock') && sp !== 'log') {
+        // give untinted species a neutral tint so instanceColor is consistent
+      }
+      entry.near.push(make(nearGeo, cast));
+      if (farGeo && farGeo !== nearGeo) entry.far.push(make(farGeo, false));
+      else if (farGeo === nearGeo) entry.nearShared = true;
+    }
+    lodList.push(entry);
+  }
+
+  let nearDist = quality === 'low' ? 110 : quality === 'medium' ? 150 : 190;
+  function update(camPos) {
+    for (const e of lodList) {
+      const dx = e.center.x - camPos.x, dz = e.center.z - camPos.z;
+      const d = Math.sqrt(dx * dx + dz * dz) - CHUNK * 0.7;
+      const near = d < nearDist;
+      for (const m of e.near) {
+        // rocks/logs share geometry in both LODs — hide only when very far
+        const isShared = m.material === rockMat || m.material === logMat;
+        const isBush = m.geometry === species.bush.near || m.geometry === species.bush2.near;
+        m.visible = isShared ? d < 420 : isBush ? d < 90 : near;
+      }
+      for (const m of e.far) m.visible = !near;
+    }
+  }
+  return { group, update, count, setNearDist: (v) => (nearDist = v) };
+}

@@ -1,0 +1,195 @@
+import * as THREE from 'three';
+import { PLAY_RADIUS, heightAt, waterLevelAt, pathAt, meadowAt, burnAt, insideMine, creekAt, normalAt } from '../world/layout.js';
+
+const EYE = 1.68;
+
+export class PlayerController {
+  constructor(camera, dom, colliders) {
+    this.camera = camera;
+    this.dom = dom;
+    this.colliders = colliders;
+    this.pos = new THREE.Vector3(0, 0, 0); // feet
+    this.vel = new THREE.Vector3();
+    this.yaw = 0;
+    this.pitch = 0;
+    this.keys = {};
+    this.enabled = false;
+    this.lookEnabled = true;
+    this.moveEnabled = true;
+    this.onGround = true;
+    this.vy = 0;
+    this.bobT = 0;
+    this.stepAcc = 0;
+    this.sensitivity = 1;
+    this.invertY = false;
+    this.headBob = 1;
+    this.fovBase = 70;
+    this.zoom = 0;
+    this.speedMul = 1;
+    this.onStep = null;
+    this.flashOn = false;
+    this.hasFlashlight = false;
+    this.lastSurface = 'grass';
+    this.wetFeet = 0;
+    this.lookTarget = null; // smoothly turn the camera toward a point (cinematics)
+
+    this.flashlight = new THREE.SpotLight(0xfff0d8, 0, 38, 0.48, 0.55, 1.4);
+    this.flashlight.castShadow = false;
+    this.flashTarget = new THREE.Object3D();
+    camera.add(this.flashlight);
+    camera.add(this.flashTarget);
+    this.flashlight.position.set(0.25, -0.25, 0.1);
+    this.flashTarget.position.set(0, 0, -6);
+    this.flashlight.target = this.flashTarget;
+
+    window.addEventListener('keydown', (e) => { this.keys[e.code] = true; });
+    window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
+    window.addEventListener('blur', () => { this.keys = {}; });
+    document.addEventListener('mousemove', (e) => {
+      if (!this.enabled || !this.lookEnabled || document.pointerLockElement !== this.dom) return;
+      const s = 0.0022 * this.sensitivity * (1 - this.zoom * 0.7);
+      this.yaw -= e.movementX * s;
+      this.pitch -= e.movementY * s * (this.invertY ? -1 : 1);
+      this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch));
+    });
+  }
+
+  lock() { if (document.pointerLockElement !== this.dom) this.dom.requestPointerLock?.()?.catch?.(() => {}); }
+  unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+
+  setFlashlight(on) {
+    this.flashOn = on && this.hasFlashlight;
+    this.flashlight.intensity = this.flashOn ? 34 : 0;
+  }
+
+  teleport(x, z, yaw = this.yaw, y) {
+    this.pos.set(x, y ?? this.colliders.groundAt(x, z, 1e4), z);
+    this.yaw = yaw;
+    this.pitch = 0;
+    this.vy = 0;
+  }
+
+  surfaceAt(x, z, onBox) {
+    if (onBox) return 'wood';
+    if (insideMine(x, z, 0.5)) return 'gravel';
+    const wl = waterLevelAt(x, z);
+    if (wl > -1e8 && heightAt(x, z) < wl + 0.05) return 'water';
+    const p = pathAt(x, z);
+    if (p.mask > 0.4) return p.kind === 2 ? 'gravel' : 'dirt';
+    if (creekAt(x, z) < 5) return 'rock';
+    const n = normalAt(x, z);
+    if (n[1] < 0.8) return 'rock';
+    if (burnAt(x, z) > 0.5) return 'ash';
+    if (meadowAt(x, z) > 0.4) return 'grass';
+    return 'leaves';
+  }
+
+  update(dt) {
+    const k = this.keys;
+    let fx = 0, fz = 0;
+    if (this.enabled && this.moveEnabled) {
+      if (k.KeyW || k.ArrowUp) fz -= 1;
+      if (k.KeyS || k.ArrowDown) fz += 1;
+      if (k.KeyA || k.ArrowLeft) fx -= 1;
+      if (k.KeyD || k.ArrowRight) fx += 1;
+    }
+    const len = Math.hypot(fx, fz);
+    if (len > 0) { fx /= len; fz /= len; }
+    const sprint = (k.ShiftLeft || k.ShiftRight) && fz < 0;
+    let speed = (sprint ? 4.9 : 2.7) * this.speedMul;
+    const surf = this.lastSurface;
+    if (surf === 'water') speed *= 0.6;
+    const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+    const wx = fx * cos + fz * sin;
+    const wz = -fx * sin + fz * cos;
+    const accel = this.onGround ? 12 : 2;
+    this.vel.x += (wx * speed - this.vel.x) * Math.min(1, accel * dt);
+    this.vel.z += (wz * speed - this.vel.z) * Math.min(1, accel * dt);
+
+    const old = this.pos.clone();
+    const next = this.pos.clone();
+    next.x += this.vel.x * dt;
+    next.z += this.vel.z * dt;
+
+    // terrain slope limit (only on raw terrain)
+    const gOld = this.colliders.groundAt(old.x, old.z, old.y);
+    const gNew = this.colliders.groundAt(next.x, next.z, old.y);
+    const horiz = Math.hypot(next.x - old.x, next.z - old.z);
+    if (horiz > 1e-5 && gNew - gOld > horiz * 1.25 && gNew - old.y > 0.3) {
+      // too steep: try sliding along x or z only
+      const tryX = this.colliders.groundAt(next.x, old.z, old.y), tryZ = this.colliders.groundAt(old.x, next.z, old.y);
+      const hx = Math.abs(next.x - old.x), hz = Math.abs(next.z - old.z);
+      if (hx > 1e-5 && tryX - gOld < hx * 1.25) next.z = old.z;
+      else if (hz > 1e-5 && tryZ - gOld < hz * 1.25) next.x = old.x;
+      else { next.x = old.x; next.z = old.z; }
+    }
+    // deep water blocks
+    const wl = waterLevelAt(next.x, next.z);
+    if (wl > -1e8 && wl - heightAt(next.x, next.z) > 0.85 && !insideMine(next.x, next.z)) {
+      const wlo = waterLevelAt(old.x, old.z);
+      const deepOld = wlo > -1e8 && wlo - heightAt(old.x, old.z) > 0.85;
+      if (!deepOld) { next.x = old.x; next.z = old.z; this.vel.x *= 0.2; this.vel.z *= 0.2; }
+    }
+    // play area
+    const r = Math.hypot(next.x, next.z * 1.0);
+    if (r > PLAY_RADIUS) { next.x *= PLAY_RADIUS / r; next.z *= PLAY_RADIUS / r; this.nearEdge = true; } else this.nearEdge = r > PLAY_RADIUS - 25;
+
+    next.y = old.y;
+    this.colliders.resolve(next, 0.32, 1.75);
+    this.pos.x = next.x; this.pos.z = next.z;
+
+    // vertical
+    const ground = this.colliders.groundAt(this.pos.x, this.pos.z, this.pos.y);
+    if (this.enabled && this.moveEnabled && k.Space && this.onGround) { this.vy = 3.6; this.onGround = false; }
+    this.vy -= 13 * dt;
+    this.pos.y += this.vy * dt;
+    if (this.pos.y <= ground) {
+      if (!this.onGround && this.vy < -4 && this.onStep) this.onStep(this.lastSurface, 1.4);
+      this.pos.y = ground; this.vy = 0; this.onGround = true;
+    } else if (this.onGround && this.pos.y - ground < 0.6 && this.vy <= 0) {
+      // stick to slopes / steps going down
+      this.pos.y = ground; this.vy = 0;
+    } else this.onGround = this.pos.y - ground < 0.02;
+
+    // footsteps + bob
+    const moved = Math.hypot(this.pos.x - old.x, this.pos.z - old.z);
+    const onBox = ground > heightAt(this.pos.x, this.pos.z) + 0.05 && !insideMine(this.pos.x, this.pos.z);
+    this.lastSurface = this.surfaceAt(this.pos.x, this.pos.z, onBox);
+    if (this.onGround && moved > 0.0005) {
+      this.bobT += moved * (sprint ? 1.9 : 2.25);
+      this.stepAcc += moved;
+      const stride = sprint ? 1.05 : 0.78;
+      if (this.stepAcc > stride) {
+        this.stepAcc = 0;
+        if (this.onStep) this.onStep(this.lastSurface, sprint ? 1.1 : 0.8);
+      }
+    }
+    const bobAmp = Math.min(1, Math.hypot(this.vel.x, this.vel.z) / 3) * 0.045 * this.headBob;
+    const bobY = Math.sin(this.bobT * Math.PI) * bobAmp;
+    const bobX = Math.cos(this.bobT * Math.PI * 0.5) * bobAmp * 0.6;
+
+    // camera
+    const cam = this.camera;
+    if (this.lookTarget) {
+      const d = this.lookTarget.clone().sub(cam.position);
+      const ty = Math.atan2(-d.x, -d.z);
+      const tp = Math.atan2(d.y, Math.hypot(d.x, d.z));
+      let dyaw = ty - this.yaw;
+      while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+      while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+      this.yaw += dyaw * Math.min(1, dt * 2.5);
+      this.pitch += (tp - this.pitch) * Math.min(1, dt * 2.5);
+    }
+    cam.position.set(this.pos.x + bobX * cos, this.pos.y + EYE + bobY, this.pos.z - bobX * sin);
+    cam.rotation.set(this.pitch, this.yaw, Math.sin(this.bobT * Math.PI * 0.5) * bobAmp * 0.08, 'YXZ');
+    const fov = this.fovBase * (1 - this.zoom * 0.72) + (sprint && moved > 0 ? 3 : 0);
+    if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 6); cam.updateProjectionMatrix(); }
+    // flashlight sway
+    this.flashlight.position.set(0.22 + bobX * 0.5, -0.28 + bobY * 0.5, 0.1);
+    return { moved, sprint };
+  }
+
+  forward(out = new THREE.Vector3()) {
+    return out.set(0, 0, -1).applyEuler(this.camera.rotation);
+  }
+}

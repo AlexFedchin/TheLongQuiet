@@ -1,0 +1,188 @@
+// Automated, silent playthrough of the whole story (open the game with #autotest).
+// Drives the real interaction/story code at fast-forward speed and logs [TEST] lines.
+import { TIMING } from './engine/timing.js';
+import { POI } from './world/layout.js';
+import { listSaves, writeSave, readSave } from './save.js';
+
+export async function runAutotest(game) {
+  TIMING.fast = true;
+  TIMING.scale = 0.01;
+  const S = game.story;
+  let failures = 0;
+  const log = (...a) => console.warn('[TEST]', ...a);
+  const expect = (c, m) => { if (c) log('ok  ', m); else { failures++; console.warn('[TEST] FAIL', m); } };
+  const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+  const until = async (pred, label, secs = 25) => {
+    const t0 = performance.now();
+    while (!pred()) {
+      if ((performance.now() - t0) / 1000 > secs) { expect(false, `timeout waiting for ${label} (day ${S.s.day}, phase ${S.s.phase})`); return false; }
+      await tick();
+    }
+    expect(true, label);
+    return true;
+  };
+  const idle = async () => {
+    const t0 = performance.now();
+    while (S.busy || game.dlg.busy) { if (performance.now() - t0 > 30000) { expect(false, 'stuck in a sequence'); return; } await tick(); }
+  };
+  const frames = (n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
+  const goTo = async (x, z, look) => {
+    game.player.teleport(x, z);
+    if (look) {
+      const ey = game.player.pos.y + 1.68;
+      const dx = look.x - x, dz = look.z - z;
+      game.player.yaw = Math.atan2(-dx, -dz);
+      game.player.pitch = Math.atan2(look.y - ey, Math.hypot(dx, dz));
+    }
+    await tick(120);
+  };
+  const act = async (id, report = false) => {
+    const it = game.world.interactables.find((i) => i.id === id);
+    if (!it) { expect(false, 'interactable exists: ' + id); return; }
+    let placed = false;
+    for (const d of [1.1, 1.5, 0.8]) {
+      for (let a = 0; a < 16 && !placed; a++) {
+        const ang = (a / 16) * Math.PI * 2;
+        const x = it.pos.x + Math.cos(ang) * d, z = it.pos.z + Math.sin(ang) * d;
+        const p = { x, y: game.colliders.groundAt(x, z, it.pos.y), z };
+        const bx = p.x, bz = p.z;
+        game.colliders.resolve(p, 0.32, 1.75);
+        if (Math.hypot(p.x - bx, p.z - bz) < 0.01 && Math.abs(p.y + 1.6 - it.pos.y) < 1.6) {
+          game.player.pos.y = p.y;
+          await goTo(x, z, it.pos);
+          placed = true;
+        }
+      }
+      if (placed) break;
+    }
+    if (!placed) await goTo(it.pos.x + 1, it.pos.z, it.pos);
+    await frames(4);
+    const seen = game.target && game.target.it.id === id;
+    expect(seen, 'player can aim at and reach ' + id + (seen ? '' : ` (target: ${game.target ? game.target.it.id : 'none'})`));
+    if (report) S.onReport(id); else S.onInteract(id);
+    await tick(60);
+    await idle();
+  };
+  const sleepNow = async (day) => {
+    await act('bed');
+    await until(() => S.s.day === day && !S.busy, 'woke up on day ' + day, 40);
+  };
+
+  try {
+    game.audio.init();
+    game.state = 'play';
+    game.player.enabled = true;
+    game.ui.hideLoading();
+    log('--- Day 1');
+    await S.newGame();
+    expect(S.s.day === 1, 'new game starts on day 1');
+    await idle();
+    await act('assignment_note');
+    for (const k of ['radio', 'map', 'flashlight']) await act('pickup_' + k);
+    expect(S.s.inv.radio && S.s.inv.map && S.s.inv.flashlight, 'took radio, map and flashlight');
+    await until(() => S.s.phase === 'toA', 'June calls, relay A assigned');
+    await goTo(POI.birchMeadow.x, POI.birchMeadow.z);
+    await until(() => S.s.zones.includes('aspens'), 'aspen conversation triggers');
+    await idle();
+    await act('carved_tree', true);
+    expect(S.prompt('repeater_A').hold > 0, 'relay A is hold-to-repair');
+    await act('repeater_A');
+    await until(() => S.s.phase === 'returnA', 'relay A repaired');
+    await goTo(POI.cabin.spawn.x, POI.cabin.spawn.z);
+    await until(() => S.s.phase === 'sleep1', 'back home, allowed to sleep');
+    await idle();
+    await act('radio_base');
+    await sleepNow(2);
+
+    log('--- Day 2');
+    await until(() => S.s.phase === 'toB', 'relay B assigned');
+    await goTo(POI.campsite.x + 4, POI.campsite.z + 4);
+    await until(() => S.s.zones.includes('camp'), 'campsite thought');
+    await idle();
+    await act('campsite_tent', true);
+    await act('lily_drawing');
+    expect(S.s.notes.includes('lily_drawing'), 'drawing added to journal');
+    await act('repeater_B');
+    await until(() => S.s.phase === 'returnB', 'strange transmission, head home');
+    await goTo(POI.cabin.spawn.x, POI.cabin.spawn.z);
+    await until(() => S.s.phase === 'sleep2', 'evening conversation');
+    await idle();
+    await sleepNow(3);
+
+    log('--- Day 3');
+    await until(() => S.s.phase === 'toC', 'relay C assigned');
+    await goTo(POI.bridge.x, POI.bridge.z + 3);
+    await until(() => S.s.zones.includes('bridge'), 'creek conversation');
+    await idle();
+    await act('station_sign', true);
+    await act('logbook');
+    await act('repeater_C');
+    await until(() => S.s.phase === 'returnC', 'relay C + second transmission');
+    expect(game.world.dynamic.cabin_mess.visible, 'cabin has been ransacked');
+    await goTo(POI.cabin.spawn.x, POI.cabin.spawn.z);
+    await until(() => S.s.phase === 'mess3', 'notice the open door');
+    await idle();
+    await act('circled_map');
+    await until(() => S.s.phase === 'sleep3', 'June: lock the door');
+    const inside = POI.cabin.frame.toWorld(0, 0, 0.5);
+    await goTo(inside.x, inside.z);
+    game.time.hour = 20.96;
+    await until(() => S.s.zones.includes('nine3'), '9 PM transmission on the base radio');
+    await idle();
+    await sleepNow(4);
+
+    log('--- Day 4');
+    expect(game.time.weatherName === 'fog', 'day 4 is foggy');
+    await until(() => S.s.phase === 'toD', 'relay D assigned');
+    await act('viewer');
+    game.endViewer();
+    await idle();
+    await act('cemetery');
+    await act('records_box');
+    expect(S.s.flags.records, 'found the newspaper and memo');
+    await act('repeater_D');
+    await until(() => S.s.phase === 'sleep4', 'June confesses');
+
+    log('--- Save / load round trip');
+    const data = game.saveData();
+    await writeSave('slot3', data);
+    const back = await readSave('slot3');
+    expect(back && JSON.stringify(back.story) === JSON.stringify(data.story), 'save file matches game state');
+    const slots = await listSaves();
+    expect(slots.find((x) => x.slot === 'auto' && x.meta && x.meta.day === 4), 'autosave exists for day 4');
+    S.s.phase = 'toD'; // scramble state, then load
+    await game.loadSlot('slot3');
+    await tick(300);
+    expect(S.s.phase === 'sleep4' && S.s.day === 4 && S.s.relays.D, 'story state restored after load');
+    expect(Math.hypot(game.player.pos.x - data.player.x, game.player.pos.z - data.player.z) < 0.5, 'player position restored after load');
+    game.time.hour = 22.0;
+    await until(() => S.s.zones.includes('juneLeaves'), 'June leaves for the mine at night');
+    await idle();
+    await sleepNow(5);
+
+    log('--- Day 5');
+    expect(game.time.weatherName === 'storm', 'day 5 is stormy');
+    await until(() => S.s.phase === 'toMine', 'June on the radio from the mine');
+    await goTo(POI.mine.x, POI.mine.z + 4);
+    await until(() => S.s.phase === 'inMine', 'arrive at the mine');
+    await idle();
+    const den = POI.mine.den;
+    await goTo(den.x, den.z + 2);
+    await until(() => S.s.zones.includes('den'), 'enter the den');
+    await idle();
+    await act('drawings');
+    await act('daniel');
+    await act('final_tape');
+    expect(S.s.flags.tapePlayed, 'played the final tape');
+    await act('shaft');
+    await until(() => S.s.phase === 'dawn', 'dawn after the shaft', 40);
+    await idle();
+    expect(!game.world.towerLight, 'lookout light is off at dawn');
+    await goTo(POI.mine.x + 70, POI.mine.z + 60);
+    await until(() => game.state === 'title', 'epilogue and credits, back to title', 60);
+  } catch (e) {
+    failures++;
+    console.warn('[TEST] FAIL exception', e && e.stack ? e.stack : e);
+  }
+  console.warn('[TEST] DONE', failures ? `${failures} failure(s)` : 'all passed');
+}

@@ -1,0 +1,228 @@
+// THE LONG QUIET — script data: chapters, notes, reports.
+// Speakers: J = June (radio), S = you (Sam, over radio), T = your thoughts, D = Daniel (through static), N = narration
+
+export const CHAPTERS = {
+  1: { title: 'Relay', date: 'Tuesday, June 13, 1989', hour: 16.15, weather: 'clear' },
+  2: { title: 'Mirror Lake', date: 'Wednesday, June 14, 1989', hour: 8.4, weather: 'clear' },
+  3: { title: 'The Guard Station', date: 'Thursday, June 15, 1989', hour: 9.2, weather: 'hazy' },
+  4: { title: 'Fog', date: 'Friday, June 16, 1989', hour: 7.3, weather: 'fog' },
+  5: { title: 'The Long Quiet', date: 'Saturday, June 17, 1989', hour: 2.6, weather: 'storm' },
+};
+
+export const PROLOGUE = [
+  'In the spring of 1989 you answer an ad in the back of the Bend Bulletin.',
+  '"SEASONAL TECHNICIAN WANTED. Remote radio relay maintenance, Kestrel Basin. Cabin provided. Solitude guaranteed."',
+  'After the year you\'ve had, solitude sounds a lot like medicine.',
+  'The woman on the phone says her name is June. She says the work is simple. She says the basin is beautiful this time of year.',
+  'She is right about one of those things.',
+];
+
+export const EPILOGUE = [
+  'Search and Rescue reached the Kestrel Mine on the morning of June 18, 1989.',
+  'The remains of Lily Ash, aged eight, were recovered from the bottom of the shaft.\nThe man in the chair was identified as Daniel Ash by his wedding ring.',
+  'June Ash was never found.',
+  'The Kestrel Basin relay network was dismantled that autumn.',
+  'Some nights, truckers on Highway 20 still swear they pick up a man\'s voice on channel 3.\nCounting.\nWaiting for someone to answer.',
+];
+
+export const NOTES = {
+  assignment_note: {
+    title: 'Assignment Letter',
+    style: 'typed',
+    pages: [
+      `KESTREL BASIN COMMUNICATIONS PROJECT
+Seasonal Technician — Assignment
+
+Welcome to Kestrel Cabin.
+
+Four radio relay stations in the basin (A through D) have been offline since the last maintenance cycle. Your task this week is to restore each to working order. Replacement boards are stocked in the cabinet at every site.
+
+  RELAY A — Birch Ridge, west of the cabin
+  RELAY B — Mirror Lake, north shore
+  RELAY C — Above the old Kestrel Creek guard station
+  RELAY D — Orrin Dam control house
+
+Your handheld radio is on the table. Keep it on you at all times. Channel 3 reaches the Halvorsen Lookout.
+
+Check in daily.
+
+— J. Hollis, Coordinator`,
+    ],
+  },
+  lily_drawing: {
+    title: 'A Child\'s Drawing',
+    style: 'hand',
+    pages: [
+      `[A crayon drawing on lined paper, soft from years of damp. A tall tower with zig-zag lines coming off it. Two stick figures, one big, one small, holding hands. A yellow sun.]
+
+ME + DAD + THE RADIO TOWER
+by Lily, 8`,
+      `[On the back, in an adult's careful pencil:]
+
+Lil —
+If you find this, STAY PUT.
+Keep your radio on channel 3.
+Dad's coming.
+— D.`,
+    ],
+  },
+  logbook: {
+    title: 'Logbook — D. Ash, 1979',
+    style: 'hand',
+    pages: [
+      `June 2, 1979
+Kestrel relay maintenance, season three. Brought Lil this year. June doesn't like it. "A relay tower is no place for an eight-year-old, Daniel." Lil says she's my assistant. She has already named all four towers. A is Alfred.`,
+      `June 19
+Relay B fried again — lightning. Lil found a mule deer skull by the lake and wants to keep it. Told her only if she carries it herself. She carried it four miles.
+
+July 7
+Bad week. More than I should have. Lil made pancakes on the stove. Burnt. Best I ever had.`,
+      `July 22
+Lil is gone.
+She was at the campsite this morning.
+Searched until dark. Sheriff's people come tomorrow.`,
+      `July 30
+They're dragging the lake. They say a kid that age, near water. I told them she knows to stay away from the water. I told them.
+
+August 14
+Search suspended. June won't speak to me. She says I wasn't watching. She's right.`,
+      `September 2
+The relays stay on. If Lil is out there with the little Motorola I gave her, she will hear me. Channel 3. Every night at nine.
+
+I'll keep talking until she answers.`,
+    ],
+  },
+  circled_map: {
+    title: 'Your Map',
+    style: 'hand',
+    pages: [
+      `[Your basin map has been unfolded on the table and weighted with your coffee mug. Someone has drawn a thick red circle around the old Kestrel Mine, in the northwest hills.]
+
+Beside it, in the same red marker:
+
+HERE?
+146.52 — 9 PM
+
+[The handwriting is small and slanted. It isn't yours.]`,
+    ],
+  },
+  records_box: {
+    title: 'Records Box',
+    style: 'typed',
+    pages: [
+      `THE BEND BULLETIN — August 15, 1979
+
+SEARCH FOR MISSING GIRL SUSPENDED
+
+KESTREL BASIN — After twenty-four days, Deschutes County officials have suspended the search for Lily Ash, 8, who vanished July 22 from a campsite near Mirror Lake.
+
+Her father, Daniel Ash, a seasonal radio technician, told investigators he left the girl alone for "less than an hour." Divers searched Mirror Lake for three weeks.
+
+"She is still out there," said the girl's mother, June Ash, who has criticized the decision. "Somebody is not telling the truth."`,
+      `U.S. DEPARTMENT OF AGRICULTURE — FOREST SERVICE
+Deschutes National Forest — Memorandum, March 3, 1981
+
+SUBJECT: Kestrel Basin relay network
+
+1. The Kestrel Basin relay network (Relays A–D) is hereby DECOMMISSIONED. No further maintenance is authorized or funded.
+
+2. Seasonal technician D. Ash has not been seen since October 1980. Basin search negative.
+
+3. Halvorsen Lookout to be staffed on a volunteer basis by Mrs. J. Ash, at her own request.`,
+    ],
+  },
+  unsent_letter: {
+    title: 'Unsent Letter',
+    style: 'hand',
+    pages: [
+      `M —
+
+I started this letter six times. I'm out of paper so this one is going to have to be it.
+
+I'm not running away. I know that's what you think. I just need to be somewhere quiet enough that I can hear myself think about it. About us. About the house.
+
+There's a job in the mountains. Fixing radios. Can you believe that? Me, fixing anything.
+
+I'll write when I've figured out what to say.`,
+    ],
+  },
+  final_tape: {
+    title: 'Cassette — "FOR JUNIE"',
+    style: 'typed',
+    pages: [`[A cassette in the deck. On the label, in pencil: FOR JUNIE. The tape is rewound to the start.]`],
+  },
+  tape_shelf: {
+    title: 'Tapes',
+    style: 'hand',
+    pages: [
+      `[Dozens of cassettes, labeled in the same careful pencil.]
+
+LIL #1 — 9/2/79
+LIL #2 — 9/3/79
+LIL #3 — 9/4/79
+...
+LIL #388 — 10/1/80
+
+[The last one is unlabeled.]`,
+    ],
+  },
+  cemetery: {
+    title: 'Headstones',
+    style: 'hand',
+    pages: [
+      `[Weathered stone, scoured by twenty years of water.]
+
+ELIAS HOLLIS
+1871 — 1931
+"He Kept The Light"
+
+RUTH ANNE HOLLIS
+1880 — 1952
+
+[Hollis. Like June.]`,
+    ],
+  },
+};
+
+// Radio "reports" — press R while looking at something. One-off conversations.
+export const REPORTS = {
+  carved_tree: [
+    { s: 'S', t: 'June, there\'s a carving on one of the aspens up here. "D.A. plus L.A., \'79."' },
+    { s: 'J', t: '...Kids, probably. People used to camp up on the ridge.', pause: 1.6 },
+    { s: 'S', t: 'Ten years ago.' },
+    { s: 'J', t: 'Ten years is a long time in the woods. Bark heals over most things.' },
+  ],
+  campsite_tent: [
+    { s: 'S', t: 'There\'s an old campsite on the lake trail. The tent\'s rotted right through. Looks like whoever camped here left in a hurry.' },
+    { s: 'J', t: 'People leave all kinds of things out there.', pause: 1.2 },
+    { s: 'S', t: 'A long time ago, by the look of it.' },
+    { s: 'J', t: 'Yeah.' },
+  ],
+  yellow_boot: [
+    { s: 'S', t: 'June, there\'s a kid\'s rain boot out here. Yellow. Tiny.' },
+    { s: 'J', t: '...', pause: 2.5 },
+    { s: 'J', t: 'Sam, could you just... leave that where it is? Please.' },
+    { choice: [
+      { t: 'Okay. I won\'t touch it.', then: [{ s: 'J', t: 'Thank you.' }] },
+      { t: 'Why? What is this place?', then: [{ s: 'J', t: 'Because it\'s not ours to move. That\'s all.' }] },
+    ] },
+  ],
+  station_sign: [
+    { s: 'S', t: 'I\'m at the guard station. "Established 1931." Place has seen better decades.' },
+    { s: 'J', t: 'It was a nice little station once. Somebody planted lilacs by the door. You can still find them in May if you know where to look.' },
+    { s: 'S', t: 'You\'ve been here?' },
+    { s: 'J', t: 'I\'ve been a lot of places, Sam.' },
+  ],
+  road_gate: [
+    { s: 'S', t: 'The road out of the basin\'s washed out past the gate.' },
+    { s: 'J', t: 'Every spring. The county fixes it in August, if they remember. Don\'t worry — if you need out, I can get a truck to the other side.' },
+    { s: 'S', t: 'Comforting.' },
+  ],
+  mine_entrance: [
+    { s: 'S', t: 'June... I\'m at the mine.' },
+    { s: 'T', t: 'Nothing. Just the rain.' },
+  ],
+  truck: [
+    { s: 'T', t: 'Good old truck. Two hundred and eleven thousand miles and one working speaker.' },
+  ],
+};

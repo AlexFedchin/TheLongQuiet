@@ -1,0 +1,282 @@
+import * as THREE from 'three';
+import {
+  GRID, buildWorld, heightAt, farHeight, pathAt, creekAt, meadowAt, burnAt, birchAt, forestDensity,
+  waterLevelAt, LAKE, RESERVOIR, waterShapeD, MINE, POI, nB, nC, nE,
+} from './layout.js';
+import { smoothstep, clamp, fbm } from './noise.js';
+
+const C = (h) => new THREE.Color(h);
+const PAL = {
+  meadow: C('#8c9748'), meadowDry: C('#b49b56'), forest: C('#5a4e2e'), needles: C('#6e5a33'),
+  moss: C('#5c6a34'), path: C('#a07a4c'), road: C('#9a8360'), rock: C('#8a8274'), rockDark: C('#69655d'),
+  sand: C('#ab966c'), ring: C('#c2b79d'), bedShallow: C('#6c6a4c'), bedDeep: C('#3a4a44'),
+  burn: C('#3b332d'), burnAsh: C('#5c524a'), aspen: C('#9e9a48'), snow: C('#e6eaee'), alpine: C('#7c7a5a'),
+  mud: C('#6a5a44'),
+};
+
+// Coarse density raster for vegetation & ground painting (4 m)
+export const DENS = { cell: 4, n: 0, data: null };
+export function buildDensity() {
+  if (DENS.data) return DENS;
+  const half = GRID.half;
+  DENS.n = (half * 2) / DENS.cell + 1;
+  DENS.data = new Float32Array(DENS.n * DENS.n);
+  for (let j = 0; j < DENS.n; j++) for (let i = 0; i < DENS.n; i++) {
+    DENS.data[j * DENS.n + i] = forestDensity(i * DENS.cell - half, j * DENS.cell - half);
+  }
+  return DENS;
+}
+export function densityAt(x, z) {
+  const fx = (x + GRID.half) / DENS.cell, fz = (z + GRID.half) / DENS.cell;
+  const n = DENS.n;
+  if (fx < 0 || fz < 0 || fx >= n - 1 || fz >= n - 1) return 0;
+  const ix = fx | 0, iz = fz | 0, tx = fx - ix, tz = fz - iz, i = iz * n + ix, d = DENS.data;
+  return (d[i] * (1 - tx) + d[i + 1] * tx) * (1 - tz) + (d[i + n] * (1 - tx) + d[i + n + 1] * tx) * tz;
+}
+
+const tmp = new THREE.Color();
+function groundColor(x, z, h, ny, out) {
+  const p = pathAt(x, z);
+  const meadow = meadowAt(x, z);
+  const burn = burnAt(x, z);
+  const birch = birchAt(x, z);
+  const fd = densityAt(x, z);
+  const n1 = fbm(nB, x * 0.02, z * 0.02, 2);
+  const n2 = nC(x * 0.11, z * 0.11);
+  // base: forest floor vs meadow
+  out.copy(PAL.forest).lerp(PAL.needles, smoothstep(-0.3, 0.5, n1));
+  out.lerp(PAL.moss, smoothstep(0.2, 0.6, nE(x * 0.013, z * 0.013)) * 0.5);
+  const grassy = clamp(meadow + (1 - fd) * 0.55, 0, 1);
+  tmp.copy(PAL.meadow).lerp(PAL.meadowDry, smoothstep(-0.2, 0.6, n1 + n2 * 0.2));
+  out.lerp(tmp, grassy);
+  if (birch > 0) out.lerp(PAL.aspen, birch * 0.45 * grassy + birch * 0.15);
+  if (burn > 0) { tmp.copy(PAL.burn).lerp(PAL.burnAsh, smoothstep(-0.2, 0.5, n2)); out.lerp(tmp, burn * 0.8); }
+  // alpine & rock
+  const slope = 1 - ny;
+  const rockM = smoothstep(0.32, 0.5, slope + n2 * 0.06);
+  tmp.copy(PAL.rock).lerp(PAL.rockDark, smoothstep(-0.3, 0.4, n1));
+  out.lerp(PAL.alpine, smoothstep(120, 190, h) * 0.7);
+  out.lerp(tmp, Math.max(rockM, smoothstep(150, 230, h) * 0.8));
+  out.lerp(PAL.snow, smoothstep(250, 300, h + n1 * 25) * smoothstep(0.55, 0.3, slope));
+  // water margins
+  const dl = waterShapeD(LAKE, x, z);
+  if (dl < 1.3) {
+    const sh = h - LAKE.level;
+    if (sh < 1.2) out.lerp(PAL.sand, smoothstep(1.2, 0.2, sh) * 0.85);
+    if (sh < 0) out.copy(PAL.bedShallow).lerp(PAL.bedDeep, smoothstep(0, -6, sh));
+  }
+  const dr = waterShapeD(RESERVOIR, x, z);
+  if (dr < 1.5) {
+    const sh = h - RESERVOIR.level;
+    if (sh < 6.5 && sh > 0) out.lerp(PAL.ring, smoothstep(6.5, 4.5, sh) * (0.75 + n2 * 0.15));
+    if (sh < 1.2 && sh > -0.5) out.lerp(PAL.mud, smoothstep(1.2, 0.0, sh) * 0.8);
+    if (sh < 0) out.copy(PAL.mud).lerp(PAL.bedDeep, smoothstep(0, -8, sh));
+  }
+  const cd = creekAt(x, z);
+  if (cd < 6) out.lerp(PAL.rockDark, smoothstep(6, 2, cd) * 0.75);
+  // paths last
+  if (p.mask > 0) out.lerp(p.kind === 2 ? PAL.road : PAL.path, p.mask * 0.92);
+  // subtle per-vertex value noise
+  out.multiplyScalar(0.93 + n2 * 0.07);
+  return out;
+}
+
+function terrainMaterial() {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.customProgramCacheKey = () => 'terrain';
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uMineMouth = { value: new THREE.Vector4(MINE.mouth.x, MINE.mouth.z, POI.mine.floor + MINE.height + 0.4, MINE.width / 2 + 0.25) };
+    shader.uniforms.uMineLen = { value: MINE.length + MINE.chamber.len + 2 };
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform vec4 uMineMouth; uniform float uMineLen;
+        float th(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+        float tn(vec2 x){ vec2 i=floor(x); vec2 f=fract(x); f=f*f*(3.0-2.0*f);
+          return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+vec2(1,1)),f.x),f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        #ifdef USE_FOG
+          vec3 wp = vFogWorldPos;
+          vec2 ml = wp.xz - uMineMouth.xy;
+          if (ml.y < 0.6 && ml.y > -uMineLen && abs(ml.x) < (ml.y < -${MINE.length.toFixed(1)} ? ${(MINE.chamber.w / 2 + 0.3).toFixed(2)} : uMineMouth.w) && wp.y < uMineMouth.z + (ml.y < -${MINE.length.toFixed(1)} ? 1.6 : 0.0)) discard;
+          float tv = tn(wp.xz * 0.35) * 0.5 + tn(wp.xz * 1.7) * 0.3 + tn(wp.xz * 0.06) * 0.6;
+          diffuseColor.rgb *= 0.8 + tv * 0.3;
+        #endif`);
+  };
+  return mat;
+}
+
+export function createTerrain() {
+  const W = buildWorld();
+  buildDensity();
+  const group = new THREE.Group();
+  const n = GRID.n, cell = GRID.cell, half = GRID.half;
+  const H = W.height;
+  const mat = terrainMaterial();
+
+  // per-vertex normals and colors for the whole grid
+  const N = n * n;
+  const normals = new Float32Array(N * 3);
+  const colors = new Float32Array(N * 3);
+  const c = new THREE.Color();
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const idx = j * n + i;
+      const hL = H[j * n + Math.max(0, i - 1)], hR = H[j * n + Math.min(n - 1, i + 1)];
+      const hD = H[Math.max(0, j - 1) * n + i], hU = H[Math.min(n - 1, j + 1) * n + i];
+      let nx = hL - hR, ny = 2 * cell, nz = hD - hU;
+      const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+      normals[idx * 3] = nx; normals[idx * 3 + 1] = ny; normals[idx * 3 + 2] = nz;
+      const x = i * cell - half, z = j * cell - half;
+      groundColor(x, z, H[idx], ny, c);
+      colors[idx * 3] = c.r; colors[idx * 3 + 1] = c.g; colors[idx * 3 + 2] = c.b;
+    }
+  }
+
+  const CH = 50; // cells per chunk
+  const chunks = Math.ceil((n - 1) / CH);
+  for (let cj = 0; cj < chunks; cj++) {
+    for (let ci = 0; ci < chunks; ci++) {
+      const i0 = ci * CH, j0 = cj * CH;
+      const i1 = Math.min(n - 1, i0 + CH), j1 = Math.min(n - 1, j0 + CH);
+      const w = i1 - i0 + 1, hgt = j1 - j0 + 1;
+      const skirt = ci === 0 || cj === 0 || ci === chunks - 1 || cj === chunks - 1;
+      const vcount = w * hgt + (skirt ? (w + hgt) * 2 : 0);
+      const pos = new Float32Array(vcount * 3), nor = new Float32Array(vcount * 3), colr = new Float32Array(vcount * 3);
+      let v = 0;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const idx = j * n + i;
+        pos[v * 3] = i * cell - half; pos[v * 3 + 1] = H[idx]; pos[v * 3 + 2] = j * cell - half;
+        nor.set(normals.subarray(idx * 3, idx * 3 + 3), v * 3);
+        colr.set(colors.subarray(idx * 3, idx * 3 + 3), v * 3);
+        v++;
+      }
+      const ind = [];
+      for (let j = 0; j < hgt - 1; j++) for (let i = 0; i < w - 1; i++) {
+        const a = j * w + i, b = a + 1, cc = a + w, d = cc + 1;
+        ind.push(a, cc, b, b, cc, d);
+      }
+      if (skirt) {
+        // skirts on the outer border hide cracks against the far terrain
+        const addSkirt = (list) => {
+          const start = v;
+          for (const k of list) {
+            pos[v * 3] = pos[k * 3]; pos[v * 3 + 1] = pos[k * 3 + 1] - 25; pos[v * 3 + 2] = pos[k * 3 + 2];
+            nor.set(nor.subarray(k * 3, k * 3 + 3), v * 3); colr.set(colr.subarray(k * 3, k * 3 + 3), v * 3);
+            v++;
+          }
+          for (let q = 0; q < list.length - 1; q++) {
+            const a = list[q], b = list[q + 1], a2 = start + q, b2 = start + q + 1;
+            ind.push(a, b, a2, b, b2, a2, a, a2, b, b, a2, b2);
+          }
+        };
+        if (cj === 0) addSkirt([...Array(w).keys()]);
+        if (cj === chunks - 1) addSkirt([...Array(w).keys()].map((i) => (hgt - 1) * w + i));
+        if (ci === 0) addSkirt([...Array(hgt).keys()].map((j) => j * w));
+        if (ci === chunks - 1) addSkirt([...Array(hgt).keys()].map((j) => j * w + w - 1));
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, v * 3), 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(nor.subarray(0, v * 3), 3));
+      g.setAttribute('color', new THREE.BufferAttribute(colr.subarray(0, v * 3), 3));
+      g.setIndex(ind);
+      g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, mat);
+      m.receiveShadow = true;
+      m.castShadow = true;
+      m.matrixAutoUpdate = false;
+      group.add(m);
+    }
+  }
+
+  group.add(createFarTerrain(mat));
+  return { group, material: mat, normals, colors };
+}
+
+function createFarTerrain(nearMat) {
+  const S = 50, R = 7000;
+  const cnt = Math.round((R * 2) / S) + 1;
+  const pos = new Float32Array(cnt * cnt * 3), nor = new Float32Array(cnt * cnt * 3), colr = new Float32Array(cnt * cnt * 3);
+  const c = new THREE.Color();
+  const hs = new Float32Array(cnt * cnt);
+  for (let j = 0; j < cnt; j++) for (let i = 0; i < cnt; i++) {
+    const x = i * S - R, z = j * S - R;
+    const inside = Math.abs(x) <= GRID.half && Math.abs(z) <= GRID.half;
+    hs[j * cnt + i] = inside ? heightAt(x, z) - 0.5 : farHeight(x, z);
+  }
+  for (let j = 0; j < cnt; j++) for (let i = 0; i < cnt; i++) {
+    const idx = j * cnt + i;
+    const x = i * S - R, z = j * S - R;
+    const h = hs[idx];
+    const hl = hs[j * cnt + Math.max(0, i - 1)], hr = hs[j * cnt + Math.min(cnt - 1, i + 1)];
+    const hd = hs[Math.max(0, j - 1) * cnt + i], hu = hs[Math.min(cnt - 1, j + 1) * cnt + i];
+    let nx = hl - hr, ny = 2 * S, nz = hd - hu;
+    const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    pos[idx * 3] = x; pos[idx * 3 + 1] = h; pos[idx * 3 + 2] = z;
+    nor[idx * 3] = nx; nor[idx * 3 + 1] = ny; nor[idx * 3 + 2] = nz;
+    // distant: forest carpet colors below treeline, rock/snow above
+    const slope = 1 - ny;
+    c.copy(PAL.forest).lerp(C('#36402a'), 0.7);
+    c.lerp(PAL.alpine, smoothstep(150, 220, h));
+    c.lerp(PAL.rock, Math.max(smoothstep(0.35, 0.55, slope), smoothstep(200, 260, h) * 0.8));
+    c.lerp(PAL.snow, smoothstep(280, 340, h + fbm(nB, x * 0.004, z * 0.004, 2) * 40) * smoothstep(0.6, 0.3, slope));
+    colr[idx * 3] = c.r; colr[idx * 3 + 1] = c.g; colr[idx * 3 + 2] = c.b;
+  }
+  const ind = [];
+  for (let j = 0; j < cnt - 1; j++) for (let i = 0; i < cnt - 1; i++) {
+    const x0 = i * S - R, z0 = j * S - R;
+    if (x0 >= -GRID.half && x0 + S <= GRID.half && z0 >= -GRID.half && z0 + S <= GRID.half) continue;
+    const a = j * cnt + i, b = a + 1, cc = a + cnt, d = cc + 1;
+    ind.push(a, cc, b, b, cc, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(colr, 3));
+  g.setIndex(ind);
+  g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  m.receiveShadow = false;
+  m.matrixAutoUpdate = false;
+  return m;
+}
+
+// Ground data textures for GPU grass/flowers
+export function createGroundTextures() {
+  const W = buildWorld();
+  const n = GRID.n;
+  const hTex = new THREE.DataTexture(W.height, n, n, THREE.RedFormat, THREE.FloatType);
+  hTex.minFilter = hTex.magFilter = THREE.NearestFilter;
+  hTex.needsUpdate = true;
+  const dens = new Uint8Array(n * n * 4);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = i * GRID.cell - GRID.half, z = j * GRID.cell - GRID.half;
+    const idx = j * n + i;
+    const p = pathAt(x, z);
+    const meadow = meadowAt(x, z);
+    const fd = densityAt(x, z);
+    const burn = burnAt(x, z);
+    const h = W.height[idx];
+    const wl = waterLevelAt(x, z);
+    const hl = W.height[j * n + Math.max(0, i - 1)], hr = W.height[j * n + Math.min(n - 1, i + 1)];
+    const hd = W.height[Math.max(0, j - 1) * n + i], hu = W.height[Math.min(n - 1, j + 1) * n + i];
+    const slope = Math.hypot(hl - hr, hd - hu) / (4 * GRID.cell);
+    let g = clamp(meadow * 1.0 + (1 - fd) * 0.7 + 0.25, 0, 1);
+    g *= 1 - p.mask * 0.95;
+    g *= smoothstep(1.0, 0.55, slope);
+    g *= smoothstep(0, 0.5, h - (wl > -1e9 ? wl : -1e9));
+    g *= smoothstep(1.2, 4.5, creekAt(x, z));
+    if (waterShapeD(RESERVOIR, x, z) < 1.25 && h < RESERVOIR.level + 6) g *= 0.25;
+    g *= 1 - burn * 0.5;
+    if (h > 170) g *= smoothstep(220, 170, h);
+    // flowers: meadows + burn (fireweed)
+    let f = clamp(meadow * smoothstep(0.1, 0.5, nE(x * 0.02, z * 0.02)) + burn * 0.9, 0, 1) * (1 - p.mask);
+    const dry = clamp(0.5 + fbm(nB, x * 0.02, z * 0.02, 2) * 0.8 + birchAt(x, z) * 0.3 - meadow * 0.1, 0, 1);
+    let fern = clamp(fd * 1.2 - 0.2, 0, 1) * (1 - p.mask) * (1 - burn) * smoothstep(0.8, 0.4, slope) * smoothstep(2, 6, creekAt(x, z) + 2);
+    if (wl > -1e9 && h < wl + 0.5) { f = 0; fern = 0; }
+    dens[idx * 4] = g * 255; dens[idx * 4 + 1] = f * 255; dens[idx * 4 + 2] = dry * 255; dens[idx * 4 + 3] = fern * 255;
+  }
+  const dTex = new THREE.DataTexture(dens, n, n, THREE.RGBAFormat, THREE.UnsignedByteType);
+  dTex.minFilter = dTex.magFilter = THREE.LinearFilter;
+  dTex.needsUpdate = true;
+  return { hTex, dTex };
+}
