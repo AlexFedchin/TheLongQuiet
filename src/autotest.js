@@ -77,6 +77,50 @@ export async function runAutotest(game) {
     await S.newGame();
     expect(S.s.day === 1, 'new game starts on day 1');
     await idle();
+    log('--- Walking into the cabin');
+    const cf = POI.cabin.frame;
+    const walkTo = async (lx, lz, secs = 12) => {
+      const target = cf.toWorld(lx, 0, lz);
+      const t0 = performance.now();
+      game.player.keys = {};
+      while ((performance.now() - t0) / 1000 < secs) {
+        const p = game.player.pos;
+        const dx = target.x - p.x, dz = target.z - p.z;
+        if (Math.hypot(dx, dz) < 0.45) { game.player.keys = {}; return true; }
+        game.player.yaw = Math.atan2(-dx, -dz);
+        game.player.keys = { KeyW: true };
+        await tick(30);
+      }
+      game.player.keys = {};
+      return false;
+    };
+    TIMING.scale = 1;
+    const spawn = cf.toWorld(0.9, 0, 9.8);
+    game.player.teleport(spawn.x, spawn.z);
+    await tick(200);
+    expect(await walkTo(0.05, 8.7), 'walk to the foot of the porch steps');
+    expect(await walkTo(0, 6.4), 'climb the steps onto the porch');
+    expect(await walkTo(0, 5.2), 'walk to the door');
+    expect(await walkTo(0, 3.4), 'walk through the open doorway');
+    expect(game.indoor > 0.5, 'player is detected indoors');
+    expect(await walkTo(-0.6, 0.2), 'walk past the table and armchair');
+    expect(await walkTo(-1.6, -2.4), 'reach the bedside');
+    expect(await walkTo(1.4, -2.7), 'reach the radio desk');
+    expect(await walkTo(2.3, 0.0), 'reach the kitchen counter');
+    expect(await walkTo(2.25, 2.9), 'walk around the dining table');
+    expect(await walkTo(0, 3.4), 'walk back to the door');
+    expect(await walkTo(0, 6.0), 'walk out onto the porch');
+    expect(await walkTo(0.05, 9.0), 'walk down the steps');
+    expect(await walkTo(0, 6.0), 'walk back up');
+    game.world.dynamic.cabinState.doorOpen = false;
+    game.colliders.boxes.forEach(() => {});
+    const doorItem = game.world.interactables.find((i) => i.id === 'door_cabin');
+    doorItem.onUse(game, doorItem); doorItem.onUse(game, doorItem); // close via the real handler (toggle twice from forced state)
+    expect(!game.world.dynamic.cabinState.doorOpen, 'door is closed');
+    expect(!(await walkTo(0, 3.4, 3)), 'closed door blocks the way in');
+    doorItem.onUse(game, doorItem);
+    expect(await walkTo(0, 3.4), 'open door lets you back in');
+    TIMING.scale = 0.01;
     log('--- Cabin interactions');
     const st = game.world.dynamic.cabinState;
     const door0 = st.doorOpen;

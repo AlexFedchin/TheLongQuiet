@@ -760,5 +760,5 @@ export function buildCabin(ctx) {
 
   POI.cabin.floorY = FY + f.y;
   POI.cabin.frame = f;
-  POI.cabin.spawn = f.toWorld(1.2, 0, 7.9);
+  POI.cabin.spawn = f.toWorld(0.9, 0, 9.8);
 }

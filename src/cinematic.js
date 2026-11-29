@@ -52,6 +52,7 @@ function shots() {
 export async function playIntro(g) {
   const list = shots();
   const prevState = g.state;
+  const prevEnabled = g.player.enabled;
   g.state = 'intro';
   g.ui.showHUD(false);
   g.player.enabled = false;
@@ -109,4 +110,5 @@ export async function playIntro(g) {
   g.cineUpdate = null;
   g.music.stop(skip ? 1.5 : 4);
   g.state = prevState;
+  g.player.enabled = prevEnabled;
 }
