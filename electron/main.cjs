@@ -114,7 +114,7 @@ function createWindow() {
     win.webContents.on('console-message', (e) => {
       const level = e.level, message = String(e.message);
       if (level === 'warning' || level === 'error') console.log('[renderer]', message);
-      if (message.startsWith('[TEST] DONE')) {
+      if (message.startsWith('[TEST] DONE') || message.startsWith('[AUDIO] DONE')) {
         setTimeout(async () => {
           const img = await win.webContents.capturePage();
           fs.writeFileSync(process.env.LQ_CAPTURE, img.toPNG());

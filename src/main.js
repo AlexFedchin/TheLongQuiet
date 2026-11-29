@@ -121,6 +121,7 @@ class Game {
     this.renderer.r.setAnimationLoop(() => this.loop());
 
     if (this.hash.autotest) return runAutotest(this);
+    if (this.hash.audiotest) return this.audioTest();
     if (this.hash.debug) return this.startDebug();
     this.ui.hideLoading();
     this.showTitle();
@@ -167,11 +168,11 @@ class Game {
     this.audio.resume();
     if (!this.audioUnlockBound) {
       this.audioUnlockBound = true;
-      const unlock = () => { this.audio.resume(); if (this.state === 'title' && this.music.playing !== 'title') this.music.play('title'); };
+      const unlock = () => { this.audio.resume(); if (this.state === 'title' && this.music.playing !== 'title') this.music.play('title', { gain: 1.6 }); };
       addEventListener('pointerdown', unlock);
       addEventListener('keydown', unlock);
     }
-    if (this.music.playing !== 'title') this.music.play('title', { fadeIn: 4 });
+    if (this.music.playing !== 'title') this.music.play('title', { fadeIn: 4, gain: 1.6 });
     const latest = await latestSave();
     this.ui.showTitle([
       { label: 'Continue', disabled: !latest, action: () => this.loadSlot(latest.slot) },
@@ -562,6 +563,29 @@ class Game {
       const on = this.story.s.relays[k] && night > 0.3 && Math.sin(t * 2.2 + k.charCodeAt(0)) > 0.6;
       b.material.color.setRGB(on ? 6 : 0.15, on ? 0.3 : 0.02, on ? 0.2 : 0.02);
     }
+  }
+
+  // ------------------------------------------------------------ silent audio test (#audiotest): measures bus levels
+  async audioTest() {
+    this.ui.hideLoading();
+    const log = (...a) => console.warn('[AUDIO]', ...a);
+    const sample = async (label, secs = 4) => { let peak = { music: -200, amb: -200, voice: -200, sfx: -200 }; for (let i = 0; i < secs * 10; i++) { await wait(0.1); const l = this.audio.levels(); for (const k in peak) peak[k] = Math.max(peak[k], l[k]); } log(label, JSON.stringify(peak)); return peak; };
+    this.showTitle();
+    await wait(1);
+    log('context state', this.audio.ctx && this.audio.ctx.state);
+    const t = await sample('title (music + dusk ambience)', 6);
+    this.music.play('cassette', { radio: true });
+    const c = await sample('cassette', 4);
+    this.music.stop(0.2);
+    await this.dlg.voices.ready;
+    const keys = Object.keys(this.dlg.voices.index || {});
+    log('voice clips indexed', keys.length);
+    let v = { voice: -200 };
+    if (keys.length) { const [who, ...rest] = keys[0].split('|'); const p = this.dlg.voices.get(who, rest.join('|')); const buf = await p; if (buf) { this.dlg.voices.play(buf, 'radio'); v = await sample('voice clip (radio chain) ' + buf.duration.toFixed(1) + 's', 3); } }
+    this.audio.footstep('wood', 1); this.audio.door(true); this.audio.squelch(true);
+    const f = await sample('foley', 1);
+    const ok = t.music > -60 && t.amb > -70 && c.music > -60 && f.sfx > -60 && (!keys.length || v.voice > -60);
+    console.warn('[AUDIO] DONE', ok ? 'all buses produce sound' : 'SILENT BUS DETECTED');
   }
 
   // ------------------------------------------------------------ debug capture

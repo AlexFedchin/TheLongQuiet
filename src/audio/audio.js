@@ -91,8 +91,18 @@ export class AudioEngine {
     dl.connect(this.droneGain).connect(this.music);
 
     this.buildGuitar();
+    // level meters (used by the silent audio test)
+    this.meters = {};
+    for (const k of ['music', 'amb', 'voice', 'sfx']) { const an = ctx.createAnalyser(); an.fftSize = 2048; this[k].connect(an); this.meters[k] = an; }
     this.ready = true;
     this.applyVolumes();
+  }
+
+  levels() {
+    const out = {};
+    const buf = new Float32Array(2048);
+    for (const [k, an] of Object.entries(this.meters || {})) { an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; out[k] = Math.round(20 * Math.log10(Math.sqrt(s / buf.length) + 1e-9)); }
+    return out;
   }
 
   resume() { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume(); }
