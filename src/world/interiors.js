@@ -377,7 +377,7 @@ export function buildMine(ctx) {
   // drawings on the wall (three different pictures)
   const draws = [lilyDrawingTexture(0), lilyDrawingTexture(1), lilyDrawingTexture(2)];
   for (let i = 0; i < 9; i++) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.32), new THREE.MeshLambertMaterial({ map: draws[i % 3], side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.32), new THREE.MeshLambertMaterial({ map: draws[(i + Math.floor(i / 3)) % 3], side: THREE.DoubleSide }));
     m.position.copy(f.toWorld(CW / 2 - 0.3, 1.0 + (i % 3) * 0.42, z0 - 2.5 - Math.floor(i / 3) * 0.75 - (i % 2) * 0.1));
     m.rotation.set(0, -Math.PI / 2, (rng() - 0.5) * 0.25);
     ctx.root.add(m);
