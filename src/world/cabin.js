@@ -189,7 +189,7 @@ export function buildCabin(ctx) {
   b.boxAt(0.88, 0.32, 0.04, bx, fy + 0.52, -2.34, PAL.plank, 0, 0, 0, f.m);
   b.boxAt(0.92, 0.2, 1.88, bx, fy + 0.46, bz, PAL.mattress, 0, 0, 0, f.m);
   b.boxAt(0.94, 0.025, 1.86, bx, fy + 0.57, bz, PAL.white, 0, 0, 0, f.m);
-  b.addGeometry(blobGeometry(0.3, 1, ctx.rng, 0.05, 0.32), mat4(bx, fy + 0.64, -3.98, 0, 1.0, 1, 0.62), C('#efe8d8'));
+  b.addGeometry(blobGeometry(0.3, 1, ctx.rng, 0.05, 0.32), mat4(bx, fy + 0.64, -3.98, 0, 1.0, 1, 0.62).premultiply(f.m), C('#efe8d8'));
   const blanketParts = [
     texturedBox(ctx.root, T.plaid(), f, 0.98, 0.05, 1.32, bx, fy + 0.6, -2.98),
     texturedBox(ctx.root, T.plaid(), f, 0.98, 0.09, 0.2, bx, fy + 0.63, -3.66),
@@ -357,7 +357,7 @@ export function buildCabin(ctx) {
   b.cylAt(0.04, 0.035, 0.08, 10, kx - 0.08, kt + 0.11, -0.02, C('#3a5a8a'), 0, 0, 0, f.m);
   // bread board
   b.boxAt(0.25, 0.02, 0.38, kx - 0.04, kt + 0.06, -0.95, C('#b88a5a'), 0.1, 0, 0, f.m);
-  b.addGeometry(blobGeometry(0.1, 1, ctx.rng, 0.08, 0.7), mat4(kx - 0.04, kt + 0.11, -0.95, 0, 1, 1, 1.7), C('#b8783a'));
+  b.addGeometry(blobGeometry(0.1, 1, ctx.rng, 0.08, 0.7), mat4(kx - 0.04, kt + 0.11, -0.95, 0, 1, 1, 1.7).premultiply(f.m), C('#b8783a'));
   // wall shelves with cans & jars
   for (const y of [fy + 1.45, fy + 1.85]) {
     b.boxAt(0.24, 0.025, 1.7, HW - 0.26, y, -1.05, PAL.plank, 0, 0, 0, f.m);
@@ -402,7 +402,7 @@ export function buildCabin(ctx) {
   b.cylAt(0.075, 0.075, roofY(SX) - (fy + 0.78), 10, SX, (roofY(SX) + fy + 0.78) / 2, SZ, C('#1e1c1a'), 0, 0, 0, f.m);
   b.cylAt(0.085, 0.085, 0.04, 10, SX, fy + 1.4, SZ, PAL.iron, 0, 0, 0, f.m); // damper collar
   // kettle on the stove
-  b.addGeometry(blobGeometry(0.11, 1, ctx.rng, 0.02, 0.8), mat4(SX - 0.1, fy + 0.82, SZ + 0.12), C('#4a4a46'));
+  b.addGeometry(blobGeometry(0.11, 1, ctx.rng, 0.02, 0.8), mat4(SX - 0.1, fy + 0.82, SZ + 0.12).premultiply(f.m), C('#4a4a46'));
   b.beam(W(SX - 0.1, fy + 0.86, SZ + 0.23), W(SX - 0.1, fy + 0.92, SZ + 0.32), 0.02, C('#4a4a46'), null, 4);
   b.beam(W(SX - 0.15, fy + 0.95, SZ + 0.12), W(SX - 0.05, fy + 0.95, SZ + 0.12), 0.012, PAL.black, null, 4);
   const stoveGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0) });
@@ -439,7 +439,7 @@ export function buildCabin(ctx) {
   const rugCols = [C('#7a3a30'), C('#b8925a'), C('#4a5a4a'), C('#a8603a'), C('#d8c4a0'), C('#5a3a2a')];
   for (let i = 0; i < 7; i++) {
     const r = 1.0 - i * 0.135;
-    b.addGeometry(new THREE.CylinderGeometry(r, r, 0.012, 40), mat4(-1.0, fy + 0.008 + i * 0.0015, -0.9, 0, 1.3, 1, 0.9), rugCols[i % rugCols.length]);
+    b.addGeometry(new THREE.CylinderGeometry(r, r, 0.012, 40), mat4(-1.0, fy + 0.008 + i * 0.0015, -0.9, 0, 1.3, 1, 0.9).premultiply(f.m), rugCols[i % rugCols.length]);
   }
 
   // dining table + chairs + hanging lantern --------------------
@@ -493,7 +493,7 @@ export function buildCabin(ctx) {
   texturedBox(ctx.root, T.plaid('#8a2a22', '#1a1414'), f, 0.42, 0.7, 0.12, 0.83, fy + 1.32, HD - 0.24, 0, 0.05, 0.03);
   b.cylAt(0.13, 0.15, 0.08, 14, 1.27, fy + 1.66, HD - 0.27, C('#5a4a32'), 1.3, 0, 0, f.m);
   b.cylAt(0.21, 0.21, 0.01, 16, 1.27, fy + 1.66, HD - 0.24, C('#5a4a32'), 1.3, 0, 0, f.m);
-  b.addGeometry(blobGeometry(0.22, 1, ctx.rng, 0.1, 1.4), mat4(1.05, fy + 0.28, HD - 0.35, 0, 1, 1, 0.6), C('#4a5a3a'));
+  b.addGeometry(blobGeometry(0.22, 1, ctx.rng, 0.1, 1.4), mat4(1.05, fy + 0.28, HD - 0.35, 0, 1, 1, 0.6).premultiply(f.m), C('#4a5a3a'));
   b.boxAt(0.3, 0.06, 0.08, 1.05, fy + 0.45, HD - 0.28, C('#3a4a2a'), 0, 0, 0, f.m);
   for (const s of [-1, 1]) {
     b.boxAt(0.1, 0.2, 0.12, -0.95 + s * 0.07, fy + 0.1, HD - 0.4, C('#4a3020'), 0.1 * s, 0, 0, f.m);

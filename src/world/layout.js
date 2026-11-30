@@ -201,7 +201,7 @@ function rawHeight(x, z, opts = {}) {
   h -= valleyCut;
   // Far lookout peak
   const dT = Math.hypot(x - TOWER_FAR.x, z - TOWER_FAR.z);
-  h += 150 * Math.exp(-((dT / 300) ** 2));
+  h += 260 * Math.exp(-((dT / 300) ** 2)); // tall enough that June's cab clears the rim from the cabin, lake and meadows
 
   // Cliff behind the mine
   {

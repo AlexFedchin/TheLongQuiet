@@ -27,7 +27,7 @@ import { Dialogue } from './story/dialogue.js';
 import { CHAPTERS, NOTES } from './story/script.js';
 import { Music } from './audio/music.js';
 import { VoiceBank } from './audio/voice.js';
-import { playIntro } from './cinematic.js';
+import { playIntro, holdShot } from './cinematic.js';
 import { TIMING } from './engine/timing.js';
 import { runAutotest } from './autotest.js';
 import { listSaves, writeSave, readSave, latestSave, loadSettings, saveSettings } from './save.js';
@@ -643,6 +643,23 @@ class Game {
     if (H.map) this.ui.toggleMap(true);
     if (H.say) { this.ui.showObjective('Restore Relay B on the north shore of Mirror Lake', true); this.ui.setDayLabel('Day Two · Mirror Lake'); this.ui.showObjective(null, true); this.ui.subtitle('J', 'June', "That's skip. Atmospheric skip — signals bouncing off the ionosphere. It happens in summer."); this.ui.choose(['It sounded close. Really close.', 'Okay. Weird, though.']); }
     if (H.hide) for (const n of H.hide.split(',')) this.scene.traverse((o) => { if (o.name === n) o.visible = false; });
+    if (H.shot) { holdShot(this, +H.shot, parseFloat(H.st || '0')); this.ui.showHUD(false); }
+    if (H.cam) { // free debug camera: cam=x,y,z&look=x,y,z[&fov=deg]
+      const c = new THREE.Vector3(...H.cam.split(',').map(Number)), l = new THREE.Vector3(...(H.look || '0,0,0').split(',').map(Number));
+      if (H.fov) { this.camera.fov = +H.fov; this.camera.updateProjectionMatrix(); }
+      this.player.enabled = false; this.state = 'intro'; this.ui.showHUD(false);
+      this.cineUpdate = () => { this.camera.position.copy(c); this.camera.lookAt(l); };
+    }
+    // debug probe: pick=x,y;x,y (pixels of a 1600x900 frame) → logs what each ray hits
+    if (H.pick) setTimeout(() => {
+      const rc = new THREE.Raycaster();
+      for (const pt of H.pick.split(';')) {
+        const [px, py] = pt.split(',').map(Number);
+        rc.setFromCamera(new THREE.Vector2(px / 800 - 1, 1 - py / 450), this.camera);
+        const hits = rc.intersectObjects(this.scene.children, true).filter((h) => h.object.visible && !h.object.isSprite && !h.object.isPoints && !h.object.isLine).slice(0, 4);
+        console.warn('[PICK]', pt, hits.map((h) => { const chain = []; for (let o = h.object; o && o !== this.scene; o = o.parent) chain.push((o.name || o.type) + (o.isInstancedMesh ? '#' + h.instanceId : '')); return h.object.geometry.computeBoundingBox(), `${chain.join('<')} objpos=(${h.object.getWorldPosition(new THREE.Vector3()).toArray().map((v) => v.toFixed(1))}) size=(${h.object.geometry.boundingBox.getSize(new THREE.Vector3()).toArray().map((v) => v.toFixed(1))}) verts=${h.object.geometry.attributes.position.count} bb=[${h.object.geometry.boundingBox.min.toArray().map((v) => v.toFixed(0))}..${h.object.geometry.boundingBox.max.toArray().map((v) => v.toFixed(0))}] mat=${[].concat(h.object.material)[0].type}:${[].concat(h.object.material)[0].name || ''} col=${h.object.geometry.attributes.color && h.face ? [h.object.geometry.attributes.color.getX(h.face.a), h.object.geometry.attributes.color.getY(h.face.a), h.object.geometry.attributes.color.getZ(h.face.a)].map((v) => v.toFixed(2)) : '-'} d=${h.distance.toFixed(1)} @(${h.point.x.toFixed(1)},${h.point.y.toFixed(1)},${h.point.z.toFixed(1)}) geo=${h.object.geometry.type}`; }).join(' | ') || 'nothing');
+      }
+    }, 6000);
     window.__game = this;
     let n = 0; const t0 = performance.now() + 4000;
     const fps = () => { if (performance.now() < t0) return requestAnimationFrame(fps); n++; if (performance.now() - t0 < 5000) requestAnimationFrame(fps); else console.warn('[PERF] avg fps', (n / 5).toFixed(1), 'draw calls', this.renderer.stats.calls, 'tris', this.renderer.stats.tris); };

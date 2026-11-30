@@ -3,15 +3,14 @@ import * as THREE from 'three';
 import { POI, heightAt, waterLevelAt } from './world/layout.js';
 import { TIMING, wait } from './engine/timing.js';
 
-const ease = (t) => t * t * (3 - 2 * t);
 
-function shots() {
+export function shots() {
   const A = POI.repeaterA, S = POI.steeple, D = POI.dam, C = POI.cabin, T = POI.towerFar;
   const h = (x, z, o) => Math.max(heightAt(x, z), waterLevelAt(x, z)) + o;
   return [
-    {
+    { // camera above the canopy (16 m put the lens inside a fir)
       hour: 6.4, weather: 'hazy', dur: 9.5,
-      from: [110, h(110, 240, 16), 238], to: [140, h(140, 262, 12), 262], look: [S.x, -2, S.z], look2: [S.x + 10, 0, S.z + 6],
+      from: [110, h(110, 240, 34), 238], to: [140, h(140, 262, 30), 262], look: [S.x, -2, S.z], look2: [S.x + 10, 0, S.z + 6],
       text: 'Kestrel Basin, Oregon.\nNinety square miles of fir, granite and cold water, closed in by mountains on every side.',
     },
     {
@@ -30,8 +29,8 @@ function shots() {
       text: 'In the summer of 1979 the relays went quiet, one by one.\nNobody came to fix them.',
     },
     {
-      hour: 21.8, weather: 'clear', dur: 9,
-      from: [C.x + 30, h(C.x + 30, C.z - 40, 30), C.z - 40], to: [C.x + 38, h(C.x + 38, C.z - 46, 32), C.z - 46], look: [T.x, T.y + 20, T.z], look2: [T.x, T.y + 10, T.z],
+      hour: 21.8, weather: 'clear', dur: 9, fov: 6, // long lens on the far lookout
+      from: [C.x + 30, h(C.x + 30, C.z - 40, 30), C.z - 40], to: [C.x + 38, h(C.x + 38, C.z - 46, 32), C.z - 46], look: [T.x, T.y - 6, T.z], look2: [T.x, T.y - 9, T.z],
       text: 'For ten years the lookout on Halvorsen Peak kept watch\nover a basin that had stopped answering.',
     },
     {
@@ -47,6 +46,24 @@ function shots() {
       text2: 'She is right about one of those things.',
     },
   ];
+}
+
+// Debug: freeze the camera at fraction `frac` of intro shot `i` (hash shot=i&st=frac).
+export function holdShot(g, i, frac = 0) {
+  const s = shots()[i];
+  g.time.hour = s.hour; g.time.paused = true;
+  g.time.setWeather(s.weather, true);
+  g.player.enabled = false;
+  g.state = 'intro';
+  const v = new THREE.Vector3(...s.from).lerp(new THREE.Vector3(...s.to), frac);
+  const lk = new THREE.Vector3(...s.look).lerp(new THREE.Vector3(...s.look2), frac);
+  setFov(g, s.fov);
+  g.cineUpdate = () => { g.camera.position.copy(v); g.camera.lookAt(lk); };
+}
+
+function setFov(g, fov) {
+  const f = fov || g.settings.fov;
+  if (g.camera.fov !== f) { g.camera.fov = f; g.camera.updateProjectionMatrix(); }
 }
 
 export async function playIntro(g) {
@@ -76,9 +93,10 @@ export async function playIntro(g) {
     if (!cur.shot) return;
     cur.t += dt / TIMING.scale;
     const s = cur.shot;
-    const k = ease(Math.min(1, cur.t / s.dur));
+    const k = Math.min(1, cur.t / s.dur); // constant speed: no ease-in or ease-out
     v.set(...s.from).lerp(new THREE.Vector3(...s.to), k);
     lk.set(...s.look).lerp(new THREE.Vector3(...s.look2), k);
+    setFov(g, s.fov);
     cam.position.copy(v);
     cam.lookAt(lk);
     checkSkip();
@@ -108,6 +126,7 @@ export async function playIntro(g) {
   g.ui.letterbox(false);
   cur.shot = null;
   g.cineUpdate = null;
+  setFov(g, null);
   g.music.stop(skip ? 1.5 : 4);
   g.state = prevState;
   g.player.enabled = prevEnabled;

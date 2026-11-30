@@ -233,7 +233,7 @@ export function buildMine(ctx) {
     b.boxAt(w + 0.2, 0.2, 1.05, 0, -0.1, z - 0.5, C('#4a4036'), 0, 0, 0, f.m);
     if (z % 2 === 0) for (const s of [-1, 1]) {
       const g = blobGeometry(0.35 + rng() * 0.25, 1, rng, 0.35, 1.2);
-      b.addGeometry(g, mat4(s * (w / 2 - 0.02), 0.4 + rng() * 2.0, z - 0.5 + (rng() - 0.5) * 0.6, rng() * 6, 1, 1, 0.6), rockCol());
+      b.addGeometry(g, mat4(s * (w / 2 - 0.02), 0.4 + rng() * 2.0, z - 0.5 + (rng() - 0.5) * 0.6, rng() * 6, 1, 1, 0.6).premultiply(f.m), rockCol());
       g.dispose();
     }
   }
@@ -256,7 +256,7 @@ export function buildMine(ctx) {
     const a = (i / 25) * Math.PI;
     const r = 3.2 + rng() * 1.6;
     const g = blobGeometry(1.3 + rng() * 0.9, 1, rng, 0.3, 0.8);
-    b.addGeometry(g, mat4(Math.cos(a) * r, Math.sin(a) * r * 1.1 + 0.4, -0.4 - rng() * 0.8, rng() * 6), (x, y) => (y > 0.4 ? rock : rock2));
+    b.addGeometry(g, mat4(Math.cos(a) * r, Math.sin(a) * r * 1.1 + 0.4, -0.4 - rng() * 0.8, rng() * 6).premultiply(f.m), (x, y) => (y > 0.4 ? rock : rock2));
     g.dispose();
   }
   b.boxAt(w + 0.6, 0.22, 0.05, 0, 2.2, 0.45, PAL.plank, 0, 0, 0.12, f.m);
@@ -283,12 +283,12 @@ export function buildMine(ctx) {
     let x, z, y = rng() * CH;
     if (side === 0) { x = -CW / 2 + 0.05; z = z0 - rng() * CL; } else if (side === 1) { x = CW / 2 - 0.05; z = z0 - rng() * CL; } else { x = (rng() - 0.5) * CW; z = z1 + 0.05; }
     const g = blobGeometry(0.4 + rng() * 0.5, 1, rng, 0.35, 1.0);
-    b.addGeometry(g, mat4(x, y, z, rng() * 6, side === 2 ? 1 : 0.55, 1, side === 2 ? 0.55 : 1), rockCol());
+    b.addGeometry(g, mat4(x, y, z, rng() * 6, side === 2 ? 1 : 0.55, 1, side === 2 ? 0.55 : 1).premultiply(f.m), rockCol());
     g.dispose();
   }
   for (let i = 0; i < 18; i++) {
     const g = blobGeometry(0.5 + rng() * 0.4, 1, rng, 0.3, 0.5);
-    b.addGeometry(g, mat4((rng() - 0.5) * CW, CH - 0.05, z0 - rng() * CL, rng() * 6), rockCol());
+    b.addGeometry(g, mat4((rng() - 0.5) * CW, CH - 0.05, z0 - rng() * CL, rng() * 6).premultiply(f.m), rockCol());
     g.dispose();
   }
   // chamber cribbing: posts and caps
@@ -322,10 +322,10 @@ export function buildMine(ctx) {
   b.boxAt(0.82, 0.08, 1.95, cx0, 0.44, cz0, C('#6a6a4e'), 0, 0, 0, f.m);
   b.boxAt(0.86, 0.06, 1.2, cx0, 0.5, cz0 + 0.3, C('#4a5038'), 0.03, 0, 0, f.m);
   b.boxAt(0.04, 0.3, 1.2, cx0 + 0.43, 0.36, cz0 + 0.3, C('#4a5038'), 0, 0, 0, f.m);
-  b.addGeometry(blobGeometry(0.25, 1, rng, 0.06, 0.35), mat4(cx0, 0.55, cz0 - 0.75, 0, 1.1, 1, 0.7), C('#bab0a0'));
+  b.addGeometry(blobGeometry(0.25, 1, rng, 0.06, 0.35), mat4(cx0, 0.55, cz0 - 0.75, 0, 1.1, 1, 0.7).premultiply(f.m), C('#bab0a0'));
   // coat on a nail
   b.beam(f.toWorld(-CW / 2 + 0.25, 1.8, z0 - 6.3), f.toWorld(-CW / 2 + 0.45, 1.8, z0 - 6.3), 0.02, PAL.iron);
-  b.addGeometry(blobGeometry(0.28, 1, rng, 0.12, 2.2), mat4(-CW / 2 + 0.42, 1.25, z0 - 6.3, 0, 0.7, 1, 1), C('#3a3830'));
+  b.addGeometry(blobGeometry(0.28, 1, rng, 0.12, 2.2), mat4(-CW / 2 + 0.42, 1.25, z0 - 6.3, 0, 0.7, 1, 1).premultiply(f.m), C('#3a3830'));
   // empty bottles by the cot
   for (let i = 0; i < 9; i++) {
     const bx = cx0 + 0.6 + (i % 3) * 0.12 + rng() * 0.05, bz = cz0 + 0.7 + Math.floor(i / 3) * 0.12;

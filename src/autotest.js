@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 // Automated, silent playthrough of the whole story (open the game with #autotest).
 // Drives the real interaction/story code at fast-forward speed and logs [TEST] lines.
 import { TIMING } from './engine/timing.js';
@@ -73,6 +74,20 @@ export async function runAutotest(game) {
     game.state = 'play';
     game.player.enabled = true;
     game.ui.hideLoading();
+    log('--- World placement');
+    { // the world origin is open water in Mirror Lake: geometry there means a part was built without its frame transform
+      const v = new THREE.Vector3(), stray = new Set();
+      game.scene.updateMatrixWorld(true);
+      game.scene.traverse((o) => {
+        if (!o.isMesh || o.isInstancedMesh || !o.frustumCulled || !o.geometry.attributes.position) return; // shader-placed meshes (grass) are skipped
+        const pos = o.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+          if (Math.hypot(v.x, v.z) < 12 && v.y > 0.5 && v.y < 120) { stray.add(o.name || o.geometry.type + ':' + pos.count); break; }
+        }
+      });
+      expect(!stray.size, 'nothing stands at the world origin (mis-placed parts)' + (stray.size ? ' ' + [...stray].join(', ') : ''));
+    }
     log('--- Day 1');
     await S.newGame();
     expect(S.s.day === 1, 'new game starts on day 1');

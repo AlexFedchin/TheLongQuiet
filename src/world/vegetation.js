@@ -230,6 +230,8 @@ export function createVegetation(colliders, quality = 'high') {
     for (let gx = -half; gx < half; gx += spacing) {
       const x = gx + (rng() - 0.5) * spacing * 0.95;
       const z = gz + (rng() - 0.5) * spacing * 0.95;
+      const wl = waterLevelAt(x, z);
+      if (wl > -1e8 && heightAt(x, z) < wl + 0.3) continue; // the density raster bleeds past shorelines: no trees in the water
       const d = densityAt(x, z);
       const r = rng();
       const burn = burnAt(x, z);

@@ -336,10 +336,12 @@ function buildDam(ctx) {
   const f = frameAt(P.x, P.z, P.rot, crest);
   const b = new GeoBuilder();
   const L = 96;
-  // body: stepped concrete slabs downstream (+z local is downstream)
-  for (let i = 0; i < 8; i++) {
-    const d = 4 + i * 2.2, hgt = 6 + i * 6;
-    b.boxAt(L - i * 2, hgt, d, 0, -hgt / 2 + 0.01, d / 2 - 2, (i % 2 ? PAL.concrete : PAL.concreteDark).clone().multiplyScalar(0.95 - i * 0.03), 0, 0, 0, f.m);
+  // body: concrete steps descending downstream (+z local is downstream). Each slab starts where the previous
+  // one ends and sits lower, so no two visible faces share a plane (coplanar slabs z-fought and flickered).
+  for (let i = 0, z0 = -2; i < 8; i++) {
+    const z1 = 2 + i * 2.2, top = -0.02 - i * 0.9, bottom = -(6 + i * 6);
+    b.boxAt(L - i * 2, top - bottom, z1 - z0, 0, (top + bottom) / 2, (z0 + z1) / 2, (i % 2 ? PAL.concrete : PAL.concreteDark).clone().multiplyScalar(0.95 - i * 0.03), 0, 0, 0, f.m);
+    z0 = z1;
   }
   // walkway, railings, lamps
   b.boxAt(L, 0.3, 4, 0, 0.15, 0, PAL.concrete, 0, 0, 0, f.m);
@@ -446,7 +448,7 @@ function buildTown(ctx) {
   st.cylAt(0.4, 0.55, 0.6, 10, 0, topY + 1.6, 0, C('#6a5a3a'), 0, 0, 0, f.m);
   // spire
   const sp = new THREE.ConeGeometry(2.7, 6.5, 4, 1);
-  st.addGeometry(sp, mat4(0, topY + 3.2 + 3.25, 0, Math.PI / 4), C('#4a4a50'));
+  st.addGeometry(sp, mat4(0, topY + 3.2 + 3.25, 0, Math.PI / 4).premultiply(f.m), C('#4a4a50'));
   st.beam(f.toWorld(0, topY + 9.6, 0), f.toWorld(0, topY + 11, 0), 0.08, PAL.black);
   st.beam(f.toWorld(-0.4, topY + 10.5, 0), f.toWorld(0.4, topY + 10.5, 0), 0.08, PAL.black);
   ctx.addMesh(st);
@@ -587,13 +589,39 @@ function buildFarTower(ctx) {
   b.boxAt(4 * s, 1.2 * s, 4 * s, 0, H + 0.8 * s, 0, C('#6a5a48'), 0, 0, 0, f.m);
   b.boxAt(3.8 * s, 1.0 * s, 3.8 * s, 0, H + 1.9 * s, 0, C('#2a2a30'), 0, 0, 0, f.m);
   b.addGeometry(new THREE.ConeGeometry(3.5 * s, 1.6 * s, 4), mat4(0, H + 3.2 * s, 0, Math.PI / 4).premultiply(f.m), C('#3a3a3a'));
-  ctx.addMesh(b, { cast: false });
-  const glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0) });
-  const glow = new THREE.Mesh(new THREE.BoxGeometry(3.7 * s, 0.9 * s, 3.7 * s), glowMat);
-  glow.position.copy(f.toWorld(0, H + 1.9 * s, 0));
+  // a far landmark: fog it less than the terrain so its silhouette survives 1.8 km of night haze
+  const lightFog = (m) => {
+    m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, lqApplyFog(gl_FragColor.rgb, vFogWorldPos), 0.55);\n#endif'); };
+    m.customProgramCacheKey = () => 'farTowerFog|' + m.type;
+    return m;
+  };
+  const towerMat = lightFog(new THREE.MeshLambertMaterial({ vertexColors: true }));
+  ctx.addMesh(b, { cast: false, mat: towerMat });
+  // lit windows: a light band just proud of the dark cab walls, crossed by dark mullions
+  const glowMat = lightFog(new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0) }));
+  const glow = new THREE.Mesh(new THREE.BoxGeometry(3.86 * s, 0.62 * s, 3.86 * s), glowMat);
+  glow.position.copy(f.toWorld(0, H + 1.95 * s, 0));
+  glow.rotation.y = f.rot;
   ctx.root.add(glow);
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ color: new THREE.Color(0, 0, 0), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
-  sprite.scale.set(70, 70, 1);
+  const mul = new GeoBuilder();
+  for (const u of [-1.9, -0.95, 0, 0.95, 1.9]) {
+    mul.boxAt(0.14 * s, 0.7 * s, 3.92 * s, u * s, H + 1.95 * s, 0, C('#1e1e22'), 0, 0, 0, f.m);
+    mul.boxAt(3.92 * s, 0.7 * s, 0.14 * s, 0, H + 1.95 * s, u * s, C('#1e1e22'), 0, 0, 0, f.m);
+  }
+  ctx.addMesh(mul, { cast: false, mat: towerMat });
+  // soft halo: a radial falloff, not a flat square
+  const hc = document.createElement('canvas');
+  hc.width = hc.height = 128;
+  const hg = hc.getContext('2d');
+  const grad = hg.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.12, 'rgba(255,255,255,0.45)');
+  grad.addColorStop(0.4, 'rgba(255,255,255,0.08)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  hg.fillStyle = grad;
+  hg.fillRect(0, 0, 128, 128);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), color: new THREE.Color(0, 0, 0), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+  sprite.scale.set(46, 46, 1);
   sprite.position.copy(glow.position);
   ctx.root.add(sprite);
   ctx.lights.push({ kind: 'tower', mat: glowMat, sprite });

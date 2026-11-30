@@ -44,6 +44,15 @@ export function logWall(b, f, a, c, height, openings, { logR = 0.14, ext = 0.3, 
     if (u < L + ext) segs.push([u, L + ext]);
     const tone = (k * 7919) % 11;
     const col = (k % 2 ? PAL.log : PAL.log2).clone().multiplyScalar(0.88 + tone * 0.022);
+    // A row cut by an opening but lying mostly below (or above) it keeps a shortened log under the sill
+    // (or over the head), so there is no see-through gap between the last full log and the frame.
+    for (const o of cuts) {
+      const lo = y < o.y0 ? y - logR : y > o.y1 ? o.y1 : null;
+      const hi = y < o.y0 ? o.y0 : y > o.y1 ? y + logR : null;
+      if (lo === null || hi - lo < 0.005) continue;
+      const cu0 = Math.max(o.u0, 0), cu1 = Math.min(o.u1, L), cu = (cu0 + cu1) / 2;
+      if (cu1 - cu0 > 0.01) b.boxAt(cu1 - cu0, hi - lo, logR * 1.9, a.x + dir.x * cu, (lo + hi) / 2, a.z + dir.z * cu, col, ry, 0, 0, f.m);
+    }
     for (const [u0, u1] of segs) {
       const p0 = V(a.x + dir.x * u0, y, a.z + dir.z * u0), p1 = V(a.x + dir.x * u1, y, a.z + dir.z * u1);
       b.beam(p0, p1, logR * 2, col, f.m, 8);
