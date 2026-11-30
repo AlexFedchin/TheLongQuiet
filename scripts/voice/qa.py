@@ -24,15 +24,23 @@ from record import spoken  # noqa: E402
 NUM = {'one': '1', 'two': '2', 'three': '3', 'four': '4', 'five': '5', 'six': '6', 'seven': '7', 'eight': '8', 'nine': '9', 'zero': '0'}
 
 
+TENS = {'twenty': 20, 'thirty': 30, 'forty': 40, 'fifty': 50, 'sixty': 60, 'seventy': 70, 'eighty': 80, 'ninety': 90}
+ONES = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9}
+
+
 def words(s):
-    s = s.lower().replace('’', "'")
-    s = re.sub(r"[^a-z0-9' ]+", ' ', s)
-    out = []
-    for w in s.split():
-        w = w.strip("'")
-        if w in ('uh', 'um', 'hmm', 'mm'):
+    s = s.lower().replace('’', "'").replace('goodnight', 'good night')
+    s = re.sub(r"[^a-z0-9' ]+", ' ', s)  # hyphens become spaces: forty-one -> forty one
+    toks = [w.strip("'") for w in s.split() if w.strip("'") not in ('uh', 'um', 'hmm', 'mm', '')]
+    out, i = [], 0
+    while i < len(toks):
+        w = toks[i]
+        if w in TENS and i + 1 < len(toks) and toks[i + 1] in ONES:
+            out.append(str(TENS[w] + ONES[toks[i + 1]]))
+            i += 2
             continue
-        out.append(NUM.get(w, w))
+        out.append(str(TENS[w]) if w in TENS else NUM.get(w, w))
+        i += 1
     return out
 
 
