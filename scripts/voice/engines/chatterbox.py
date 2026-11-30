@@ -10,7 +10,9 @@ Env: CHATTERBOX_CKPT = a local checkpoint folder (else the weights come from the
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+_here = os.path.dirname(os.path.abspath(__file__))
+sys.path[:] = [p for p in sys.path if os.path.abspath(p or '.') != _here]  # this file would shadow the chatterbox package
+sys.path.insert(0, os.path.join(_here, '..'))
 from common import NAME, REFS, plain, run_engine, spoken  # noqa: E402
 
 import torch  # noqa: E402

@@ -11,7 +11,9 @@ falls back to the Hugging Face id openbmb/VoxCPM2). On Windows torch.compile is 
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+_here = os.path.dirname(os.path.abspath(__file__))
+sys.path[:] = [p for p in sys.path if os.path.abspath(p or '.') != _here]  # this file would shadow the engine's package
+sys.path.insert(0, os.path.join(_here, '..'))
 from common import NAME, REFS, TOOLS, plain, run_engine  # noqa: E402
 
 LOCAL = os.environ.get('VOXCPM_MODEL', os.path.join(TOOLS, 'VoxCPM2'))
@@ -29,8 +31,10 @@ def generate(line, k):
     d = line['dir']
     style = d.get('style', '').strip().strip('()')
     text = (f'({style})' if style else '') + plain(line['spoken'])
+    import torch
+    torch.manual_seed(3000 + k)  # voxcpm has no seed argument
     wav = model.generate(text=text, reference_wav_path=os.path.join(REFS, NAME[line['who']] + '.wav'),
-                         cfg_value=float(d.get('voxcpm_cfg', 2.0)), inference_timesteps=10, seed=3000 + k)
+                         cfg_value=float(d.get('voxcpm_cfg', 2.0)), inference_timesteps=10)
     return wav, model.tts_model.sample_rate
 
 

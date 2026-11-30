@@ -12,7 +12,9 @@ import os
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+_here = os.path.dirname(os.path.abspath(__file__))
+sys.path[:] = [p for p in sys.path if os.path.abspath(p or '.') != _here]  # this file would shadow the engine's package
+sys.path.insert(0, os.path.join(_here, '..'))
 from common import CACHE, NAME, REFS, TOOLS, emo_vector, plain, run_engine  # noqa: E402
 
 import soundfile as sf  # noqa: E402
