@@ -45,7 +45,7 @@ export const SOURCES = [
   { id: 'step_gravel', src: 'fs:274832', type: 'slices', n: 8, len: 0.45 },
   { id: 'step_wood', src: 'fs:459970', type: 'slices', n: 8, len: 0.4 },
   { id: 'step_water', src: 'fs:265582', type: 'slices', n: 8, len: 0.55 },
-  { id: 'step_rock', src: 'fs:677069', type: 'slices', n: 8, len: 0.35 },
+  { id: 'step_rock', src: 'fs:591534', type: 'slices', n: 8, len: 0.35, drop: [2] }, // bright, gritty stone (the first pick sounded like wood)
   { id: 'step_ash', src: 'fs:384082', type: 'slices', n: 8, len: 0.4 },
 
   // ---------------------------------------------------------------- foley
