@@ -98,26 +98,103 @@ const nG = makeNoise2D(97); // crag detail
 const SIGHT_EYES = [[-150, 0.5, 220], [-20, 4, 120], [90, 3, 96]];
 const SIGHT_CAB_Y = 470;
 
-// Individual horn peaks on the rim (outside the play area): pointy summits with 3-5 knife-edge aretes.
-// Kept out of the valley gorges, away from the lookout peak and off the sightlines to June's cab.
-export const HORNS = (() => {
+// Mountain peaks beyond the play area. Each one is a pyramid: 3-5 planar faces that meet in knife-edge aretes,
+// slightly concave (steep near the summit, flaring at the foot) and fluted by couloirs. Ranges are the union
+// (max) of neighbouring pyramids, so they meet in sharp V-shaped cols instead of blending into noisy hills.
+// Kept out of the valley gorges, clear of the lookout peak and off the sightlines to June's cab.
+const SIGHT_FROM = [[-150, 220], [-20, 120], [90, 96], [-116, 177]]; // cabin, meadow, lake shore, intro camera
+function makePeak(rnd, x, z, H, s, k, ph) {
+  const nx = [], nz = [], sl = [];
+  for (let f = 0; f < k; f++) {
+    const a = ph + (f / k) * Math.PI * 2 + (rnd() - 0.5) * (Math.PI * 2 / k) * 0.4;
+    nx.push(Math.cos(a)); nz.push(Math.sin(a)); sl.push(s * (0.75 + rnd() * 0.5));
+  }
+  const reach = H / Math.min(...sl) + 2; // farthest a face reaches before it meets the ground
+  return { x, z, H, k, nx, nz, sl, reach, gam: 1.25 + rnd() * 0.35, gully: 0.05 + rnd() * 0.05, ph: rnd() * 100 };
+}
+export const PEAKS = (() => {
   const out = [];
   let seed = 4242;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  const sight = [[-150, 220], [-20, 120], [90, 96], [-116, 177]]; // cabin, meadow, lake shore, intro camera
-  for (let i = 0; i < 40; i++) {
-    const a = (i / 40) * Math.PI * 2 + (rnd() - 0.5) * 0.12;
-    const r = 680 + rnd() * 820;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r / 1.08;
-    const H = 110 + rnd() * 170, rad = 120 + rnd() * 120;
-    const k = 3 + ((rnd() * 3) | 0), ph = rnd() * 6.28, lean = (rnd() - 0.5) * 0.5;
-    if (VALLEYS.some((v) => distSeg(x, z, v.a[0], v.a[1], v.b[0], v.b[1])[0] < v.w * 2.2)) continue;
-    if (Math.hypot(x - TOWER_FAR.x, z - TOWER_FAR.z) < 520) continue;
-    if (sight.some(([sx, sz]) => distSeg(x, z, sx, sz, TOWER_FAR.x, TOWER_FAR.z)[0] < rad + 90)) continue;
-    out.push({ x, z, H, rad, k, ph, lean });
+  const SP = 245;
+  const ok = (x, z, reach) => {
+    if (VALLEYS.some((v) => distSeg(x, z, v.a[0], v.a[1], v.b[0], v.b[1])[0] < v.w * 1.3 + reach * 0.55)) return false;
+    if (Math.hypot(x - TOWER_FAR.x, z - TOWER_FAR.z) < 330 + reach * 0.5) return false;
+    return !SIGHT_FROM.some(([sx, sz]) => distSeg(x, z, sx, sz, TOWER_FAR.x, TOWER_FAR.z)[0] < reach * 0.75 + 50);
+  };
+  for (let gz = -5400; gz <= 5400; gz += SP) for (let gx = -5400; gx <= 5400; gx += SP) {
+    const x = gx + (rnd() - 0.5) * SP * 0.9, z = gz + (rnd() - 0.5) * SP * 0.9;
+    const R = Math.hypot(x, z * 1.08);
+    const grow = smoothstep(700, 2200, R);
+    const H = (130 + rnd() * 190) * (0.7 + 0.6 * grow) * (rnd() < 0.08 * grow ? 1.55 : 1), s = 1.05 + rnd() * 0.5;
+    const k = rnd() < 0.3 ? 3 : rnd() < 0.75 ? 4 : 5, ph = rnd() * 6.283;
+    const keep = rnd() < 0.8;
+    if (!keep || R > 5300 || R < 610 + (H / s) * 0.3) continue;
+    const p = makePeak(rnd, x, z, H, s, k, ph);
+    if (!ok(x, z, p.reach)) continue;
+    out.push(p);
+    // a shoulder summit on one of the aretes (between two adjacent faces)
+    if (rnd() < 0.55) {
+      const f = (rnd() * k) | 0, g = (f + 1) % k;
+      const ax = p.nx[f] + p.nx[g], az = p.nz[f] + p.nz[g], al = Math.hypot(ax, az) || 1;
+      const d = p.reach * (0.32 + rnd() * 0.2);
+      const q = makePeak(rnd, x + (ax / al) * d, z + (az / al) * d, H * (0.5 + rnd() * 0.2), s * (0.9 + rnd() * 0.3), rnd() < 0.5 ? 3 : 4, rnd() * 6.283);
+      if (ok(q.x, q.z, q.reach) && Math.hypot(q.x, q.z * 1.08) > 610 + q.reach * 0.3) out.push(q);
+    }
   }
   return out;
 })();
+// Halvorsen Lookout's peak: a broad four-sided pyramid with a small flat summit for the tower.
+const LOOKOUT_TOP = 464.5;
+const LOOKOUT_PEAK = (() => {
+  let seed = 77;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  // H is the full summit height above sea level so its foot lies below the ground everywhere (no cliff at the rim)
+  const p = makePeak(rnd, TOWER_FAR.x, TOWER_FAR.z, LOOKOUT_TOP + 14 + 5, 0.95, 4, 0.5);
+  p.gam = 1.25;
+  p.gully = 0.035;
+  return p;
+})();
+
+// Spatial buckets so a height sample only tests the peaks whose footprint can reach it.
+const PB = { cell: 300, map: new Map() };
+for (const [i, p] of PEAKS.entries()) {
+  for (let cz = Math.floor((p.z - p.reach) / PB.cell); cz <= Math.floor((p.z + p.reach) / PB.cell); cz++)
+    for (let cx = Math.floor((p.x - p.reach) / PB.cell); cx <= Math.floor((p.x + p.reach) / PB.cell); cx++) {
+      const key = cx * 65536 + cz;
+      if (!PB.map.has(key)) PB.map.set(key, []);
+      PB.map.get(key).push(i);
+    }
+}
+
+// Height of one pyramid above its foot (0 outside its footprint).
+function pyramid(p, x, z) {
+  const dx = x - p.x, dz = z - p.z;
+  if (dx * dx + dz * dz > p.reach * p.reach) return 0;
+  let u1 = -1e9, u2 = -1e9, f1 = 0;
+  for (let f = 0; f < p.k; f++) {
+    const u = (dx * p.nx[f] + dz * p.nz[f]) * p.sl[f]; // drop below the summit along face f (planar)
+    if (u > u1) { u2 = u1; u1 = u; f1 = f; } else if (u > u2) u2 = u;
+  }
+  if (u1 >= p.H) return 0;
+  const t = 1 - Math.max(0, u1) / p.H;
+  let h = p.H * Math.pow(t, p.gam);
+  // couloirs run straight down each face; they fade out toward the aretes and the summit so the edges stay crisp
+  const lat = -dx * p.nz[f1] + dz * p.nx[f1], down = Math.max(0, u1) / p.sl[f1];
+  const n = nG(lat * 0.0065 + p.ph + f1 * 17.3, down * 0.002);
+  const cut = Math.pow(1 - Math.abs(n), 3);
+  const edge = smoothstep(0, 32, u1 - u2), mid = smoothstep(0.98, 0.8, t) * smoothstep(0.0, 0.25, t);
+  h -= p.H * p.gully * cut * edge * mid;
+  return h;
+}
+
+// Union of all pyramids at (x, z).
+function peakField(x, z) {
+  const list = PB.map.get(Math.floor(x / PB.cell) * 65536 + Math.floor(z / PB.cell));
+  let h = 0;
+  if (list) for (const i of list) { const v = pyramid(PEAKS[i], x, z); if (v > h) h = v; }
+  return h;
+}
 
 
 function distSeg(px, pz, ax, az, bx, bz) {
@@ -225,45 +302,35 @@ function rawHeight(x, z, opts = {}) {
     valleyCut = Math.max(valleyCut, m * v.drop * smoothstep(0.0, 0.35, t));
   }
   const ridgeN = ridged(nD, x * 0.0021 + 3.1, z * 0.0021, 5);
-  // beyond the play area the rim turns into sharper, broken mountains; inside (R < 560) nothing changes
+  // beyond the play area the rim becomes a range of pyramidal peaks on a lower massif; inside (R < 560) nothing changes
   const g = smoothstep(560, 720, R);
   let rimShape = 230 * ridgeN;
   if (g > 0) {
     const wx = x + 110 * fbm(nF, x * 0.0016, z * 0.0016, 3), wz = z + 110 * fbm(nF, x * 0.0016 + 41.3, z * 0.0016 - 17.9, 3);
-    const rw = ridged(nD, wx * 0.0021 + 3.1, wz * 0.0021, 6);
-    const sharp = 290 * Math.pow(rw, 1.7);                                     // narrow crests, pointed summits
-    const crag = 46 * Math.pow(ridged(nG, wx * 0.0075, wz * 0.0075, 4), 1.6);  // rocky aretes and gullies
-    rimShape = lerp(rimShape, sharp + crag * (0.4 + rw), g);
+    const rw = ridged(nD, wx * 0.0021 + 3.1, wz * 0.0021, 4);
+    rimShape = lerp(rimShape, 120 * Math.pow(rw, 1.5), g);
   }
   h += rim * (70 + rimShape + 60 * fbm(nE, x * 0.001, z * 0.001, 2));
   h -= valleyCut;
   if (g > 0) {
-    // horn peaks
-    for (const p of HORNS) {
-      const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
-      if (d >= p.rad) continue;
-      const th = Math.atan2(dz, dx);
-      const arete = 0.62 + 0.38 * Math.pow(0.5 + 0.5 * Math.cos(p.k * th + p.ph + p.lean * d * 0.01), 2.2);
-      const gully = 0.78 + 0.44 * ridged(nG, x * 0.011 + p.ph, z * 0.011, 3); // broken faces, not a smooth cone
-      h += g * p.H * Math.pow(1 - d / p.rad, 1.6) * arete * gully;
-    }
-    // cliff bands: a soft terrace on high ground
-    if (h > 90) {
-      const t = 24, f = h / t, fl = Math.floor(f), fr = f - fl;
-      const hq = (fl + smoothstep(0.6, 1, fr)) * t;
-      h = lerp(h, hq, 0.32 * g * smoothstep(90, 170, h));
-    }
-    // a col in the rim so June's lit cab stays in view from the porch, the meadow and the lake shore
-    for (const [ex, ey, ez] of SIGHT_EYES) {
-      const [d, t] = distSeg(x, z, ex, ez, TOWER_FAR.x, TOWER_FAR.z);
-      if (d > 160 || t < 0.08 || t > 0.9) continue;
-      const cap = ey + (SIGHT_CAB_Y - ey) * t - 10;
-      if (h > cap) h = lerp(h, cap, g * smoothstep(160, 45, d) * smoothstep(0.9, 0.8, t));
-    }
+    // a broad saddle in the massif so June's lit cab stays in view from the porch, the meadow and the lake shore
+    // (the peaks themselves keep clear of these sightlines), then the peaks, then a steep safety clip for their feet
+    const col = (flank, slack) => {
+      for (const [ex, ey, ez] of SIGHT_EYES) {
+        const [d, t] = distSeg(x, z, ex, ez, TOWER_FAR.x, TOWER_FAR.z);
+        if (t < 0.08 || t > 0.9) continue;
+        const cap = ey + (SIGHT_CAB_Y - ey) * t - slack + Math.max(0, d - 30) * flank;
+        if (h > cap) h = lerp(h, cap, g * smoothstep(0.9, 0.8, t));
+      }
+    };
+    col(0.32, 25);
+    h += g * peakField(x, z);
+    col(1.1, 10);
   }
   // Far lookout peak
-  const dT = Math.hypot(x - TOWER_FAR.x, z - TOWER_FAR.z);
-  h += 260 * Math.exp(-((dT / 300) ** 2)); // tall enough that June's cab clears the rim from the cabin, lake and meadows
+  // (tall enough that June's cab clears the rim from the cabin, lake and meadows; flat summit for the tower)
+  const lp = pyramid(LOOKOUT_PEAK, x, z);
+  if (lp > 0) h = Math.max(h, Math.min(LOOKOUT_TOP, LOOKOUT_TOP + 14 - (LOOKOUT_PEAK.H - lp)));
 
   // Cliff behind the mine
   {

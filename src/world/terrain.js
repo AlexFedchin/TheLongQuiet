@@ -196,8 +196,9 @@ export function createTerrain() {
 }
 
 function createFarTerrain(nearMat) {
-  // Grid spacing grows with distance: ~26 m just past the play area, ~60 m at the horizon.
-  const R = 7000, P = 1.6, cnt = 361;
+  // Grid spacing grows with distance: ~20 m just past the play area, ~45 m at the horizon. Each quad is split along
+  // whichever diagonal fits the true surface better, so triangle edges follow the aretes instead of stair-stepping.
+  const R = 7000, P = 1.6, cnt = 481;
   const coord = (i) => { const t = (i / (cnt - 1)) * 2 - 1; return Math.sign(t) * R * Math.pow(Math.abs(t), P); };
   const index = (x) => { const t = Math.sign(x) * Math.pow(Math.min(1, Math.abs(x) / R), 1 / P); return ((t + 1) / 2) * (cnt - 1); };
   const X = new Float32Array(cnt);
@@ -229,12 +230,25 @@ function createFarTerrain(nearMat) {
     c.lerp(PAL.snow, smoothstep(280, 340, h + fbm(nB, x * 0.004, z * 0.004, 2) * 40) * smoothstep(0.6, 0.3, slope));
     colr[idx * 3] = c.r; colr[idx * 3 + 1] = c.g; colr[idx * 3 + 2] = c.b;
   }
-  // matches the mesh triangles (a, cc, b) / (b, cc, d)
+  // diagonal per quad: 0 = b-cc (triangles a,cc,b / b,cc,d), 1 = a-d (triangles a,cc,d / a,d,b)
+  const diag = new Uint8Array((cnt - 1) * (cnt - 1));
+  for (let j = 0; j < cnt - 1; j++) for (let i = 0; i < cnt - 1; i++) {
+    const x = X[i], z = X[j], x1 = X[i + 1], z1 = X[j + 1];
+    if (x >= -GRID.half && x1 <= GRID.half && z >= -GRID.half && z1 <= GRID.half) continue;
+    const a = hs[j * cnt + i], b = hs[j * cnt + i + 1], cc = hs[(j + 1) * cnt + i], d = hs[(j + 1) * cnt + i + 1];
+    const mid = farHeight((x + x1) / 2, (z + z1) / 2);
+    if (Math.abs((a + d) / 2 - mid) < Math.abs((b + cc) / 2 - mid)) diag[j * (cnt - 1) + i] = 1;
+  }
+  // matches the mesh triangles
   const sample = (x, z) => {
     const fi = Math.min(cnt - 1.001, Math.max(0, index(x))), fj = Math.min(cnt - 1.001, Math.max(0, index(z)));
     const i = fi | 0, j = fj | 0;
     const tx = (x - X[i]) / (X[i + 1] - X[i]), tz = (z - X[j]) / (X[j + 1] - X[j]);
     const a = hs[j * cnt + i], b = hs[j * cnt + i + 1], cc = hs[(j + 1) * cnt + i], d = hs[(j + 1) * cnt + i + 1];
+    if (diag[j * (cnt - 1) + i]) {
+      if (tz >= tx) return a + (cc - a) * tz + (d - cc) * tx; // triangle a, cc, d
+      return a + (b - a) * tx + (d - b) * tz;                 // triangle a, d, b
+    }
     if (tx + tz <= 1) return a + (b - a) * tx + (cc - a) * tz;
     return d + (cc - d) * (1 - tx) + (b - d) * (1 - tz);
   };
@@ -242,7 +256,8 @@ function createFarTerrain(nearMat) {
   for (let j = 0; j < cnt - 1; j++) for (let i = 0; i < cnt - 1; i++) {
     if (X[i] >= -GRID.half && X[i + 1] <= GRID.half && X[j] >= -GRID.half && X[j + 1] <= GRID.half) continue;
     const a = j * cnt + i, b = a + 1, cc = a + cnt, d = cc + 1;
-    ind.push(a, cc, b, b, cc, d);
+    if (diag[j * (cnt - 1) + i]) ind.push(a, cc, d, a, d, b);
+    else ind.push(a, cc, b, b, cc, d);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -250,7 +265,7 @@ function createFarTerrain(nearMat) {
   g.setAttribute('color', new THREE.BufferAttribute(colr, 3));
   g.setIndex(ind);
   g.computeBoundingSphere();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); // faceted rock faces
   m.receiveShadow = false;
   m.matrixAutoUpdate = false;
   return { mesh: m, sample };

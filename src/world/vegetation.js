@@ -228,6 +228,7 @@ export function createVegetation(colliders, quality = 'high') {
   let count = 0;
   for (let gz = -half; gz < half; gz += spacing) {
     for (let gx = -half; gx < half; gx += spacing) {
+      const rng = makeRng((Math.round(gx * 10) * 73856093) ^ (Math.round(gz * 10) * 19349663) ^ 4242); // per cell: edits elsewhere don't reshuffle the forest
       const x = gx + (rng() - 0.5) * spacing * 0.95;
       const z = gz + (rng() - 0.5) * spacing * 0.95;
       const wl = waterLevelAt(x, z);
