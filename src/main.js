@@ -13,6 +13,7 @@ import { buildWorld, POI, LAKE, waterShapeD, creekAt, insideMine, MINE, heightAt
 import { createTerrain, createGroundTextures, densityAt } from './world/terrain.js';
 import { createWater } from './world/water.js';
 import { createVegetation } from './world/vegetation.js';
+import { createRockFormations } from './world/mountains.js';
 import { createGrass } from './world/grass.js';
 import { createProps } from './world/props.js';
 import { createSky } from './world/sky.js';
@@ -60,6 +61,7 @@ class Game {
     this.colliders = new Colliders();
     const terrain = createTerrain();
     this.scene.add(terrain.group);
+    this.scene.add(createRockFormations(terrain.sampleHeight).group);
     this.ui.progress(0.35, 'Filling the lakes');
     await frame();
     const tex = createGroundTextures();
@@ -183,13 +185,12 @@ class Game {
     ]);
   }
 
+  // Main menu: a slow drift over open water on Mirror Lake, looking north across it to the rim.
+  // The arc stays 40+ m from any shore, so it never passes through trees (see titleCamPath + autotest).
   titleCam(t) {
-    const a = -0.35 + Math.sin(t * 0.02) * 0.25;
-    const cx = LAKE.x - 20, cz = LAKE.z + 40;
-    const r = 150;
-    const x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r;
-    this.camera.position.set(x, Math.max(heightAt(x, z) + 9, LAKE.level + 12), z);
-    this.camera.lookAt(cx - 40, 18, cz - 120);
+    const p = titleCamPath(t);
+    this.camera.position.set(p.x, p.y, p.z);
+    this.camera.lookAt(p.lx, p.ly, p.lz);
   }
 
   async beginPlay() {
@@ -665,6 +666,12 @@ class Game {
     const fps = () => { if (performance.now() < t0) return requestAnimationFrame(fps); n++; if (performance.now() - t0 < 5000) requestAnimationFrame(fps); else console.warn('[PERF] avg fps', (n / 5).toFixed(1), 'draw calls', this.renderer.stats.calls, 'tris', this.renderer.stats.tris); };
     requestAnimationFrame(fps);
   }
+}
+
+export function titleCamPath(t) {
+  const a = Math.sin(t * 0.02) * 0.5;
+  const cx = LAKE.x, cz = LAKE.z + 10, r = 40;
+  return { x: cx + Math.sin(a) * r, y: LAKE.level + 7, z: cz + Math.cos(a) * r, lx: cx - 160 - Math.sin(a) * 120, ly: 60, lz: cz - 620 };
 }
 
 const game = new Game();

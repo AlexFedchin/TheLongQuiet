@@ -188,28 +188,35 @@ export function createTerrain() {
     }
   }
 
-  group.add(createFarTerrain(mat));
-  return { group, material: mat, normals, colors };
+  const far = createFarTerrain(mat);
+  group.add(far.mesh);
+  // height of the terrain *as drawn*: exact near grid, the far mesh's own triangles beyond it
+  const sampleHeight = (x, z) => (Math.abs(x) < GRID.half - 2 && Math.abs(z) < GRID.half - 2 ? heightAt(x, z) : far.sample(x, z));
+  return { group, material: mat, normals, colors, sampleHeight };
 }
 
 function createFarTerrain(nearMat) {
-  const S = 50, R = 7000;
-  const cnt = Math.round((R * 2) / S) + 1;
+  // Grid spacing grows with distance: ~26 m just past the play area, ~60 m at the horizon.
+  const R = 7000, P = 1.6, cnt = 361;
+  const coord = (i) => { const t = (i / (cnt - 1)) * 2 - 1; return Math.sign(t) * R * Math.pow(Math.abs(t), P); };
+  const index = (x) => { const t = Math.sign(x) * Math.pow(Math.min(1, Math.abs(x) / R), 1 / P); return ((t + 1) / 2) * (cnt - 1); };
+  const X = new Float32Array(cnt);
+  for (let i = 0; i < cnt; i++) X[i] = coord(i);
   const pos = new Float32Array(cnt * cnt * 3), nor = new Float32Array(cnt * cnt * 3), colr = new Float32Array(cnt * cnt * 3);
   const c = new THREE.Color();
   const hs = new Float32Array(cnt * cnt);
   for (let j = 0; j < cnt; j++) for (let i = 0; i < cnt; i++) {
-    const x = i * S - R, z = j * S - R;
+    const x = X[i], z = X[j];
     const inside = Math.abs(x) <= GRID.half && Math.abs(z) <= GRID.half;
     hs[j * cnt + i] = inside ? heightAt(x, z) - 0.5 : farHeight(x, z);
   }
   for (let j = 0; j < cnt; j++) for (let i = 0; i < cnt; i++) {
     const idx = j * cnt + i;
-    const x = i * S - R, z = j * S - R;
+    const x = X[i], z = X[j];
     const h = hs[idx];
-    const hl = hs[j * cnt + Math.max(0, i - 1)], hr = hs[j * cnt + Math.min(cnt - 1, i + 1)];
-    const hd = hs[Math.max(0, j - 1) * cnt + i], hu = hs[Math.min(cnt - 1, j + 1) * cnt + i];
-    let nx = hl - hr, ny = 2 * S, nz = hd - hu;
+    const il = Math.max(0, i - 1), ir = Math.min(cnt - 1, i + 1), jd = Math.max(0, j - 1), ju = Math.min(cnt - 1, j + 1);
+    const dhx = (hs[j * cnt + ir] - hs[j * cnt + il]) / (X[ir] - X[il]), dhz = (hs[ju * cnt + i] - hs[jd * cnt + i]) / (X[ju] - X[jd]);
+    let nx = -dhx, ny = 1, nz = -dhz;
     const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
     pos[idx * 3] = x; pos[idx * 3 + 1] = h; pos[idx * 3 + 2] = z;
     nor[idx * 3] = nx; nor[idx * 3 + 1] = ny; nor[idx * 3 + 2] = nz;
@@ -217,14 +224,23 @@ function createFarTerrain(nearMat) {
     const slope = 1 - ny;
     c.copy(PAL.forest).lerp(C('#36402a'), 0.7);
     c.lerp(PAL.alpine, smoothstep(150, 220, h));
-    c.lerp(PAL.rock, Math.max(smoothstep(0.35, 0.55, slope), smoothstep(200, 260, h) * 0.8));
+    c.lerp(PAL.rock, Math.max(smoothstep(0.3, 0.5, slope), smoothstep(200, 260, h) * 0.8));
+    c.lerp(PAL.rockDark, smoothstep(0.55, 0.8, slope) * 0.6);
     c.lerp(PAL.snow, smoothstep(280, 340, h + fbm(nB, x * 0.004, z * 0.004, 2) * 40) * smoothstep(0.6, 0.3, slope));
     colr[idx * 3] = c.r; colr[idx * 3 + 1] = c.g; colr[idx * 3 + 2] = c.b;
   }
+  // matches the mesh triangles (a, cc, b) / (b, cc, d)
+  const sample = (x, z) => {
+    const fi = Math.min(cnt - 1.001, Math.max(0, index(x))), fj = Math.min(cnt - 1.001, Math.max(0, index(z)));
+    const i = fi | 0, j = fj | 0;
+    const tx = (x - X[i]) / (X[i + 1] - X[i]), tz = (z - X[j]) / (X[j + 1] - X[j]);
+    const a = hs[j * cnt + i], b = hs[j * cnt + i + 1], cc = hs[(j + 1) * cnt + i], d = hs[(j + 1) * cnt + i + 1];
+    if (tx + tz <= 1) return a + (b - a) * tx + (cc - a) * tz;
+    return d + (cc - d) * (1 - tx) + (b - d) * (1 - tz);
+  };
   const ind = [];
   for (let j = 0; j < cnt - 1; j++) for (let i = 0; i < cnt - 1; i++) {
-    const x0 = i * S - R, z0 = j * S - R;
-    if (x0 >= -GRID.half && x0 + S <= GRID.half && z0 >= -GRID.half && z0 + S <= GRID.half) continue;
+    if (X[i] >= -GRID.half && X[i + 1] <= GRID.half && X[j] >= -GRID.half && X[j + 1] <= GRID.half) continue;
     const a = j * cnt + i, b = a + 1, cc = a + cnt, d = cc + 1;
     ind.push(a, cc, b, b, cc, d);
   }
@@ -237,7 +253,7 @@ function createFarTerrain(nearMat) {
   const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.receiveShadow = false;
   m.matrixAutoUpdate = false;
-  return m;
+  return { mesh: m, sample };
 }
 
 // Ground data textures for GPU grass/flowers

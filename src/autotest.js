@@ -88,6 +88,18 @@ export async function runAutotest(game) {
       });
       expect(!stray.size, 'nothing stands at the world origin (mis-placed parts)' + (stray.size ? ' ' + [...stray].join(', ') : ''));
     }
+    { // the main-menu camera loop must stay clear of every tree, bush and rock
+      const { titleCamPath } = await import('./main.js');
+      const m4 = new THREE.Matrix4(), q = new THREE.Vector3();
+      const pts = [];
+      game.veg.group.traverse((o) => { if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); q.setFromMatrixPosition(m4).applyMatrix4(o.matrixWorld); pts.push(q.x, q.z); } });
+      let closest = 1e9;
+      for (let t = 0; t < 315; t += 1.5) { // one full period of the drift
+        const c = titleCamPath(t);
+        for (let i = 0; i < pts.length; i += 2) closest = Math.min(closest, Math.hypot(pts[i] - c.x, pts[i + 1] - c.z));
+      }
+      expect(pts.length > 1000 && closest > 10, `main-menu camera stays clear of vegetation (closest ${closest.toFixed(1)} m over ${pts.length / 2} instances)`);
+    }
     log('--- Day 1');
     await S.newGame();
     expect(S.s.day === 1, 'new game starts on day 1');

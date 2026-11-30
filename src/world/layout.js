@@ -91,6 +91,34 @@ const nB = makeNoise2D(23);
 const nC = makeNoise2D(37);
 const nD = makeNoise2D(51);
 const nE = makeNoise2D(73);
+const nF = makeNoise2D(89); // mountain domain warp
+const nG = makeNoise2D(97); // crag detail
+
+// Eyes that must see June's cab (x, eye height, z) and a conservative cab height to aim the col at.
+const SIGHT_EYES = [[-150, 0.5, 220], [-20, 4, 120], [90, 3, 96]];
+const SIGHT_CAB_Y = 470;
+
+// Individual horn peaks on the rim (outside the play area): pointy summits with 3-5 knife-edge aretes.
+// Kept out of the valley gorges, away from the lookout peak and off the sightlines to June's cab.
+export const HORNS = (() => {
+  const out = [];
+  let seed = 4242;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const sight = [[-150, 220], [-20, 120], [90, 96], [-116, 177]]; // cabin, meadow, lake shore, intro camera
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * Math.PI * 2 + (rnd() - 0.5) * 0.12;
+    const r = 680 + rnd() * 820;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r / 1.08;
+    const H = 110 + rnd() * 170, rad = 120 + rnd() * 120;
+    const k = 3 + ((rnd() * 3) | 0), ph = rnd() * 6.28, lean = (rnd() - 0.5) * 0.5;
+    if (VALLEYS.some((v) => distSeg(x, z, v.a[0], v.a[1], v.b[0], v.b[1])[0] < v.w * 2.2)) continue;
+    if (Math.hypot(x - TOWER_FAR.x, z - TOWER_FAR.z) < 520) continue;
+    if (sight.some(([sx, sz]) => distSeg(x, z, sx, sz, TOWER_FAR.x, TOWER_FAR.z)[0] < rad + 90)) continue;
+    out.push({ x, z, H, rad, k, ph, lean });
+  }
+  return out;
+})();
+
 
 function distSeg(px, pz, ax, az, bx, bz) {
   const vx = bx - ax, vz = bz - az;
@@ -197,8 +225,42 @@ function rawHeight(x, z, opts = {}) {
     valleyCut = Math.max(valleyCut, m * v.drop * smoothstep(0.0, 0.35, t));
   }
   const ridgeN = ridged(nD, x * 0.0021 + 3.1, z * 0.0021, 5);
-  h += rim * (70 + 230 * ridgeN + 60 * fbm(nE, x * 0.001, z * 0.001, 2));
+  // beyond the play area the rim turns into sharper, broken mountains; inside (R < 560) nothing changes
+  const g = smoothstep(560, 720, R);
+  let rimShape = 230 * ridgeN;
+  if (g > 0) {
+    const wx = x + 110 * fbm(nF, x * 0.0016, z * 0.0016, 3), wz = z + 110 * fbm(nF, x * 0.0016 + 41.3, z * 0.0016 - 17.9, 3);
+    const rw = ridged(nD, wx * 0.0021 + 3.1, wz * 0.0021, 6);
+    const sharp = 290 * Math.pow(rw, 1.7);                                     // narrow crests, pointed summits
+    const crag = 46 * Math.pow(ridged(nG, wx * 0.0075, wz * 0.0075, 4), 1.6);  // rocky aretes and gullies
+    rimShape = lerp(rimShape, sharp + crag * (0.4 + rw), g);
+  }
+  h += rim * (70 + rimShape + 60 * fbm(nE, x * 0.001, z * 0.001, 2));
   h -= valleyCut;
+  if (g > 0) {
+    // horn peaks
+    for (const p of HORNS) {
+      const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
+      if (d >= p.rad) continue;
+      const th = Math.atan2(dz, dx);
+      const arete = 0.62 + 0.38 * Math.pow(0.5 + 0.5 * Math.cos(p.k * th + p.ph + p.lean * d * 0.01), 2.2);
+      const gully = 0.78 + 0.44 * ridged(nG, x * 0.011 + p.ph, z * 0.011, 3); // broken faces, not a smooth cone
+      h += g * p.H * Math.pow(1 - d / p.rad, 1.6) * arete * gully;
+    }
+    // cliff bands: a soft terrace on high ground
+    if (h > 90) {
+      const t = 24, f = h / t, fl = Math.floor(f), fr = f - fl;
+      const hq = (fl + smoothstep(0.6, 1, fr)) * t;
+      h = lerp(h, hq, 0.32 * g * smoothstep(90, 170, h));
+    }
+    // a col in the rim so June's lit cab stays in view from the porch, the meadow and the lake shore
+    for (const [ex, ey, ez] of SIGHT_EYES) {
+      const [d, t] = distSeg(x, z, ex, ez, TOWER_FAR.x, TOWER_FAR.z);
+      if (d > 160 || t < 0.08 || t > 0.9) continue;
+      const cap = ey + (SIGHT_CAB_Y - ey) * t - 10;
+      if (h > cap) h = lerp(h, cap, g * smoothstep(160, 45, d) * smoothstep(0.9, 0.8, t));
+    }
+  }
   // Far lookout peak
   const dT = Math.hypot(x - TOWER_FAR.x, z - TOWER_FAR.z);
   h += 260 * Math.exp(-((dT / 300) ** 2)); // tall enough that June's cab clears the rim from the cabin, lake and meadows
