@@ -17,7 +17,6 @@ CACHE = os.path.join(HERE, '.cache')
 REFS = os.path.join(CACHE, 'refs')            # one reference voice per character (june.wav, daniel.wav)
 TAKES = os.path.join(CACHE, 'takes')          # the takes that get exported to the game
 ENGINES = os.path.join(CACHE, 'engines')      # candidate takes per alternative engine: engines/<engine>/<id>_<k>.wav
-PERFORMANCES = os.path.join(CACHE, 'performances')  # your own recorded reads, for Seed-VC: performances/<id>.wav
 TOOLS = os.path.join(CACHE, 'tools')          # engine repos + their venvs + weights (installed on the GPU PC)
 OUT = os.path.join(ROOT, 'public', 'voice')
 NAME = {'J': 'june', 'D': 'daniel'}

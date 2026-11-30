@@ -3,14 +3,40 @@
     "Acting notes for the alternative voice engines (scripts/voice/engines/*). Keyed by line id from .cache/lines.json.",
     "note: what the line should feel like (shown on the bake-off page; also IndexTTS emotion text with --emo-text).",
     "emotion: IndexTTS2 emotion mix, any of happy angry sad afraid disgusted melancholic surprised calm (0-1; IndexTTS caps the sum at 0.8).",
-    "alpha: how strongly IndexTTS applies the emotion (0-1). emo_ref: optional .cache/emo/<file>.wav, an emotional read by ANY voice, used instead of the vector.",
+    "alpha: how strongly IndexTTS applies the emotion (0-1). emo_ref: optional .cache/emo/<file>.wav, an emotional take by ANY voice (e.g. a crying take from another engine), used instead of the vector.",
     "pace: IndexTTS 2.5 duration factor (1.2 = 20% slower).",
-    "tagged: the line with Chatterbox Turbo tags: [sigh] [sniff] [gasp] [chuckle] [laugh] [groan] [cough] [clear throat] [shush]. Other engines drop the tags.",
-    "exaggeration / cfg: Chatterbox classic only (more drama ~0.7-0.9; lower cfg ~0.3 keeps dramatic reads from rushing)."
+    "tagged: the line with Chatterbox Turbo tags: [sigh] [sniff] [gasp] [chuckle] [laugh] [groan] [cough] [clear throat] [shush]. Step-Audio-EditX inserts the closest sounds it has; other engines drop the tags.",
+    "exaggeration / cfg: Chatterbox classic only (more drama ~0.7-0.9; lower cfg ~0.3 keeps dramatic reads from rushing).",
+    "style: VoxCPM2 direction in plain English, e.g. \"trembling, on the verge of tears, slow\".",
+    "edit: Step-Audio-EditX edits applied in order to the current Qwen take: emotions (happy angry sad fear surprised depressed empathy coldness ...), styles (whisper gentle older serious deeply murmur ...), speed (slower, more slower). Repeat an emotion to make it stronger."
   ],
   "defaults": {
-    "june": { "emotion": { "calm": 0.5, "happy": 0.1 }, "alpha": 0.7, "pace": 1.0, "exaggeration": 0.5, "cfg": 0.5 },
-    "daniel": { "emotion": { "melancholic": 0.5, "sad": 0.3 }, "alpha": 0.8, "pace": 1.15, "exaggeration": 0.6, "cfg": 0.3 }
+    "june": {
+      "emotion": {
+        "calm": 0.5,
+        "happy": 0.1
+      },
+      "alpha": 0.7,
+      "pace": 1.0,
+      "exaggeration": 0.5,
+      "cfg": 0.5,
+      "style": "warm, unhurried, dry humour, close to the microphone",
+      "edit": []
+    },
+    "daniel": {
+      "emotion": {
+        "melancholic": 0.5,
+        "sad": 0.3
+      },
+      "alpha": 0.8,
+      "pace": 1.15,
+      "exaggeration": 0.6,
+      "cfg": 0.3,
+      "style": "exhausted and grieving, quiet, slow, voice catching",
+      "edit": [
+        "depressed"
+      ]
+    }
   },
   "bakeoff": [
     "june_9243b87997",
@@ -30,103 +56,196 @@
     "june_9243b87997": {
       "text": "There you are! I was starting to think the road ate you.",
       "note": "Relief disguised as teasing. Bright, a smile you can hear.",
-      "emotion": { "happy": 0.5, "surprised": 0.2 },
+      "emotion": {
+        "happy": 0.5,
+        "surprised": 0.2
+      },
       "tagged": "[chuckle] There you are! I was starting to think the road ate you.",
-      "exaggeration": 0.6
+      "exaggeration": 0.6,
+      "style": "relieved and teasing, a smile in the voice",
+      "edit": [
+        "happy"
+      ]
     },
     "june_442f5eba89": {
       "text": "When nobody's on the channel, I talk anyway. Out loud. I narrate my day to the radio. \"June is making coffee. June is looking at a hawk.\"",
       "note": "Sheepish confession, laughing at herself. The quotes are a little sing-song, mock-announcer.",
-      "emotion": { "happy": 0.35, "calm": 0.3 },
-      "tagged": "When nobody's on the channel, I talk anyway. Out loud. [chuckle] I narrate my day to the radio. \"June is making coffee. June is looking at a hawk.\""
+      "emotion": {
+        "happy": 0.35,
+        "calm": 0.3
+      },
+      "tagged": "When nobody's on the channel, I talk anyway. Out loud. [chuckle] I narrate my day to the radio. \"June is making coffee. June is looking at a hawk.\"",
+      "style": "sheepish, laughing at herself, the quotes sing-song",
+      "edit": [
+        "embarrass"
+      ]
     },
     "june_ba806bdc9a": {
       "text": "You know what she used to call this basin? The long quiet. Because you could hear everything and nothing at the same time.",
       "note": "Tender, remembering her daughter. A faint smile through grief. Unhurried.",
-      "emotion": { "melancholic": 0.5, "calm": 0.3, "happy": 0.1 },
+      "emotion": {
+        "melancholic": 0.5,
+        "calm": 0.3,
+        "happy": 0.1
+      },
       "pace": 1.15,
-      "tagged": "[sigh] You know what she used to call this basin? The long quiet. Because you could hear everything and nothing at the same time."
+      "tagged": "[sigh] You know what she used to call this basin? The long quiet. Because you could hear everything and nothing at the same time.",
+      "style": "tender and wistful, a faint smile through grief, slow",
+      "edit": [
+        "gentle"
+      ]
     },
     "june_59b6eff693": {
       "text": "Sam, could you just... leave that where it is? Please.",
       "note": "Guarded, controlled, a crack showing. She can't explain why yet.",
-      "emotion": { "afraid": 0.3, "sad": 0.3 },
+      "emotion": {
+        "afraid": 0.3,
+        "sad": 0.3
+      },
       "pace": 1.1,
-      "tagged": "Sam, could you just... [sigh] leave that where it is? Please."
+      "tagged": "Sam, could you just... [sigh] leave that where it is? Please.",
+      "style": "guarded and tense, holding something back",
+      "edit": [
+        "fear"
+      ]
     },
     "june_c5fede7d18": {
       "text": "Go home, Sam. It's getting late. Please just go home.",
       "note": "Frightened, trying to sound calm and failing. Voice tight, almost begging on the last sentence.",
-      "emotion": { "afraid": 0.5, "sad": 0.3 },
+      "emotion": {
+        "afraid": 0.5,
+        "sad": 0.3
+      },
       "alpha": 0.8,
       "tagged": "Go home, Sam. It's getting late. [sigh] Please just go home.",
       "exaggeration": 0.7,
-      "cfg": 0.35
+      "cfg": 0.35,
+      "style": "frightened, voice tight, almost begging",
+      "edit": [
+        "fear",
+        "fear"
+      ]
     },
     "june_06cae53c4b": {
       "text": "Yes. Lily was my daughter.",
       "note": "The secret finally out. Quiet, heavy. A long pause after 'Yes'.",
-      "emotion": { "sad": 0.4, "melancholic": 0.4 },
+      "emotion": {
+        "sad": 0.4,
+        "melancholic": 0.4
+      },
       "alpha": 0.8,
       "pace": 1.3,
       "tagged": "[sigh] Yes... Lily was my daughter.",
       "exaggeration": 0.6,
-      "cfg": 0.3
+      "cfg": 0.3,
+      "style": "quiet and heavy, a long pause after yes",
+      "edit": [
+        "sad",
+        "slower"
+      ]
     },
     "june_61d81d3fc1": {
       "text": "Daniel put those relays up. After she was gone he kept them running. Every night on channel 3 he'd talk to her. Telling her which way to walk. Then in the fall of 1980 he went down into the basin and he didn't come back.",
       "note": "A story told many times in her head, never out loud. Steady, flat, holding it together.",
-      "emotion": { "melancholic": 0.6, "calm": 0.2 },
+      "emotion": {
+        "melancholic": 0.6,
+        "calm": 0.2
+      },
       "pace": 1.15,
       "tagged": "Daniel put those relays up. After she was gone he kept them running. Every night on channel 3 he'd talk to her. Telling her which way to walk. [sigh] Then in the fall of 1980 he went down into the basin and he didn't come back.",
-      "cfg": 0.35
+      "cfg": 0.35,
+      "style": "flat and steady, holding back tears",
+      "edit": [
+        "depressed"
+      ]
     },
     "june_756561beed": {
       "text": "I don't know. I don't know what I want the answer to be.",
       "note": "Honest, lost, close to tears. The second sentence is quieter.",
-      "emotion": { "sad": 0.5, "afraid": 0.2 },
+      "emotion": {
+        "sad": 0.5,
+        "afraid": 0.2
+      },
       "alpha": 0.8,
       "pace": 1.2,
       "tagged": "I don't know. [sniff] I don't know what I want the answer to be.",
       "exaggeration": 0.65,
-      "cfg": 0.3
+      "cfg": 0.3,
+      "style": "lost, close to tears, the second sentence quieter",
+      "edit": [
+        "sad",
+        "sad"
+      ]
     },
     "june_568314bb66": {
       "text": "I found it. It's a tape deck. A tape deck and a car battery and a kitchen timer. That's all it ever was. That's all.",
       "note": "Disbelief. A broken half-laugh that tips into tears by the end.",
-      "emotion": { "sad": 0.4, "surprised": 0.3, "angry": 0.1 },
+      "emotion": {
+        "sad": 0.4,
+        "surprised": 0.3,
+        "angry": 0.1
+      },
       "alpha": 0.85,
       "tagged": "I found it. It's a tape deck. A tape deck and a car battery and a kitchen timer. [laugh] That's all it ever was. [sniff] That's all.",
       "exaggeration": 0.75,
-      "cfg": 0.3
+      "cfg": 0.3,
+      "style": "disbelieving, a broken half-laugh turning into tears",
+      "edit": [
+        "sad"
+      ]
     },
     "june_34e7c6c4ec": {
       "text": "I've got her. I've got her, Sam. She's so small.",
       "note": "At the bottom of the shaft, holding what's left. Crying, almost whispering.",
-      "emotion": { "sad": 0.7 },
+      "emotion": {
+        "sad": 0.7
+      },
       "alpha": 0.9,
       "pace": 1.3,
       "tagged": "[gasp] I've got her. I've got her, Sam. [sniff] She's so small.",
       "exaggeration": 0.8,
-      "cfg": 0.3
+      "cfg": 0.3,
+      "style": "crying, almost whispering, trembling",
+      "edit": [
+        "sad",
+        "sad",
+        "whisper"
+      ]
     },
     "daniel_b1edd69f20": {
       "text": "I let them drag the lake for three weeks, June. I let you hate that lake.",
       "note": "Self-loathing confession on a tape. Drunk-tired, low, words dragging.",
-      "emotion": { "sad": 0.5, "melancholic": 0.3, "disgusted": 0.1 },
+      "emotion": {
+        "sad": 0.5,
+        "melancholic": 0.3,
+        "disgusted": 0.1
+      },
       "pace": 1.25,
       "tagged": "I let them drag the lake for three weeks, June. [sniff] I let you hate that lake.",
-      "exaggeration": 0.7
+      "exaggeration": 0.7,
+      "style": "drunk-tired and ashamed, low, words dragging",
+      "edit": [
+        "depressed",
+        "slower"
+      ]
     },
     "daniel_42f0d74e3f": {
       "text": "I'm sorry, Junie. I'm so sorry. Tell her Dad's still here.",
       "note": "His last words on the tape. Breaking down, voice catching on 'sorry'.",
-      "emotion": { "sad": 0.75 },
+      "emotion": {
+        "sad": 0.75
+      },
       "alpha": 0.9,
       "pace": 1.3,
       "tagged": "I'm sorry, Junie. [sniff] I'm so sorry. [sigh] Tell her Dad's still here.",
       "exaggeration": 0.8,
-      "cfg": 0.25
+      "cfg": 0.25,
+      "style": "breaking down, sobbing, voice cracking",
+      "edit": [
+        "sad",
+        "sad",
+        "deeply"
+      ]
     }
   }
 }

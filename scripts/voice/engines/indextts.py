@@ -1,8 +1,8 @@
 """The Long Quiet — option 1: IndexTTS 2.5 / 2 (bilibili). Voice cloning with SEPARATE emotion control.
 
 The speaker reference (.cache/refs/june.wav) gives the voice; the emotion comes from direction.json: an
-emotion vector (default), an emotional reference clip by ANY speaker ("emo_ref", e.g. you acting the line
-sad), or the acting note as text (--emo-text, loads IndexTTS's small Qwen emotion model).
+emotion vector (default), an emotional reference clip by ANY speaker ("emo_ref", e.g. a crying take from
+another engine you liked), or the acting note as text (--emo-text, loads IndexTTS's small Qwen emotion model).
 
 Runs inside the index-tts uv project (see scripts/voice/README.md):
     uv run --project <index-tts> python scripts/voice/engines/indextts.py [--all|--ids a,b] [--takes N] [--emo-text]

@@ -12,16 +12,15 @@ const direction = JSON.parse(fs.readFileSync('scripts/voice/direction.json', 'ut
 const enginesDir = path.join(CACHE, 'engines');
 const engines = fs.existsSync(enginesDir) ? fs.readdirSync(enginesDir).filter((e) => fs.statSync(path.join(enginesDir, e)).isDirectory()).sort() : [];
 const LABEL = {
-  indextts: 'IndexTTS 2.5 · emotion vector',
-  'indextts-emotext': 'IndexTTS 2.5 · emotion from note',
+  indextts: 'IndexTTS · emotion',
+  'indextts-emotext': 'IndexTTS · note',
   chatterbox: 'Chatterbox Turbo · tags',
-  'chatterbox-classic': 'Chatterbox · exaggeration',
-  seedvc: 'Seed-VC · your performance',
-  'seedvc-v2': 'Seed-VC v2 · your performance',
+  'chatterbox-classic': 'Chatterbox classic',
+  voxcpm: 'VoxCPM2 · style',
+  stepedit: 'Step-Audio-EditX · edit',
 };
 const takesOf = (engine, id) =>
   fs.readdirSync(path.join(enginesDir, engine)).filter((f) => f.startsWith(id + '_') && /_\d+\.wav$/.test(f)).sort();
-const exists = (p) => fs.existsSync(path.join(CACHE, p));
 
 const all = process.argv.includes('--all');
 const bake = direction.bakeoff;
@@ -43,9 +42,6 @@ for (const l of shown) {
   const d = { ...direction.defaults[l.who === 'J' ? 'june' : 'daniel'], ...(direction.lines[l.id] || {}) };
   let rows = '';
   if (fs.existsSync(path.join('public/voice', l.id + '.ogg'))) rows += row(l.id, 'current', 'Qwen3-TTS (in the game now)', `../../../public/voice/${l.id}.ogg`);
-  for (const ext of ['wav', 'flac', 'mp3', 'ogg', 'm4a']) {
-    if (exists(`performances/${l.id}.${ext}`)) { rows += `<div class="take perf"><span></span><span class="lab">your performance (Seed-VC source)</span><audio controls preload="none" src="performances/${l.id}.${ext}"></audio></div>`; break; }
-  }
   for (const e of engines) {
     for (const f of takesOf(e, l.id)) {
       const k = f.slice(l.id.length + 1, -4);
@@ -60,6 +56,7 @@ for (const l of shown) {
     <p class="line">${esc(l.text)}</p>
     ${d.note ? `<p class="note">${esc(d.note)}</p>` : ''}
     ${d.tagged ? `<p class="tagged">${esc(d.tagged)}</p>` : ''}
+    ${d.style || d.edit ? `<p class="tagged">${esc([d.style && 'style: ' + d.style, d.edit && d.edit.length && 'edit: ' + d.edit.join(' → ')].filter(Boolean).join('  ·  '))}</p>` : ''}
     <div class="takes">${rows || '<em>no takes yet</em>'}</div>
   </section>`;
 }
@@ -82,7 +79,6 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:10px;
 .tagged{font-size:13px;color:var(--ember);margin:0 0 10px}
 .take{display:grid;grid-template-columns:20px minmax(0,230px) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--line);cursor:pointer}
 .take input{accent-color:var(--ember)}.lab{font-size:13px}audio{width:100%;height:32px}
-.perf{cursor:default;color:var(--dim)}
 .qa{font-size:11px;padding:2px 6px;border-radius:4px}.ok{background:#2f4a32}.bad{background:#5a2a22}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#120c16ee;border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:14px;justify-content:center;align-items:center}
 button{font:inherit;letter-spacing:.2em;text-transform:uppercase;background:var(--ember);color:#1b1220;border:0;border-radius:6px;padding:9px 18px;cursor:pointer}
