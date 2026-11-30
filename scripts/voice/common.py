@@ -34,9 +34,13 @@ EMOTIONS = ['happy', 'angry', 'sad', 'afraid', 'disgusted', 'melancholic', 'surp
 
 
 def spoken(text):
+    """The line as the TTS should read it. Pauses are set afterwards by pauses.py, so written beats
+    (". ..." / " — ") are reduced to plain punctuation instead of confusing the model."""
     t = text.replace('…', '...')
-    t = re.sub(r'^(\.\.\.|\s)+', '', t)               # leading trail-ins
+    t = re.sub(r'^(\.\.\.|\s)+', '', t)               # leading trail-ins (pauses.py adds a lead-in silence)
+    t = re.sub(r'([.?!])\s*\.\.\.\s*', r'\1 ', t)      # "bear. ...Probably" -> "bear. Probably" (a beat, not "bear....")
     t = re.sub(r'\s*\.\.\.\s*', '... ', t).strip()
+    t = re.sub(r'\s+[—–]\s+', ', ', t)                # dashes: the model reads them inconsistently; pauses.py times them
     t = t.replace('146.52', 'one four six point five two')
     t = re.sub(r"'(\d\d)\b", lambda m: 'nineteen ' + m.group(1), t)
     if t and not re.search(r'[.!?\]]$', t):
@@ -148,17 +152,26 @@ def run_engine(engine, generate, argv=None, setup=None):
         print(f"  [{n}/{len(todo)}] {l['id']}_{k}  {len(a) / sr:.1f}s  {l['text'][:60]}", flush=True)
 
 
-def export():
-    """Loudness-match every take in .cache/takes and write public/voice/*.ogg + lines.json."""
+def export(retime=True):
+    """Loudness-match every take in .cache/takes and write public/voice/*.ogg + lines.json.
+    retime: give the pauses the shape of the punctuation (pauses.py; uses cached Whisper alignments)."""
     os.makedirs(OUT, exist_ok=True)
-    index = {}
+    if retime:
+        import pauses
+        direction = load_direction()
+    index, retimed, total = {}, 0, 0
     for l in load_lines():
         p = os.path.join(TAKES, l['id'] + '.wav')
         if not os.path.exists(p):
             continue
         a, sr = sf.read(p, dtype='float32')
-        a = loudness(mono(a), -17.0 if l['who'] == 'J' else -19.0)
+        a = mono(a)
+        if retime:
+            a, ok = pauses.retime(a, sr, l, direction, pauses.load_alignment(l['id'], p))
+            retimed += ok
+        total += 1
+        a = loudness(a, -17.0 if l['who'] == 'J' else -19.0)
         sf.write(os.path.join(OUT, l['id'] + '.ogg'), a, sr, format='OGG', subtype='VORBIS')
         index[l['who'] + '|' + l['text']] = {'file': l['id'] + '.ogg', 'dur': round(len(a) / sr, 2)}
     json.dump(index, open(os.path.join(OUT, 'lines.json'), 'w', encoding='utf8'), indent=0, ensure_ascii=False)
-    print('exported', len(index), 'lines to', OUT, flush=True)
+    print('exported', len(index), 'lines to', OUT, f'(pauses retimed on {retimed}/{total})' if retime else '(raw pauses)', flush=True)

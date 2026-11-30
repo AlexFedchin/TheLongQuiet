@@ -122,6 +122,17 @@ Each engine accepts `--all` (every line, 1 take each), `--ids a,b`, `--only june
 
 The comparison page puts the current Qwen3 take first, then every candidate with its Whisper score. Pick one per line, press **Save picks**, and move the downloaded `picks.json` into `scripts/voice/.cache/`.
 
+## Pauses (applies to every engine, including Qwen3)
+
+TTS tends to put the same ~0.5 s after every sentence and sometimes none at all, and gives "..." no more time than a full stop. `pauses.py` fixes that at export. It keeps the model's own pauses where they fit the punctuation, lengthens "...", written beats (". ...") and all of Daniel's pauses, inserts missing ones, and adds a short lead-in to lines written as "...I heard it." It finds the word boundaries with Whisper word timestamps (cached in `.cache/align/`). Speech is never stretched; only silence is added or removed.
+
+```powershell
+<venv-qwen>\python scripts\voice\pauses.py              # align new takes, then export with retimed pauses
+<venv-qwen>\python scripts\voice\pauses.py --no-retime  # raw export, to compare
+```
+
+Per line in `direction.json`: `"pauses": [1.1, 0.3]` sets the pauses in order, and `"lead": 0.4` sets the silence before the first word.
+
 ## Put the chosen takes in the game
 
 ```powershell

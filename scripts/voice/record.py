@@ -7,8 +7,9 @@
 Runtime radio/tape processing happens in the game (Web Audio), not here.
 
 Run with a Python env that has qwen_tts + torch (CUDA):
-    <venv>/python scripts/voice/record.py [--refs] [--only june|daniel] [--takes N]
+    <venv>/python scripts/voice/record.py [--refs] [--only june|daniel]
 Resumable: takes already on disk are kept. Delete scripts/voice/.cache/refs to redesign voices.
+Afterwards run pauses.py (aligns the takes with Whisper and re-exports with punctuation-shaped pauses).
 """
 import json
 import os
@@ -32,6 +33,29 @@ PERSONA = {
 }
 
 
+REF_PACE = {'J': 2.6, 'D': 2.0}  # words per second of the reference read; Daniel is meant to be slow
+
+
+def pitch_movement(a, sr):
+    """Spread of the pitch contour in semitones (std); ~1 is monotone, 2.5+ is lively speech."""
+    hop, win = int(0.01 * sr), int(0.04 * sr)
+    lo, hi = int(sr / 400), int(sr / 60)
+    f = []
+    for i in range(0, len(a) - win, hop):
+        x = a[i:i + win] - a[i:i + win].mean()
+        if (x * x).sum() < 1e-4 * win:
+            continue
+        c = np.correlate(x, x, 'full')[win - 1:]
+        c = c / c[0]
+        k = lo + int(np.argmax(c[lo:hi]))
+        if c[k] > 0.5:
+            f.append(sr / k)
+    if len(f) < 20:
+        return 0.0
+    f = np.array(f)
+    return float(np.std(12 * np.log2(f / np.median(f))))
+
+
 def load(name):
     from qwen_tts import Qwen3TTSModel
     return Qwen3TTSModel.from_pretrained(os.path.join(MODELS, name), device_map='cuda:0', dtype=torch.bfloat16, attn_implementation='sdpa')
@@ -53,13 +77,16 @@ def main():
         design = load('Qwen3-TTS-12Hz-1.7B-VoiceDesign')
         for who in (need or ('J', 'D')):
             best = None
-            for k in range(3):
+            for k in range(6):
                 torch.manual_seed(1000 + k)
                 w, sr = design.generate_voice_design(text=REF_TEXT[who], language='English', instruct=PERSONA[who])
                 a = trim(np.asarray(w[0], dtype=np.float32), sr)
                 sf.write(os.path.join(REFS, f'{NAME[who]}_cand{k}.wav'), a, sr)
-                dur = len(a) / sr
-                score = -abs(dur - (5.5 if who == 'J' else 7.0))  # prefer natural pacing
+                # cloning copies the reference's tempo and melody: prefer a calm conversational pace for the
+                # character and a voice that moves in pitch (a flat reference gives flat clones)
+                wps = len(REF_TEXT[who].split()) / (len(a) / sr)
+                score = -abs(wps - REF_PACE[who]) + 0.25 * pitch_movement(a, sr)
+                print(f'  {NAME[who]} candidate {k}: {wps:.2f} words/s, pitch movement {pitch_movement(a, sr):.1f} st', flush=True)
                 if best is None or score > best[0]:
                     best = (score, a, sr)
             sf.write(os.path.join(REFS, NAME[who] + '.wav'), best[1], best[2])
@@ -80,7 +107,10 @@ def main():
             for i in range(0, len(batch), 6):
                 chunk = batch[i:i + 6]
                 texts = [spoken(l['text']) for l in chunk]
-                wavs, sr = base.generate_voice_clone(text=texts, language=['English'] * len(chunk), voice_clone_prompt=[prompts[who]] * len(chunk))
+                # non_streaming_mode: give the model the whole line up front. The default (False) feeds the text in step
+                # with the audio, so it can't plan a sentence's intonation and every line comes out flat and list-like.
+                wavs, sr = base.generate_voice_clone(text=texts, language=['English'] * len(chunk), voice_clone_prompt=[prompts[who]] * len(chunk),
+                                                     non_streaming_mode=True)
                 for l, w in zip(chunk, wavs):
                     a = trim(np.asarray(w, dtype=np.float32), sr)
                     sf.write(os.path.join(TAKES, l['id'] + '.wav'), a, sr)

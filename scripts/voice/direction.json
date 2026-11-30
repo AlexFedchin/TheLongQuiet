@@ -8,7 +8,8 @@
     "tagged: the line with Chatterbox Turbo tags: [sigh] [sniff] [gasp] [chuckle] [laugh] [groan] [cough] [clear throat] [shush]. Step-Audio-EditX inserts the closest sounds it has; other engines drop the tags.",
     "exaggeration / cfg: Chatterbox classic only (more drama ~0.7-0.9; lower cfg ~0.3 keeps dramatic reads from rushing).",
     "style: VoxCPM2 direction in plain English, e.g. \"trembling, on the verge of tears, slow\".",
-    "edit: Step-Audio-EditX edits applied in order to the current Qwen take: emotions (happy angry sad fear surprised depressed empathy coldness ...), styles (whisper gentle older serious deeply murmur ...), speed (slower, more slower). Repeat an emotion to make it stronger."
+    "edit: Step-Audio-EditX edits applied in order to the current Qwen take: emotions (happy angry sad fear surprised depressed empathy coldness ...), styles (whisper gentle older serious deeply murmur ...), speed (slower, more slower). Repeat an emotion to make it stronger.",
+    "pauses: pause lengths in seconds for this line's internal pauses, in order (pauses.py; overrides the automatic ones). lead: silence before the first word."
   ],
   "defaults": {
     "june": {
@@ -142,6 +143,9 @@
       "edit": [
         "sad",
         "slower"
+      ],
+      "pauses": [
+        1.1
       ]
     },
     "june_61d81d3fc1": {
