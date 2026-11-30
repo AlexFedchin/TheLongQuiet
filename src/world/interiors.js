@@ -174,8 +174,8 @@ export function buildDamHouse(ctx) {
   ctx.interact('records_box', hf.toWorld(dx + 0.35, fy + 0.95, dz - 0.2), { label: 'Search the box', radius: 1.7 });
   ctx.interact('dam_typewriter', hf.toWorld(dx - 0.15, fy + 0.95, dz - 0.1), { label: 'Read the typewriter', radius: 1.6, onUse: (g) => think(g, '"To whom it may concern. I am writing again regarding the Kestrel relays. They should not be shut off. Someone may still be list—" It stops mid-word.') });
   ctx.interact('dam_chart', hf.toWorld(hw - 0.3, fy + 1.75, 1.0), { label: 'Look at the chart', radius: 1.8, onUse: (g) => think(g, 'Pool elevation, 1958 to 1981. The line drops off a cliff after 1976. Nobody has logged a reading since October 1980.') });
-  ctx.interact('dam_valve', hf.toWorld(-hw + 0.45, fy + 1.3, 1.2), { label: 'Turn the valve', radius: 1.6, onUse: (g) => { g.audio.creak(); think(g, 'It won\'t budge. Rusted solid.'); } });
-  ctx.interact('dam_phone', hf.toWorld(hw - 0.35, fy + 1.55, -0.2), { label: 'Pick up the phone', radius: 1.6, onUse: (g) => { g.audio.click(300, 0.05); think(g, 'Dead. Not even a dial tone. Just my own breathing in the earpiece.'); } });
+  ctx.interact('dam_valve', hf.toWorld(-hw + 0.45, fy + 1.3, 1.2), { label: 'Turn the valve', radius: 1.6, onUse: (g) => { g.audio.play('valve', { gain: 0.5 }); think(g, 'It won\'t budge. Rusted solid.'); } });
+  ctx.interact('dam_phone', hf.toWorld(hw - 0.35, fy + 1.55, -0.2), { label: 'Pick up the phone', radius: 1.6, onUse: (g) => { g.audio.play('phone', { gain: 0.5 }); think(g, 'Dead. Not even a dial tone. Just my own breathing in the earpiece.'); } });
   ctx.interact('dam_panel', hf.toWorld(0, fy + 1.1, -hd + 0.6), { label: 'Look at the gauges', radius: 2.0, onUse: (g) => think(g, 'Gate 1, Gate 2, Gate 3. Every needle is parked at zero. One red lamp under HEAD has been painted over by hand.') });
 }
 

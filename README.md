@@ -4,7 +4,7 @@ A first-person story game set in the Kestrel Basin, summer 1989.
 
 You take a seasonal job restoring four old radio relays in a remote mountain basin. Your only company is June, a voice on channel 3 from a fire lookout thirty miles away. Over five days the relays come back online — and so does a voice that shouldn't be there.
 
-Stylized, painterly visuals (soft gradients, layered atmospheric haze), real-time volumetric light, a full day/night cycle with weather, procedural ambience and music, and a branching radio-dialogue story that grows darker toward the end. Roughly 60–90 minutes.
+Stylized, painterly visuals (soft gradients, layered atmospheric haze), real-time volumetric light, a full day/night cycle with weather, field-recorded ambience and foley, an acoustic score, and a branching radio-dialogue story that grows darker toward the end. Roughly 60–90 minutes.
 
 ## Play
 
@@ -68,9 +68,9 @@ src/engine/      renderer + post (volumetric light, bloom, grade), fog model, ge
 src/world/       map layout & height field, terrain, water, vegetation, grass, props, sky, time of day, particles
 src/player/      first-person controller, collision
 src/story/       script (dialogue, notes), story engine, dialogue runner
-src/audio/       procedural ambience, foley, radio and music
+src/audio/       ambience beds, foley, radio chain and music (plays recordings from public/sfx)
 src/ui/          HUD, menus, map, journal, notes
 scripts/         icon generator, capture/test tools
 ```
 
-Models, textures, ambience and music are generated in code. Voices (June, Daniel) were recorded locally with Qwen3-TTS and checked with Whisper; a few paintings, snapshots and children's drawings were generated locally with SDXL. See CLAUDE.md for the pipelines.
+Models and textures are generated in code. All sound effects, ambience and music are real recordings — CC0 field recordings and foley from Freesound, and music by Kevin MacLeod (CC BY 4.0); see [CREDITS.md](CREDITS.md) and `scripts/sfx/`. Voices (June, Daniel) were recorded locally with Qwen3-TTS and checked with Whisper; a few paintings, snapshots and children's drawings were generated locally with SDXL. See CLAUDE.md for the pipelines.

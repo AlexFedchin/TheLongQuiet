@@ -8,6 +8,9 @@ app.setName('The Long Quiet');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 app.commandLine.appendSwitch('enable-gpu-rasterization');
 const CAPTURE = !!process.env.LQ_CAPTURE;
+// Linux/macOS window managers (Wayland especially) ignore off-screen positions, so capture mode there renders
+// offscreen and never maps a window at all. Windows keeps the hidden off-screen window.
+const OFFSCREEN = CAPTURE && process.platform !== 'win32';
 if (CAPTURE) {
   // Silent, invisible dev captures: keep rendering while off-screen and never play sound.
   app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
@@ -86,10 +89,11 @@ function createWindow() {
       sandbox: true,
       backgroundThrottling: false,
       autoplayPolicy: 'no-user-gesture-required',
+      ...(OFFSCREEN ? { offscreen: true } : {}),
     },
   });
   win.once('ready-to-show', () => {
-    if (CAPTURE) { win.webContents.setAudioMuted(true); win.showInactive(); win.setPosition(-20000, -20000); return; }
+    if (CAPTURE) { win.webContents.setAudioMuted(true); if (OFFSCREEN) { win.webContents.setFrameRate(60); return; } win.showInactive(); win.setPosition(-20000, -20000); return; }
     win.show();
     win.setFullScreen(true);
   });

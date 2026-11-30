@@ -375,12 +375,12 @@ class Game {
         }
       }
       if (e.code === 'KeyR' && this.target && this.target.canReport) this.story.onReport(this.target.it.id);
-      if (e.code === 'KeyF') { if (this.player.hasFlashlight) { this.player.setFlashlight(!this.player.flashOn); this.audio.click(1200, 0.06); } }
+      if (e.code === 'KeyF') { if (this.player.hasFlashlight) { this.player.setFlashlight(!this.player.flashOn); this.audio.play('flashlight', { gain: 0.5 }); } }
       if (e.code === 'KeyM') {
         if (!this.ui.hasMap) { this.ui.toast('I don\'t have a map yet'); return; }
         this.ui.toggleMap(!this.ui.mapOpen);
         if (this.ui.journalOpen) this.ui.showJournal(false, this.story);
-        this.audio.click(500, 0.05);
+        this.audio.play('map', { gain: 0.35 });
       }
       if (e.code === 'KeyJ' || e.code === 'Tab') {
         e.preventDefault();
@@ -478,7 +478,7 @@ class Game {
         const hold = this.target?.prompt?.hold;
         if (hold && pl.keys.KeyE && !this.target.prompt.disabled) {
           this.holdT += dt;
-          if (Math.floor(this.holdT * 6) !== Math.floor((this.holdT - dt) * 6)) this.audio.click(700 + this.holdT * 300, 0.03);
+          if (Math.floor(this.holdT * 6) !== Math.floor((this.holdT - dt) * 6)) this.audio.play('ratchet', { gain: 0.3, rate: 0.95 + this.holdT * 0.04 });
           this.ui.setHold(this.holdT / hold);
           if (this.holdT >= hold) { this.holdT = 0; this.ui.setHold(0); this.story.onInteract(this.target.it.id); }
         } else if (this.holdT > 0) { this.holdT = 0; this.ui.setHold(0); }
@@ -584,7 +584,32 @@ class Game {
     if (keys.length) { const [who, ...rest] = keys[0].split('|'); const p = this.dlg.voices.get(who, rest.join('|')); const buf = await p; if (buf) { this.dlg.voices.play(buf, 'radio'); v = await sample('voice clip (radio chain) ' + buf.duration.toFixed(1) + 's', 3); } }
     this.audio.footstep('wood', 1); this.audio.door(true); this.audio.squelch(true);
     const f = await sample('foley', 1);
-    const ok = t.music > -60 && t.amb > -70 && c.music > -60 && f.sfx > -60 && (!keys.length || v.voice > -60);
+    // every recorded sound: one-shots decoded, each bed and cue produces signal
+    const A = this.audio;
+    await A.loaded;
+    const idx = Object.entries(A.index);
+    const shots = idx.filter(([n, i]) => !i.loop && !/^(music|cue)_/.test(n));
+    const missing = shots.flatMap(([, i]) => i.files.filter((fl) => !(A.buffers.get(fl) instanceof AudioBuffer)));
+    log('sfx indexed', idx.length, 'one-shot files decoded', shots.reduce((a, [, i]) => a + i.files.length, 0) - missing.length, 'missing', JSON.stringify(missing));
+    const silentBeds = [];
+    for (const [name, bed] of Object.entries(A.beds)) {
+      bed.set(0.5, 0.05); bed.tick(0);
+      let peak = -200;
+      for (let i = 0; i < 30 && peak < -70; i++) { await wait(0.1); const l = A.levels(); peak = Math.max(l.amb, l.voice, l.music); }
+      if (peak < -70) silentBeds.push(name);
+      bed.set(0, 0.05); await wait(0.25); bed.release();
+    }
+    log('beds', Object.keys(A.beds).length, 'silent', JSON.stringify(silentBeds));
+    const silentCues = [];
+    for (const n of ['warm', 'gentle', 'uneasy', 'dark', 'ending', 'sting']) {
+      A.cue(n);
+      let peak = -200;
+      for (let i = 0; i < 30 && peak < -60; i++) { await wait(0.1); peak = Math.max(peak, A.levels().music); }
+      if (peak < -60) silentCues.push(n);
+      A.stopMusic(); await wait(0.4);
+    }
+    log('cues silent', JSON.stringify(silentCues));
+    const ok = t.music > -60 && t.amb > -70 && c.music > -60 && f.sfx > -60 && (!keys.length || v.voice > -60) && !missing.length && !silentBeds.length && !silentCues.length && shots.length > 40;
     console.warn('[AUDIO] DONE', ok ? 'all buses produce sound' : 'SILENT BUS DETECTED');
   }
 

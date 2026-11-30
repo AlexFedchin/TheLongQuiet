@@ -492,7 +492,7 @@ export class UI {
       ${row('Music', range('music', 0, 1, 0.01))}
       ${row('Ambience', range('ambience', 0, 1, 0.01))}
       ${row('Effects', range('sfx', 0, 1, 0.01))}
-      ${row('Radio voices (murmur)', range('voice', 0, 1, 0.01))}
+      ${row('Voices & radio', range('voice', 0, 1, 0.01))}
       <button class="btn back">Back</button>`;
     this.showPanel(html, (p) => {
       p.querySelector('select').value = settings.quality;
@@ -551,7 +551,7 @@ export class UI {
 
   async credits() {
     const c = this.layers.credits;
-    c.innerHTML = `<h1>THE LONG QUIET</h1><p>A story of the Kestrel Basin</p><p style="margin-top:30px">Written, built and scored procedurally</p><p><b>with three.js, Web Audio and a lot of pine trees</b></p><p style="margin-top:40px">Thank you for listening.</p>`;
+    c.innerHTML = `<h1>THE LONG QUIET</h1><p>A story of the Kestrel Basin</p><p style="margin-top:30px">Written and built with three.js and a lot of pine trees</p><p>Music by <b>Kevin MacLeod</b> (incompetech.com) — CC BY 4.0</p><p>Field recordings &amp; foley by the <b>Freesound.org</b> community</p><p style="font-size:11px">full list in CREDITS.md</p><p style="margin-top:40px">Thank you for listening.</p>`;
     c.style.opacity = 0;
     c.classList.remove('hidden');
     await wait(0.1);

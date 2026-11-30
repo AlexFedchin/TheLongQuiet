@@ -318,7 +318,7 @@ export class Story {
   pickup(what) {
     const s = this.s, g = this.g;
     s.inv[what] = true;
-    g.audio.click(900, 0.08);
+    g.audio.play('pickup', { gain: 0.5 });
     g.ui.toast({ radio: 'Took the handheld radio  ·  [R] to report', map: 'Took the map  ·  [M] to open', flashlight: 'Took the flashlight  ·  [F] to toggle' }[what]);
     this.applyEnvironment();
     if (s.day === 1 && s.inv.radio && s.inv.map && s.inv.flashlight && s.phase === 'gear') {
@@ -390,9 +390,9 @@ export class Story {
     const g = this.g, s = this.s;
     s.relays[k] = true;
     this.applyEnvironment();
-    g.audio.click(2400, 0.12);
+    g.audio.play('relay', { gain: 0.6 });
     await sleep(0.3);
-    g.audio.click(3000, 0.1);
+    g.audio.squelch(true);
     g.ui.toast(`Relay ${k} restored`);
     await sleep(1.2);
     if (k === 'A') {
@@ -700,7 +700,7 @@ export class Story {
     if (s.flags.tapePlayed) { await this.say([{ s: 'T', t: 'I can\'t listen to it again.' }]); return; }
     s.flags.tapePlayed = true;
     g.player.moveEnabled = false;
-    g.audio.click(600, 0.15);
+    g.audio.play('tape_button', { gain: 0.6 });
     await sleep(0.4);
     g.audio.setStatic(0.35, 0.5);
     await this.say([

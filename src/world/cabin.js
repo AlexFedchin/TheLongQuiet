@@ -656,12 +656,12 @@ export function buildCabin(ctx) {
   I('lantern_cabin', tx, hlY, tz, {
     radius: 2.2,
     labelFn: (g) => (lanternLight.intensity > 0.1 ? 'Turn down the lantern' : 'Light the lantern'),
-    onUse: (g) => { state.lamp = !(lanternLight.intensity > 0.1); g.audio.click(700, 0.06); },
+    onUse: (g) => { state.lamp = !(lanternLight.intensity > 0.1); g.audio.play(state.lamp ? 'match' : 'lantern', { gain: 0.4 }); },
   });
   I('desk_lamp', lx, dt + 0.3, lz + 0.05, {
     radius: 1.6,
     labelFn: () => (state.deskLamp ? 'Switch off the lamp' : 'Switch on the lamp'),
-    onUse: (g) => { state.deskLamp = !state.deskLamp; g.audio.click(1500, 0.08); },
+    onUse: (g) => { state.deskLamp = !state.deskLamp; g.audio.play('lamp', { gain: 0.45 }); },
   });
   I('stove', SX + 0.3, fy + 0.6, SZ, {
     radius: 1.8,
@@ -674,7 +674,7 @@ export function buildCabin(ctx) {
   I('tape_player', sx - 0.15, tpy + 0.1, tpz, {
     radius: 1.6,
     labelFn: () => (state.tape ? 'Stop the tape' : 'Play the tape'),
-    onUse: (g) => { state.tape = !state.tape; g.audio.click(400, 0.1); if (state.tape) g.music.play('cassette', { radio: true }); else g.music.stop(1); },
+    onUse: (g) => { state.tape = !state.tape; g.audio.play('tape_button', { gain: 0.5 }); if (state.tape) g.music.play('cassette', { radio: true }); else g.music.stop(1); },
   });
   const bookLabels = { book_birds: 'Read "Birds of the Cascades"', book_manual: 'Read the radio manual', book_lily: 'Read "The Little Lighthouse"' };
   for (const id of Object.keys(bookLabels)) ctx.interact(id, special[id], { label: bookLabels[id], radius: 1.6, onUse: (g) => readNote(g, id) });
@@ -684,12 +684,12 @@ export function buildCabin(ctx) {
   I('poster_green', HW - 0.3, fy + 1.45, -2.32, { label: 'Look at the poster', radius: 1.8, onUse: (g) => think(g, '"Keep it green." The paper\'s gone soft and wavy from damp winters.') });
   I('photo', nx - 0.08, fy + 0.64, nz - 0.08, { label: 'Look at the photo', radius: 1.5, onUse: (g) => think(g, 'Me and M, at the coast. Two summers ago. I brought it so I would have to look at it.') });
   I('mirror', -HW + 0.35, fy + 1.55, wz, { label: 'Look in the mirror', radius: 1.6, onUse: (g) => { think(g, state.mirrorSeen ? 'Still me.' : 'I look like somebody who drove for two days to get away from a phone.'); state.mirrorSeen = true; } });
-  I('trunk', trx, fy + 0.5, trz + 0.1, { label: 'Open the trunk', radius: 1.7, onUse: (g) => { g.audio.door(true); think(g, 'Spare wool blankets, a coffee can of fishing lures, and a child\'s mitten at the very bottom. Just one.'); } });
+  I('trunk', trx, fy + 0.5, trz + 0.1, { label: 'Open the trunk', radius: 1.7, onUse: (g) => { g.audio.play('trunk', { gain: 0.5 }); think(g, 'Spare wool blankets, a coffee can of fishing lures, and a child\'s mitten at the very bottom. Just one.'); } });
   I('pump', kx + 0.05, kt + 0.35, pz, { label: 'Work the pump', radius: 1.6, onUse: (g) => { g.audio.pump(); if (!state.pumped) { state.pumped = true; think(g, 'It coughs twice, then gives up a stream of cold, clean water. Tastes like stone.'); } } });
   I('coffee', kx - 0.05, kt + 0.3, 1.78, {
     radius: 1.6,
     labelFn: () => (state.coffee ? 'Pour another cup' : 'Make coffee'),
-    onUse: (g) => { g.audio.pump(0.4); state.coffee = true; think(g, ['Percolator coffee. Burnt, bitter, perfect.', 'Another cup. My hands stop shaking a little.', 'That\'s enough coffee for one cabin.'][Math.min(2, (state.cups = (state.cups || 0) + 1) - 1)]); },
+    onUse: (g) => { g.audio.pour(); state.coffee = true; think(g, ['Percolator coffee. Burnt, bitter, perfect.', 'Another cup. My hands stop shaking a little.', 'That\'s enough coffee for one cabin.'][Math.min(2, (state.cups = (state.cups || 0) + 1) - 1)]); },
   });
   I('floorboard', -1.6, fy + 0.1, -2.0, { label: 'Look at the floorboard', radius: 1.7, onUse: (g) => think(g, 'Someone pried this board up. There\'s a hollow underneath, lined with tar paper. Empty now.') }).enabled = false;
   ctx.dynamic.floorboardInteract = ctx.interactables[ctx.interactables.length - 1];

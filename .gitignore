@@ -8,3 +8,4 @@ build/icon.ico
 captures/
 scripts/voice/.cache/
 scripts/art/.cache/
+scripts/sfx/.cache/

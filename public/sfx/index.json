@@ -1,0 +1,538 @@
+{
+ "wind": {
+  "files": [
+   "wind.ogg"
+  ],
+  "loop": true,
+  "dur": 40
+ },
+ "leaves": {
+  "files": [
+   "leaves.ogg"
+  ],
+  "loop": true,
+  "dur": 44
+ },
+ "creek": {
+  "files": [
+   "creek.ogg"
+  ],
+  "loop": true,
+  "dur": 32
+ },
+ "lake": {
+  "files": [
+   "lake.ogg"
+  ],
+  "loop": true,
+  "dur": 40
+ },
+ "rain": {
+  "files": [
+   "rain.ogg"
+  ],
+  "loop": true,
+  "dur": 40
+ },
+ "rain_in": {
+  "files": [
+   "rain_in.ogg"
+  ],
+  "loop": true,
+  "dur": 40
+ },
+ "room": {
+  "files": [
+   "room.ogg"
+  ],
+  "loop": true,
+  "dur": 24
+ },
+ "mine": {
+  "files": [
+   "mine.ogg"
+  ],
+  "loop": true,
+  "dur": 40
+ },
+ "static": {
+  "files": [
+   "static.ogg"
+  ],
+  "loop": true,
+  "dur": 16
+ },
+ "drone": {
+  "files": [
+   "drone.ogg"
+  ],
+  "loop": true,
+  "dur": 40
+ },
+ "fire": {
+  "files": [
+   "fire.ogg"
+  ],
+  "loop": true,
+  "dur": 30
+ },
+ "crickets": {
+  "files": [
+   "crickets.ogg"
+  ],
+  "loop": true,
+  "dur": 40
+ },
+ "frogs": {
+  "files": [
+   "frogs.ogg"
+  ],
+  "loop": true,
+  "dur": 40
+ },
+ "bird_thrush": {
+  "files": [
+   "bird_thrush_0.ogg",
+   "bird_thrush_1.ogg"
+  ],
+  "loop": false,
+  "dur": 1.16
+ },
+ "bird_chickadee": {
+  "files": [
+   "bird_chickadee.ogg"
+  ],
+  "loop": false,
+  "dur": 1.4
+ },
+ "bird_warbler": {
+  "files": [
+   "bird_warbler_0.ogg",
+   "bird_warbler_1.ogg"
+  ],
+  "loop": false,
+  "dur": 1.98
+ },
+ "bird_sparrow": {
+  "files": [
+   "bird_sparrow_0.ogg",
+   "bird_sparrow_1.ogg",
+   "bird_sparrow_2.ogg"
+  ],
+  "loop": false,
+  "dur": 2.96
+ },
+ "bird_finch": {
+  "files": [
+   "bird_finch_0.ogg",
+   "bird_finch_1.ogg",
+   "bird_finch_2.ogg",
+   "bird_finch_3.ogg"
+  ],
+  "loop": false,
+  "dur": 2.8
+ },
+ "owl": {
+  "files": [
+   "owl_0.ogg",
+   "owl_1.ogg"
+  ],
+  "loop": false,
+  "dur": 3.56
+ },
+ "woodpecker": {
+  "files": [
+   "woodpecker.ogg"
+  ],
+  "loop": false,
+  "dur": 1.8
+ },
+ "creak_tree": {
+  "files": [
+   "creak_tree_0.ogg",
+   "creak_tree_1.ogg",
+   "creak_tree_2.ogg",
+   "creak_tree_3.ogg"
+  ],
+  "loop": false,
+  "dur": 1.7
+ },
+ "thunder_near": {
+  "files": [
+   "thunder_near.ogg"
+  ],
+  "loop": false,
+  "dur": 14
+ },
+ "thunder_mid": {
+  "files": [
+   "thunder_mid.ogg"
+  ],
+  "loop": false,
+  "dur": 15
+ },
+ "thunder_far": {
+  "files": [
+   "thunder_far.ogg"
+  ],
+  "loop": false,
+  "dur": 26
+ },
+ "step_grass": {
+  "files": [
+   "step_grass_0.ogg",
+   "step_grass_1.ogg",
+   "step_grass_2.ogg",
+   "step_grass_3.ogg",
+   "step_grass_4.ogg",
+   "step_grass_5.ogg",
+   "step_grass_6.ogg",
+   "step_grass_7.ogg"
+  ],
+  "loop": false,
+  "dur": 0.4
+ },
+ "step_leaves": {
+  "files": [
+   "step_leaves_0.ogg",
+   "step_leaves_1.ogg",
+   "step_leaves_2.ogg",
+   "step_leaves_3.ogg",
+   "step_leaves_4.ogg",
+   "step_leaves_5.ogg",
+   "step_leaves_6.ogg",
+   "step_leaves_7.ogg"
+  ],
+  "loop": false,
+  "dur": 0.45
+ },
+ "step_dirt": {
+  "files": [
+   "step_dirt_0.ogg",
+   "step_dirt_1.ogg",
+   "step_dirt_2.ogg",
+   "step_dirt_3.ogg",
+   "step_dirt_4.ogg",
+   "step_dirt_5.ogg",
+   "step_dirt_6.ogg",
+   "step_dirt_7.ogg"
+  ],
+  "loop": false,
+  "dur": 0.4
+ },
+ "step_gravel": {
+  "files": [
+   "step_gravel_0.ogg",
+   "step_gravel_1.ogg",
+   "step_gravel_2.ogg",
+   "step_gravel_3.ogg",
+   "step_gravel_4.ogg",
+   "step_gravel_5.ogg",
+   "step_gravel_6.ogg",
+   "step_gravel_7.ogg"
+  ],
+  "loop": false,
+  "dur": 0.45
+ },
+ "step_wood": {
+  "files": [
+   "step_wood_0.ogg",
+   "step_wood_1.ogg",
+   "step_wood_2.ogg",
+   "step_wood_3.ogg",
+   "step_wood_4.ogg",
+   "step_wood_5.ogg",
+   "step_wood_6.ogg",
+   "step_wood_7.ogg"
+  ],
+  "loop": false,
+  "dur": 0.4
+ },
+ "step_water": {
+  "files": [
+   "step_water_0.ogg",
+   "step_water_1.ogg",
+   "step_water_2.ogg",
+   "step_water_3.ogg",
+   "step_water_4.ogg",
+   "step_water_5.ogg",
+   "step_water_6.ogg",
+   "step_water_7.ogg"
+  ],
+  "loop": false,
+  "dur": 0.55
+ },
+ "step_rock": {
+  "files": [
+   "step_rock_0.ogg",
+   "step_rock_1.ogg",
+   "step_rock_2.ogg",
+   "step_rock_3.ogg",
+   "step_rock_4.ogg",
+   "step_rock_5.ogg",
+   "step_rock_6.ogg",
+   "step_rock_7.ogg"
+  ],
+  "loop": false,
+  "dur": 0.35
+ },
+ "step_ash": {
+  "files": [
+   "step_ash_0.ogg",
+   "step_ash_1.ogg",
+   "step_ash_2.ogg",
+   "step_ash_3.ogg",
+   "step_ash_4.ogg",
+   "step_ash_5.ogg",
+   "step_ash_6.ogg",
+   "step_ash_7.ogg"
+  ],
+  "loop": false,
+  "dur": 0.4
+ },
+ "door_open": {
+  "files": [
+   "door_open.ogg"
+  ],
+  "loop": false,
+  "dur": 0.96
+ },
+ "door_close": {
+  "files": [
+   "door_close.ogg"
+  ],
+  "loop": false,
+  "dur": 0.69
+ },
+ "trunk": {
+  "files": [
+   "trunk.ogg"
+  ],
+  "loop": false,
+  "dur": 2.3
+ },
+ "match": {
+  "files": [
+   "match.ogg"
+  ],
+  "loop": false,
+  "dur": 4
+ },
+ "pump": {
+  "files": [
+   "pump.ogg"
+  ],
+  "loop": false,
+  "dur": 6
+ },
+ "pour": {
+  "files": [
+   "pour.ogg"
+  ],
+  "loop": false,
+  "dur": 5
+ },
+ "page": {
+  "files": [
+   "page.ogg"
+  ],
+  "loop": false,
+  "dur": 1.2
+ },
+ "map": {
+  "files": [
+   "map.ogg"
+  ],
+  "loop": false,
+  "dur": 1.4
+ },
+ "creak_wood": {
+  "files": [
+   "creak_wood.ogg"
+  ],
+  "loop": false,
+  "dur": 0.9
+ },
+ "valve": {
+  "files": [
+   "valve.ogg"
+  ],
+  "loop": false,
+  "dur": 3
+ },
+ "phone": {
+  "files": [
+   "phone.ogg"
+  ],
+  "loop": false,
+  "dur": 0.72
+ },
+ "flashlight": {
+  "files": [
+   "flashlight.ogg"
+  ],
+  "loop": false,
+  "dur": 0.16
+ },
+ "lamp": {
+  "files": [
+   "lamp.ogg"
+  ],
+  "loop": false,
+  "dur": 1.1
+ },
+ "lantern": {
+  "files": [
+   "lantern_0.ogg",
+   "lantern_1.ogg",
+   "lantern_2.ogg"
+  ],
+  "loop": false,
+  "dur": 0.6
+ },
+ "tape_button": {
+  "files": [
+   "tape_button_0.ogg",
+   "tape_button_1.ogg",
+   "tape_button_2.ogg",
+   "tape_button_3.ogg"
+  ],
+  "loop": false,
+  "dur": 0.35
+ },
+ "ratchet": {
+  "files": [
+   "ratchet_0.ogg",
+   "ratchet_1.ogg",
+   "ratchet_2.ogg"
+  ],
+  "loop": false,
+  "dur": 0.12
+ },
+ "relay": {
+  "files": [
+   "relay.ogg"
+  ],
+  "loop": false,
+  "dur": 2.28
+ },
+ "pickup": {
+  "files": [
+   "pickup.ogg"
+  ],
+  "loop": false,
+  "dur": 1.19
+ },
+ "squelch_open": {
+  "files": [
+   "squelch_open.ogg"
+  ],
+  "loop": false,
+  "dur": 0.55
+ },
+ "squelch_close": {
+  "files": [
+   "squelch_close.ogg"
+  ],
+  "loop": false,
+  "dur": 1.2
+ },
+ "ui_click": {
+  "files": [
+   "ui_click.ogg"
+  ],
+  "loop": false,
+  "dur": 0.27
+ },
+ "ui_hover": {
+  "files": [
+   "ui_hover.ogg"
+  ],
+  "loop": false,
+  "dur": 0.12
+ },
+ "ir_cabin": {
+  "files": [
+   "ir_cabin.ogg"
+  ],
+  "loop": false,
+  "dur": 0.6
+ },
+ "ir_mine": {
+  "files": [
+   "ir_mine.ogg"
+  ],
+  "loop": false,
+  "dur": 2.45
+ },
+ "ir_forest": {
+  "files": [
+   "ir_forest.ogg"
+  ],
+  "loop": false,
+  "dur": 3
+ },
+ "music_title": {
+  "files": [
+   "music_title.ogg"
+  ],
+  "loop": false,
+  "dur": 208.34
+ },
+ "music_intro": {
+  "files": [
+   "music_intro.ogg"
+  ],
+  "loop": false,
+  "dur": 108.05
+ },
+ "music_cassette": {
+  "files": [
+   "music_cassette.ogg"
+  ],
+  "loop": false,
+  "dur": 183.8
+ },
+ "cue_warm": {
+  "files": [
+   "cue_warm.ogg"
+  ],
+  "loop": false,
+  "dur": 18
+ },
+ "cue_gentle": {
+  "files": [
+   "cue_gentle.ogg"
+  ],
+  "loop": false,
+  "dur": 20
+ },
+ "cue_uneasy": {
+  "files": [
+   "cue_uneasy.ogg"
+  ],
+  "loop": false,
+  "dur": 20
+ },
+ "cue_dark": {
+  "files": [
+   "cue_dark.ogg"
+  ],
+  "loop": false,
+  "dur": 22
+ },
+ "cue_sting": {
+  "files": [
+   "cue_sting.ogg"
+  ],
+  "loop": false,
+  "dur": 7
+ },
+ "cue_ending": {
+  "files": [
+   "cue_ending.ogg"
+  ],
+  "loop": false,
+  "dur": 26
+ }
+}

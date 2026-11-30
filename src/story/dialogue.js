@@ -1,7 +1,6 @@
-// Plays dialogue line arrays: subtitles + radio sfx + murmured "voice" + choices.
+// Plays dialogue line arrays: subtitles + radio sfx + recorded voices + choices.
 import { wait, TIMING } from '../engine/timing.js';
 const NAMES = { J: 'June', S: 'You', D: '???', T: '', N: '' };
-const PITCH = { J: 205, S: 140, D: 102 };
 
 export class Dialogue {
   constructor(ui, audio, story) {
@@ -79,7 +78,6 @@ export class Dialogue {
         handle = this.voices.play(buf, mode);
       }
     }
-    if (!handle && PITCH[speaker]) voiceDur = this.audio.murmur(l.t, PITCH[speaker], speaker !== 'S' || radio, speaker === 'D' ? 0.8 : 1);
     if (speaker === 'D') this.audio.setStatic(handle ? 0.45 : 0.9, 0.2);
     const dur = handle ? (handle.dur + 0.45) / 0.65 : Math.max(2.2, l.t.length * 0.055 + 1.1, voiceDur + 0.6) * TIMING.scale;
     this.skip = false;

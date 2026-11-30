@@ -4,7 +4,7 @@ First-person narrative game (three.js + Vite, packaged with Electron). See READM
 
 ## Working conventions (from the user — always follow)
 
-1. **Test silently.** Never pop up windows or play sound while testing. Use the capture mode (`LQ_CAPTURE` env → off-screen, muted, non-focusable, no taskbar entry, fullscreen requests ignored):
+1. **Test silently.** Never pop up windows or play sound while testing. Use the capture mode (`LQ_CAPTURE` env → muted, no taskbar entry, fullscreen requests ignored; on Windows an off-screen window, on Linux/macOS Electron offscreen rendering so no window is ever mapped — Wayland ignores off-screen positions):
    - `npm test` / `node scripts/test.mjs` — automated playthrough of all five days (fast-forwarded) + save/load round trip. Must end with `[TEST] DONE all passed`.
    - `node scripts/shots.mjs name "debug&…"` — screenshots into `captures/` (git-ignored). Look at them before claiming a visual change works.
    - `npm start` opens a visible window — that is for the user to play, don't use it for testing.
@@ -19,6 +19,12 @@ First-person narrative game (three.js + Vite, packaged with Electron). See READM
 - Terrain is a 2 m height grid (`layout.js`); `heightAt` matches the mesh triangles exactly. Trails get graded profiles (`gradeTrails`) — after map edits run `node scripts/dev/slopes.mjs` so trail grades stay well under the 125% climb limit.
 - Story sequences are async; saving is blocked while `story.busy` or a dialogue is playing.
 - Use `TIMING`/`wait` from `src/engine/timing.js` for any delay in story/UI so the automated test can fast-forward it.
+
+## Sounds & music (real recordings)
+
+No synthesized audio: every sound is a recording listed in `scripts/sfx/sources.mjs` (Freesound CC0 / CC BY, Kevin MacLeod CC BY 4.0).
+`node scripts/sfx/fetch.mjs download` (verifies each license from its page, caches in `scripts/sfx/.cache/`) → `analyze [ids]` (spectrogram PNGs, to check cuts without listening) → `build [ids]` (trim / seamless loop / slice footsteps / normalize → `public/sfx/*.ogg`, `index.json`, `CREDITS.md`). Needs ffmpeg with libvorbis (`$FFMPEG` or PATH).
+Runtime: `audio.play(name, opts)` picks a random variant; ambience beds decode only while audible; music and cues stream via media elements. New sources must be CC0 or CC BY (credit lands in CREDITS.md and the end credits).
 
 ## Local AI assets (voice + art)
 
