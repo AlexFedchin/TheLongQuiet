@@ -5,7 +5,7 @@ import { encodePNG } from '../png.mjs';
 import { farHeight, TOWER_FAR } from '../../src/world/layout.js';
 
 const name = process.argv[2] || 'mtn_map';
-const half = +(process.argv[3] || 2600), S = 1000, px = (2 * half) / S;
+const half = +(process.argv[3] || 6000), S = 1000, px = (2 * half) / S;
 const t0 = Date.now();
 const H = new Float32Array((S + 1) * (S + 1));
 for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) H[j * (S + 1) + i] = farHeight(i * px - half, j * px - half);

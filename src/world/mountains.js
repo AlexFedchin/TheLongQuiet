@@ -1,8 +1,7 @@
-// Separate rock formations on the mountain rim: teeth (gendarmes) along the aretes, cliff slabs and broken crags,
-// all with flat facets so they read as the same rock as the pyramidal peaks. Everything here lies outside
+// Separate rock formations on the mountain rim: teeth, cliff slabs and broken crags scattered over the lower slopes. Everything here lies outside
 // the play area, so it is purely visual (no colliders).
 import * as THREE from 'three';
-import { PEAKS, GRID } from './layout.js';
+import { GRID } from './layout.js';
 import { smoothstep } from './noise.js';
 
 const C = (h) => new THREE.Color(h);
@@ -76,25 +75,6 @@ export function createRockFormations(sampleHeight) {
     );
     lists[kind + (snowy ? 'S' : '')].push(m);
   };
-  // gendarmes: rock teeth along the aretes of the bigger peaks
-  for (const p of PEAKS) {
-    if (p.H < 200 || Math.hypot(p.x, p.z * 1.08) > 3200) continue;
-    for (let f = 0; f < p.k; f++) {
-      if (rng() < 0.4) continue;
-      const g = (f + 1) % p.k;
-      // the arete between faces f and g runs where sl_f (d.n_f) = sl_g (d.n_g), i.e. perpendicular to their difference
-      const ex = p.sl[f] * p.nx[f] - p.sl[g] * p.nx[g], ez = p.sl[f] * p.nz[f] - p.sl[g] * p.nz[g];
-      let ax = -ez, az = ex;
-      if (ax * p.nx[f] + az * p.nz[f] < 0) { ax = -ax; az = -az; }
-      const al = Math.hypot(ax, az); ax /= al; az /= al;
-      const drop = (ax * p.nx[f] + az * p.nz[f]) * p.sl[f]; // height lost per metre along the arete
-      const n = 1 + ((rng() * 3) | 0);
-      for (let i = 0; i < n; i++) {
-        const d = (0.15 + rng() * 0.45) * (p.H / drop);
-        place('tooth', p.x + ax * d, p.z + az * d, 9 + rng() * 12);
-      }
-    }
-  }
   // scattered over the rim, more on high and steep ground
   let tries = 0, placed = 0;
   while (placed < 700 && tries < 20000) {

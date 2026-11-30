@@ -265,7 +265,7 @@ function createFarTerrain(nearMat) {
   g.setAttribute('color', new THREE.BufferAttribute(colr, 3));
   g.setIndex(ind);
   g.computeBoundingSphere();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); // faceted rock faces
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.receiveShadow = false;
   m.matrixAutoUpdate = false;
   return { mesh: m, sample };

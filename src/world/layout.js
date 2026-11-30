@@ -112,24 +112,121 @@ function makePeak(rnd, x, z, H, s, k, ph) {
   const reach = H / Math.min(...sl) + 2; // farthest a face reaches before it meets the ground
   return { x, z, H, k, nx, nz, sl, reach, gam: 1.25 + rnd() * 0.35, gully: 0.05 + rnd() * 0.05, ph: rnd() * 100 };
 }
+// Mountain ranges: crest lines (an inner ring around the basin, broken where the two gorges leave it and where the
+// sightline to the lookout passes; long ranges running outward, one of them carrying Halvorsen Lookout; side spurs).
+// Between them lie broad, low, forested valleys. The two gorges out of the basin continue as valleys.
+export const RANGES = (() => {
+  let seed = 919;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const out = [];
+  const polar = (a, R) => [Math.cos(a) * R, (Math.sin(a) * R) / 1.08];
+  const deg = Math.PI / 180;
+  // inner ring, in arcs between the gaps (angles measured as atan2(z*1.08, x))
+  const gaps = [47, 131, -35].map((a) => a * deg), gapW = 15 * deg;
+  const ring = [];
+  for (let a = -180; a < 180; a += 7) {
+    const r = a * deg;
+    const gap = gaps.some((g) => Math.abs(Math.atan2(Math.sin(r - g), Math.cos(r - g))) < gapW);
+    if (gap) { if (ring.length > 1) out.push({ pts: ring.splice(0), w: 430, amp: 0.85 }); ring.length = 0; continue; }
+    ring.push(polar(r, 1020 + nF(a * 0.05, 3.7) * 120));
+  }
+  if (ring.length > 1) { out[0].pts.unshift(...ring); } // wrap the last arc onto the first
+  // long ranges heading outward (between the valleys), wandering a little
+  const spokes = [-35, -92, -148, 168, 89, 8];
+  for (const [si, a0] of spokes.entries()) {
+    const pts = [];
+    let a = a0 * deg;
+    const R0 = a0 === -35 ? 1500 : 1150;
+    for (let R = R0; R <= 5200; R += 260) {
+      a += nF(si * 7.1, R * 0.0006) * 0.09;
+      pts.push(polar(a, R));
+    }
+    out.push({ pts, w: 620, amp: 1.15 });
+    // side spurs, alternating sides
+    for (let k = 0; k < 3; k++) {
+      const i = 2 + k * 4 + ((rnd() * 2) | 0);
+      if (i >= pts.length - 1) break;
+      const [bx, bz] = pts[i], [nx, nz] = pts[i + 1];
+      const dir = Math.atan2(nz - bz, nx - bx) + (k % 2 ? 1 : -1) * (45 + rnd() * 25) * deg;
+      const len = 900 + rnd() * 700, sp = [];
+      for (let t = 0; t <= len; t += 220) sp.push([bx + Math.cos(dir) * t, bz + Math.sin(dir) * t]);
+      out.push({ pts: sp, w: 430, amp: 0.8 });
+    }
+  }
+  // an outer cross range tying the far ends together on the north side
+  {
+    const pts = [];
+    for (let a = -170; a <= -10; a += 8) pts.push(polar(a * deg, 4300 + nF(a * 0.04, 9.1) * 300));
+    out.push({ pts, w: 560, amp: 1.0 });
+  }
+  return out;
+})();
+// Range raster (50 m): m = how much of a range this point lies on (0 in a valley floor, 1 on a crest), a = crest amplitude.
+const RR = (() => {
+  const cell = 50, half = 5800, n = (2 * half) / cell + 1;
+  const m = new Float32Array(n * n), a = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = i * cell - half, z = j * cell - half;
+    let best = 0, amp = 0;
+    for (const r of RANGES) {
+      for (let s = 0; s < r.pts.length - 1; s++) {
+        const [ax, az] = r.pts[s], [bx, bz] = r.pts[s + 1];
+        if (Math.abs(x - ax) > r.w + 300 && Math.abs(x - bx) > r.w + 300) continue;
+        const [d] = distSeg(x, z, ax, az, bx, bz);
+        const v = smoothstep(r.w, r.w * 0.2, d + nE(x * 0.002, z * 0.002) * 120);
+        if (v > best) best = v;
+        if (v > 0.05) amp = Math.max(amp, r.amp * v);
+      }
+    }
+    m[j * n + i] = best; a[j * n + i] = best > 0 ? amp / best : 0;
+  }
+  return { cell, half, n, m, a };
+})();
+export function rangeAt(x, z) {
+  const fx = (x + RR.half) / RR.cell, fz = (z + RR.half) / RR.cell;
+  if (fx < 0 || fz < 0 || fx >= RR.n - 1 || fz >= RR.n - 1) return [0, 0];
+  const ix = fx | 0, iz = fz | 0, tx = fx - ix, tz = fz - iz, i = iz * RR.n + ix;
+  const bl = (A) => (A[i] * (1 - tx) + A[i + 1] * tx) * (1 - tz) + (A[i + RR.n] * (1 - tx) + A[i + RR.n + 1] * tx) * tz;
+  return [bl(RR.m), bl(RR.a)];
+}
+
 export const PEAKS = (() => {
   const out = [];
   let seed = 4242;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  const SP = 245;
+  const SP = 230;
   const ok = (x, z, reach) => {
     if (VALLEYS.some((v) => distSeg(x, z, v.a[0], v.a[1], v.b[0], v.b[1])[0] < v.w * 1.3 + reach * 0.55)) return false;
     if (Math.hypot(x - TOWER_FAR.x, z - TOWER_FAR.z) < 330 + reach * 0.5) return false;
     return !SIGHT_FROM.some(([sx, sz]) => distSeg(x, z, sx, sz, TOWER_FAR.x, TOWER_FAR.z)[0] < reach * 0.75 + 50);
   };
-  for (let gz = -5400; gz <= 5400; gz += SP) for (let gx = -5400; gx <= 5400; gx += SP) {
+  // crest summits along every range, two aretes running along the crest so the range reads as one ridge line
+  for (const r of RANGES) {
+    for (let s = 0; s < r.pts.length - 1; s++) {
+      const [ax, az] = r.pts[s], [bx, bz] = r.pts[s + 1];
+      const dir = Math.atan2(bz - az, bx - ax), len = Math.hypot(bx - ax, bz - az);
+      for (let t = rnd() * 120; t < len; t += 150 + rnd() * 120) {
+        const x = ax + Math.cos(dir) * t, z = az + Math.sin(dir) * t;
+        const R = Math.hypot(x, z * 1.08);
+        const H = (170 + rnd() * 170) * r.amp * (0.75 + 0.5 * smoothstep(900, 3000, R)) * (rnd() < 0.12 ? 1.4 : 1);
+        const s4 = 1.0 + rnd() * 0.45;
+        if (R > 5400 || R < 640 + (H / s4) * 0.3) continue;
+        const p = makePeak(rnd, x + (rnd() - 0.5) * 60, z + (rnd() - 0.5) * 60, H, s4, 4, dir + Math.PI / 4 + (rnd() - 0.5) * 0.3);
+        if (ok(p.x, p.z, p.reach)) out.push(p);
+      }
+    }
+  }
+  // the flanks: smaller pyramids, only on the ranges (valley floors stay open)
+  for (let gz = -6600; gz <= 6600; gz += SP) for (let gx = -6600; gx <= 6600; gx += SP) {
     const x = gx + (rnd() - 0.5) * SP * 0.9, z = gz + (rnd() - 0.5) * SP * 0.9;
     const R = Math.hypot(x, z * 1.08);
+    const [m0, amp0] = rangeAt(x, z), wall = smoothstep(4600, 5800, R); // the distant wall beyond the ranges
+    const m = Math.max(m0, wall), amp = Math.max(amp0, wall);
     const grow = smoothstep(700, 2200, R);
-    const H = (130 + rnd() * 190) * (0.7 + 0.6 * grow) * (rnd() < 0.08 * grow ? 1.55 : 1), s = 1.05 + rnd() * 0.5;
+    const H = (110 + rnd() * 150) * (0.7 + 0.5 * grow) * (0.35 + 0.65 * m) * Math.max(0.8, amp), s = 1.05 + rnd() * 0.5;
     const k = rnd() < 0.3 ? 3 : rnd() < 0.75 ? 4 : 5, ph = rnd() * 6.283;
-    const keep = rnd() < 0.8;
-    if (!keep || R > 5300 || R < 610 + (H / s) * 0.3) continue;
+    const keep = rnd() < 0.9 * smoothstep(0.15, 0.6, m) + 0.03;
+    if (!keep || R > 6600 || R < 610 + (H / s) * 0.3) continue;
     const p = makePeak(rnd, x, z, H, s, k, ph);
     if (!ok(x, z, p.reach)) continue;
     out.push(p);
@@ -176,8 +273,10 @@ function pyramid(p, x, z) {
     const u = (dx * p.nx[f] + dz * p.nz[f]) * p.sl[f]; // drop below the summit along face f (planar)
     if (u > u1) { u2 = u1; u1 = u; f1 = f; } else if (u > u2) u2 = u;
   }
-  if (u1 >= p.H) return 0;
-  const t = 1 - Math.max(0, u1) / p.H;
+  // rounded aretes: a smooth max over the two steepest faces softens the crease over ~SOFT m instead of a knife edge
+  const SOFT = 14, hk = Math.max(0, SOFT - (u1 - u2)) / SOFT, us = u1 + hk * hk * SOFT * 0.25;
+  if (us >= p.H) return 0;
+  const t = 1 - Math.max(0, us) / p.H;
   let h = p.H * Math.pow(t, p.gam);
   // couloirs run straight down each face; they fade out toward the aretes and the summit so the edges stay crisp
   const lat = -dx * p.nz[f1] + dz * p.nx[f1], down = Math.max(0, u1) / p.sl[f1];
@@ -192,7 +291,13 @@ function pyramid(p, x, z) {
 function peakField(x, z) {
   const list = PB.map.get(Math.floor(x / PB.cell) * 65536 + Math.floor(z / PB.cell));
   let h = 0;
-  if (list) for (const i of list) { const v = pyramid(PEAKS[i], x, z); if (v > h) h = v; }
+  if (list) for (const i of list) {
+    const v = pyramid(PEAKS[i], x, z);
+    if (v <= 0) continue;
+    // smooth union: neighbouring peaks meet in rounded cols rather than a hard V
+    const k = 22, d = Math.abs(v - h);
+    h = Math.max(v, h) + (d < k ? ((k - d) * (k - d)) / (4 * k) : 0);
+  }
   return h;
 }
 
@@ -275,7 +380,7 @@ function rasterizePolyline(pts, maxR, dist, param, extra, extraVal, cumLen) {
 function rawHeight(x, z, opts = {}) {
   const R = Math.hypot(x, z * 1.08);
   // Regional tilt: high to the northwest, low toward the southeast reservoir.
-  let h = 7 - x * 0.012 - z * 0.022;
+  let h = 7 + (-x * 0.012 - z * 0.022) * (1 - 0.7 * smoothstep(1200, 4000, R));
   h += fbm(nA, x * 0.0032, z * 0.0032, 4) * 15;
   const pathM = opts.pathM || 0;
   h += fbm(nB, x * 0.017, z * 0.017, 3) * 2.4 * (1 - pathM * 0.75);
@@ -308,9 +413,13 @@ function rawHeight(x, z, opts = {}) {
   if (g > 0) {
     const wx = x + 110 * fbm(nF, x * 0.0016, z * 0.0016, 3), wz = z + 110 * fbm(nF, x * 0.0016 + 41.3, z * 0.0016 - 17.9, 3);
     const rw = ridged(nD, wx * 0.0021 + 3.1, wz * 0.0021, 4);
-    rimShape = lerp(rimShape, 120 * Math.pow(rw, 1.5), g);
+    // the massif only stands under the ranges; between them the ground falls to broad U-shaped valley floors
+    const [m] = rangeAt(x, z);
+    const on = Math.max(m, smoothstep(1250, 820, R), smoothstep(4600, 5800, R));
+    const floor = -58 + 14 * fbm(nB, x * 0.0012, z * 0.0012, 2);
+    rimShape = lerp(rimShape, lerp(floor, 120 * Math.pow(rw, 1.5) + 40 * m, on), g);
   }
-  h += rim * (70 + rimShape + 60 * fbm(nE, x * 0.001, z * 0.001, 2));
+  h += rim * (70 + rimShape + 60 * fbm(nE, x * 0.001, z * 0.001, 2) * (g > 0 ? 0.5 + 0.5 * smoothstep(0.1, 0.6, Math.max(rangeAt(x, z)[0], smoothstep(1250, 820, R), smoothstep(4600, 5800, R))) : 1));
   h -= valleyCut;
   if (g > 0) {
     // a broad saddle in the massif so June's lit cab stays in view from the porch, the meadow and the lake shore
@@ -334,7 +443,7 @@ function rawHeight(x, z, opts = {}) {
 
   // Cliff behind the mine
   {
-    const wx = smoothstep(-350, -300, x) * smoothstep(-160, -210, x);
+    const wx = smoothstep(-350, -300, x) * smoothstep(-160, -210, x) * smoothstep(-1000, -800, z); // ends under the rim
     h += wx * smoothstep(-388, -402, z) * 28;
     h += wx * smoothstep(-400, -470, z) * 30;
   }
