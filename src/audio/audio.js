@@ -281,8 +281,7 @@ export class AudioEngine {
   // ------------------------------------------------------------ foley
   footstep(surface, strength = 1) {
     const name = this.index['step_' + surface] ? 'step_' + surface : 'step_dirt';
-    const trim = surface === 'rock' ? 0.8 : 1; // bright stone clicks read louder than soft surfaces at equal peak
-    this.play(name, { gain: 0.24 * trim * strength * rand(0.8, 1.05), jitter: 0.05, send: 0.4 });
+    this.play(name, { gain: 0.24 * strength * rand(0.8, 1.05), jitter: 0.05, send: 0.4 });
   }
 
   door(open = true) { this.play(open ? 'door_open' : 'door_close', { gain: open ? 0.45 : 0.6 }); }

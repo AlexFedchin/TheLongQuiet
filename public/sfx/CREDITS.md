@@ -41,7 +41,7 @@ Thank you to every recordist below.
 | `step_gravel` | [Gravel road walk, .wav](https://freesound.org/people/rempen/sounds/274832/) | rempen | CC0 1.0 |
 | `step_wood` | [Footsteps on hollow wood](https://freesound.org/people/florianreichelt/sounds/459970/) | florianreichelt | CC0 1.0 |
 | `step_water` | [Footsteps Water 01](https://freesound.org/people/aglinder/sounds/265582/) | aglinder | CC0 1.0 |
-| `step_rock` | [Footsteps - Exterior - various steps, stumble, stops, dirty, stony path](https://freesound.org/people/TILIADESIGN/sounds/591534/) | TILIADESIGN | CC0 1.0 |
+| `step_rock` | [Footsteps on concrete](https://freesound.org/people/florianreichelt/sounds/459964/) | florianreichelt | CC0 1.0 |
 | `step_ash` | [Foot_Step_grit_Sand.wav](https://freesound.org/people/savataivanov/sounds/384082/) | savataivanov | CC0 1.0 |
 | `door_open` | [Door - Creak.wav](https://freesound.org/people/JarredGibb/sounds/219499/) | JarredGibb | CC0 1.0 |
 | `door_close` | [door_close](https://freesound.org/people/wjtaylor/sounds/266682/) | wjtaylor | CC0 1.0 |
