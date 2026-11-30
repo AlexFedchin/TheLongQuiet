@@ -3,8 +3,12 @@
 Whisper (large-v3-turbo, local) transcribes every take; the word error rate against the script
 flags slurred, skipped or invented words. Failed takes are deleted so record.py re-records them.
 
-    <venv>/python scripts/voice/qa.py [--max-wer 0.3] [--keep]
-Writes scripts/voice/.cache/qa.json.
+    <venv>/python scripts/voice/qa.py [--max-wer 0.3] [--keep] [--engine indextts|chatterbox|...]
+Writes scripts/voice/.cache/qa.json (or engines/<engine>/qa.json).
+
+--engine checks the candidate takes of an alternative engine (engines/<engine>/<id>_<k>.wav) instead.
+Expressive takes run longer (sighs, held pauses), so the slow-pace limit is relaxed for lines whose
+direction.json entry has tags or a "pace" above 1.
 """
 import json
 import os
@@ -17,9 +21,10 @@ import soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache')
 TAKES = os.path.join(CACHE, 'takes')
+ENGINES = os.path.join(CACHE, 'engines')
 WHISPER = os.environ.get('WHISPER_MODEL', r'F:\LastBastion\last-bastion\scripts\audio\.cache\models\whisper\large-v3-turbo.pt')
 sys.path.insert(0, HERE)
-from record import spoken  # noqa: E402
+from common import spoken  # noqa: E402
 
 NUM = {'one': '1', 'two': '2', 'three': '3', 'four': '4', 'five': '5', 'six': '6', 'seven': '7', 'eight': '8', 'nine': '9', 'zero': '0'}
 
@@ -55,15 +60,34 @@ def wer(ref, hyp):
     return d[len(r), len(h)] / max(1, len(r))
 
 
+def takes_for(lines, engine):
+    if not engine:
+        for l in lines:
+            yield l, l['id'], os.path.join(TAKES, l['id'] + '.wav'), 1.2
+        return
+    from common import direction_for, load_direction
+    folder = os.path.join(ENGINES, engine)
+    direction = load_direction()
+    by_id = {l['id']: l for l in lines}
+    for f in sorted(os.listdir(folder)):
+        m = re.match(r'(.+)_(\d+)\.wav$', f)
+        if not m or m.group(1) not in by_id:
+            continue
+        l = by_id[m.group(1)]
+        d = direction_for(l, direction)
+        slow = 1.2 * max(1.0, float(d.get('pace', 1.0))) + (0.6 if '[' in d.get('tagged', '') else 0.0)
+        yield l, f[:-4], os.path.join(folder, f), slow
+
+
 def main():
     args = sys.argv[1:]
     max_wer = float(args[args.index('--max-wer') + 1]) if '--max-wer' in args else 0.3
+    engine = args[args.index('--engine') + 1] if '--engine' in args else None
     import whisper
     model = whisper.load_model(WHISPER, device='cuda')
     lines = json.load(open(os.path.join(CACHE, 'lines.json'), encoding='utf8'))
     report, failed = [], 0
-    for l in lines:
-        p = os.path.join(TAKES, l['id'] + '.wav')
+    for l, take, p, slow in takes_for(lines, engine):
         if not os.path.exists(p):
             continue
         a, sr = sf.read(p, dtype='float32')
@@ -76,14 +100,14 @@ def main():
         dur = len(a) / 16000
         n = max(1, len(words(ref)))
         pace = dur / n  # seconds per word
-        bad = e > max_wer or pace > 1.2 or pace < 0.18
-        report.append({'id': l['id'], 'who': l['who'], 'text': l['text'], 'hyp': hyp, 'wer': round(e, 3), 'pace': round(pace, 2), 'ok': not bad})
+        bad = e > max_wer or pace > slow or pace < 0.18
+        report.append({'id': l['id'], 'take': take, 'who': l['who'], 'text': l['text'], 'hyp': hyp, 'wer': round(e, 3), 'pace': round(pace, 2), 'ok': not bad})
         if bad:
             failed += 1
-            print(f"FAIL {l['id']} wer={e:.2f} pace={pace:.2f}\n   ref: {ref}\n   got: {hyp}", flush=True)
+            print(f"FAIL {take} wer={e:.2f} pace={pace:.2f}\n   ref: {ref}\n   got: {hyp}", flush=True)
             if '--keep' not in args:
                 os.remove(p)
-    json.dump(report, open(os.path.join(CACHE, 'qa.json'), 'w', encoding='utf8'), indent=1, ensure_ascii=False)
+    json.dump(report, open(os.path.join(ENGINES, engine, 'qa.json') if engine else os.path.join(CACHE, 'qa.json'), 'w', encoding='utf8'), indent=1, ensure_ascii=False)
     ok = len(report) - failed
     mean = np.mean([r['wer'] for r in report]) if report else 0
     print(f'QA: {ok}/{len(report)} takes pass, mean WER {mean:.3f}', flush=True)

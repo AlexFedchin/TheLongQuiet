@@ -9,3 +9,4 @@ captures/
 scripts/voice/.cache/
 scripts/art/.cache/
 scripts/sfx/.cache/
+__pycache__/
