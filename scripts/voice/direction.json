@@ -1,255 +1,829 @@
 {
-  "_help": [
-    "Acting notes for the alternative voice engines (scripts/voice/engines/*). Keyed by line id from .cache/lines.json.",
-    "note: what the line should feel like (shown on the bake-off page; also IndexTTS emotion text with --emo-text).",
-    "emotion: IndexTTS2 emotion mix, any of happy angry sad afraid disgusted melancholic surprised calm (0-1; IndexTTS caps the sum at 0.8).",
-    "alpha: how strongly IndexTTS applies the emotion (0-1). emo_ref: optional .cache/emo/<file>.wav, an emotional take by ANY voice (e.g. a crying take from another engine), used instead of the vector.",
-    "pace: IndexTTS 2.5 duration factor (1.2 = 20% slower).",
-    "tagged: the line with Chatterbox Turbo tags: [sigh] [sniff] [gasp] [chuckle] [laugh] [groan] [cough] [clear throat] [shush]. Step-Audio-EditX inserts the closest sounds it has; other engines drop the tags.",
-    "exaggeration / cfg: Chatterbox classic only (more drama ~0.7-0.9; lower cfg ~0.3 keeps dramatic reads from rushing).",
-    "style: VoxCPM2 direction in plain English, e.g. \"trembling, on the verge of tears, slow\".",
-    "edit: Step-Audio-EditX edits applied in order to the current Qwen take: emotions (happy angry sad fear surprised depressed empathy coldness ...), styles (whisper gentle older serious deeply murmur ...), speed (slower, more slower). Repeat an emotion to make it stronger.",
-    "pauses: pause lengths in seconds for this line's internal pauses, in order (pauses.py; overrides the automatic ones). lead: silence before the first word."
-  ],
-  "defaults": {
-    "june": {
-      "emotion": {
-        "calm": 0.5,
-        "happy": 0.1
-      },
-      "alpha": 0.7,
-      "pace": 1.0,
-      "exaggeration": 0.5,
-      "cfg": 0.5,
-      "style": "warm, unhurried, dry humour, close to the microphone",
-      "edit": []
-    },
-    "daniel": {
-      "emotion": {
-        "melancholic": 0.5,
-        "sad": 0.3
-      },
-      "alpha": 0.8,
-      "pace": 1.15,
-      "exaggeration": 0.6,
-      "cfg": 0.3,
-      "style": "exhausted and grieving, quiet, slow, voice catching",
-      "edit": [
-        "depressed"
-      ]
-    }
+ "_help": [
+  "Acting notes for the alternative voice engines (scripts/voice/engines/*). Keyed by line id from .cache/lines.json.",
+  "note: what the line should feel like (shown on the bake-off page; also IndexTTS emotion text with --emo-text).",
+  "emotion: IndexTTS2 emotion mix, any of happy angry sad afraid disgusted melancholic surprised calm (0-1; IndexTTS caps the sum at 0.8).",
+  "alpha: how strongly IndexTTS applies the emotion (0-1). emo_ref: optional .cache/emo/<file>.wav, an emotional take by ANY voice (e.g. a crying take from another engine), used instead of the vector.",
+  "pace: IndexTTS 2.5 duration factor (1.2 = 20% slower).",
+  "tagged: the line with Chatterbox Turbo tags: [sigh] [sniff] [gasp] [chuckle] [laugh] [groan] [cough] [clear throat] [shush]. Step-Audio-EditX inserts the closest sounds it has; other engines drop the tags.",
+  "exaggeration / cfg: Chatterbox classic only (more drama ~0.7-0.9; lower cfg ~0.3 keeps dramatic reads from rushing).",
+  "style: VoxCPM2 direction in plain English, e.g. \"trembling, on the verge of tears, slow\".",
+  "edit: Step-Audio-EditX edits applied in order to the current Qwen take: emotions (happy angry sad fear surprised depressed empathy coldness ...), styles (whisper gentle older serious deeply murmur ...), speed (slower, more slower). Repeat an emotion to make it stronger.",
+  "pauses: pause lengths in seconds for this line's internal pauses, in order (pauses.py; overrides the automatic ones). lead: silence before the first word.",
+  "grade: 1-5 emotional intensity of the line. Engine rule (see README): 1-2 Chatterbox classic, 3-5 VoxCPM2. Qwen3-TTS is retired."
+ ],
+ "defaults": {
+  "june": {
+   "emotion": {
+    "calm": 0.5,
+    "happy": 0.1
+   },
+   "alpha": 0.7,
+   "pace": 1.0,
+   "exaggeration": 0.5,
+   "cfg": 0.5,
+   "style": "warm, unhurried, dry humour, close to the microphone",
+   "edit": []
   },
-  "bakeoff": [
-    "june_9243b87997",
-    "june_442f5eba89",
-    "june_ba806bdc9a",
-    "june_59b6eff693",
-    "june_c5fede7d18",
-    "june_06cae53c4b",
-    "june_61d81d3fc1",
-    "june_756561beed",
-    "june_568314bb66",
-    "june_34e7c6c4ec",
-    "daniel_b1edd69f20",
-    "daniel_42f0d74e3f"
-  ],
-  "lines": {
-    "june_9243b87997": {
-      "text": "There you are! I was starting to think the road ate you.",
-      "note": "Relief disguised as teasing. Bright, a smile you can hear.",
-      "emotion": {
-        "happy": 0.5,
-        "surprised": 0.2
-      },
-      "tagged": "[chuckle] There you are! I was starting to think the road ate you.",
-      "exaggeration": 0.6,
-      "style": "relieved and teasing, a smile in the voice",
-      "edit": [
-        "happy"
-      ]
-    },
-    "june_442f5eba89": {
-      "text": "When nobody's on the channel, I talk anyway. Out loud. I narrate my day to the radio. \"June is making coffee. June is looking at a hawk.\"",
-      "note": "Sheepish confession, laughing at herself. The quotes are a little sing-song, mock-announcer.",
-      "emotion": {
-        "happy": 0.35,
-        "calm": 0.3
-      },
-      "tagged": "When nobody's on the channel, I talk anyway. Out loud. [chuckle] I narrate my day to the radio. \"June is making coffee. June is looking at a hawk.\"",
-      "style": "sheepish, laughing at herself, the quotes sing-song",
-      "edit": [
-        "embarrass"
-      ]
-    },
-    "june_ba806bdc9a": {
-      "text": "You know what she used to call this basin? The long quiet. Because you could hear everything and nothing at the same time.",
-      "note": "Tender, remembering her daughter. A faint smile through grief. Unhurried.",
-      "emotion": {
-        "melancholic": 0.5,
-        "calm": 0.3,
-        "happy": 0.1
-      },
-      "pace": 1.15,
-      "tagged": "[sigh] You know what she used to call this basin? The long quiet. Because you could hear everything and nothing at the same time.",
-      "style": "tender and wistful, a faint smile through grief, slow",
-      "edit": [
-        "gentle"
-      ]
-    },
-    "june_59b6eff693": {
-      "text": "Sam, could you just... leave that where it is? Please.",
-      "note": "Guarded, controlled, a crack showing. She can't explain why yet.",
-      "emotion": {
-        "afraid": 0.3,
-        "sad": 0.3
-      },
-      "pace": 1.1,
-      "tagged": "Sam, could you just... [sigh] leave that where it is? Please.",
-      "style": "guarded and tense, holding something back",
-      "edit": [
-        "fear"
-      ]
-    },
-    "june_c5fede7d18": {
-      "text": "Go home, Sam. It's getting late. Please just go home.",
-      "note": "Frightened, trying to sound calm and failing. Voice tight, almost begging on the last sentence.",
-      "emotion": {
-        "afraid": 0.5,
-        "sad": 0.3
-      },
-      "alpha": 0.8,
-      "tagged": "Go home, Sam. It's getting late. [sigh] Please just go home.",
-      "exaggeration": 0.7,
-      "cfg": 0.35,
-      "style": "frightened, voice tight, almost begging",
-      "edit": [
-        "fear",
-        "fear"
-      ]
-    },
-    "june_06cae53c4b": {
-      "text": "Yes. Lily was my daughter.",
-      "note": "The secret finally out. Quiet, heavy. A long pause after 'Yes'.",
-      "emotion": {
-        "sad": 0.4,
-        "melancholic": 0.4
-      },
-      "alpha": 0.8,
-      "pace": 1.3,
-      "tagged": "[sigh] Yes... Lily was my daughter.",
-      "exaggeration": 0.6,
-      "cfg": 0.3,
-      "style": "quiet and heavy, a long pause after yes",
-      "edit": [
-        "sad",
-        "slower"
-      ],
-      "pauses": [
-        1.1
-      ]
-    },
-    "june_61d81d3fc1": {
-      "text": "Daniel put those relays up. After she was gone he kept them running. Every night on channel 3 he'd talk to her. Telling her which way to walk. Then in the fall of 1980 he went down into the basin and he didn't come back.",
-      "note": "A story told many times in her head, never out loud. Steady, flat, holding it together.",
-      "emotion": {
-        "melancholic": 0.6,
-        "calm": 0.2
-      },
-      "pace": 1.15,
-      "tagged": "Daniel put those relays up. After she was gone he kept them running. Every night on channel 3 he'd talk to her. Telling her which way to walk. [sigh] Then in the fall of 1980 he went down into the basin and he didn't come back.",
-      "cfg": 0.35,
-      "style": "flat and steady, holding back tears",
-      "edit": [
-        "depressed"
-      ]
-    },
-    "june_756561beed": {
-      "text": "I don't know. I don't know what I want the answer to be.",
-      "note": "Honest, lost, close to tears. The second sentence is quieter.",
-      "emotion": {
-        "sad": 0.5,
-        "afraid": 0.2
-      },
-      "alpha": 0.8,
-      "pace": 1.2,
-      "tagged": "I don't know. [sniff] I don't know what I want the answer to be.",
-      "exaggeration": 0.65,
-      "cfg": 0.3,
-      "style": "lost, close to tears, the second sentence quieter",
-      "edit": [
-        "sad",
-        "sad"
-      ]
-    },
-    "june_568314bb66": {
-      "text": "I found it. It's a tape deck. A tape deck and a car battery and a kitchen timer. That's all it ever was. That's all.",
-      "note": "Disbelief. A broken half-laugh that tips into tears by the end.",
-      "emotion": {
-        "sad": 0.4,
-        "surprised": 0.3,
-        "angry": 0.1
-      },
-      "alpha": 0.85,
-      "tagged": "I found it. It's a tape deck. A tape deck and a car battery and a kitchen timer. [laugh] That's all it ever was. [sniff] That's all.",
-      "exaggeration": 0.75,
-      "cfg": 0.3,
-      "style": "disbelieving, a broken half-laugh turning into tears",
-      "edit": [
-        "sad"
-      ]
-    },
-    "june_34e7c6c4ec": {
-      "text": "I've got her. I've got her, Sam. She's so small.",
-      "note": "At the bottom of the shaft, holding what's left. Crying, almost whispering.",
-      "emotion": {
-        "sad": 0.7
-      },
-      "alpha": 0.9,
-      "pace": 1.3,
-      "tagged": "[gasp] I've got her. I've got her, Sam. [sniff] She's so small.",
-      "exaggeration": 0.8,
-      "cfg": 0.3,
-      "style": "crying, almost whispering, trembling",
-      "edit": [
-        "sad",
-        "sad",
-        "whisper"
-      ]
-    },
-    "daniel_b1edd69f20": {
-      "text": "I let them drag the lake for three weeks, June. I let you hate that lake.",
-      "note": "Self-loathing confession on a tape. Drunk-tired, low, words dragging.",
-      "emotion": {
-        "sad": 0.5,
-        "melancholic": 0.3,
-        "disgusted": 0.1
-      },
-      "pace": 1.25,
-      "tagged": "I let them drag the lake for three weeks, June. [sniff] I let you hate that lake.",
-      "exaggeration": 0.7,
-      "style": "drunk-tired and ashamed, low, words dragging",
-      "edit": [
-        "depressed",
-        "slower"
-      ]
-    },
-    "daniel_42f0d74e3f": {
-      "text": "I'm sorry, Junie. I'm so sorry. Tell her Dad's still here.",
-      "note": "His last words on the tape. Breaking down, voice catching on 'sorry'.",
-      "emotion": {
-        "sad": 0.75
-      },
-      "alpha": 0.9,
-      "pace": 1.3,
-      "tagged": "I'm sorry, Junie. [sniff] I'm so sorry. [sigh] Tell her Dad's still here.",
-      "exaggeration": 0.8,
-      "cfg": 0.25,
-      "style": "breaking down, sobbing, voice cracking",
-      "edit": [
-        "sad",
-        "sad",
-        "deeply"
-      ]
-    }
+  "daniel": {
+   "emotion": {
+    "melancholic": 0.5,
+    "sad": 0.3
+   },
+   "alpha": 0.8,
+   "pace": 1.15,
+   "exaggeration": 0.6,
+   "cfg": 0.3,
+   "style": "exhausted and grieving, quiet, slow, voice catching",
+   "edit": [
+    "depressed"
+   ]
   }
+ },
+ "bakeoff": [
+  "june_9243b87997",
+  "june_442f5eba89",
+  "june_ba806bdc9a",
+  "june_59b6eff693",
+  "june_c5fede7d18",
+  "june_06cae53c4b",
+  "june_61d81d3fc1",
+  "june_756561beed",
+  "june_568314bb66",
+  "june_34e7c6c4ec",
+  "daniel_b1edd69f20",
+  "daniel_42f0d74e3f"
+ ],
+ "lines": {
+  "june_9243b87997": {
+   "text": "There you are! I was starting to think the road ate you.",
+   "note": "Relief disguised as teasing. Bright, a smile you can hear.",
+   "emotion": {
+    "happy": 0.5,
+    "surprised": 0.2
+   },
+   "tagged": "[chuckle] There you are! I was starting to think the road ate you.",
+   "exaggeration": 0.6,
+   "style": "relieved and teasing, a smile in the voice",
+   "edit": [
+    "happy"
+   ],
+   "grade": 1
+  },
+  "june_442f5eba89": {
+   "text": "When nobody's on the channel, I talk anyway. Out loud. I narrate my day to the radio. \"June is making coffee. June is looking at a hawk.\"",
+   "note": "Sheepish confession, laughing at herself. The quotes are a little sing-song, mock-announcer.",
+   "emotion": {
+    "happy": 0.35,
+    "calm": 0.3
+   },
+   "tagged": "When nobody's on the channel, I talk anyway. Out loud. [chuckle] I narrate my day to the radio. \"June is making coffee. June is looking at a hawk.\"",
+   "style": "sheepish, laughing at herself, the quotes sing-song",
+   "edit": [
+    "embarrass"
+   ],
+   "grade": 1
+  },
+  "june_ba806bdc9a": {
+   "text": "You know what she used to call this basin? The long quiet. Because you could hear everything and nothing at the same time.",
+   "note": "Tender, remembering her daughter. A faint smile through grief. Unhurried.",
+   "emotion": {
+    "melancholic": 0.5,
+    "calm": 0.3,
+    "happy": 0.1
+   },
+   "pace": 1.15,
+   "tagged": "[sigh] You know what she used to call this basin? The long quiet. Because you could hear everything and nothing at the same time.",
+   "style": "tender and wistful, a faint smile through grief, slow",
+   "edit": [
+    "gentle"
+   ],
+   "grade": 3
+  },
+  "june_59b6eff693": {
+   "text": "Sam, could you just... leave that where it is? Please.",
+   "note": "Guarded, controlled, a crack showing. She can't explain why yet.",
+   "emotion": {
+    "afraid": 0.3,
+    "sad": 0.3
+   },
+   "pace": 1.1,
+   "tagged": "Sam, could you just... [sigh] leave that where it is? Please.",
+   "style": "guarded and tense, holding something back",
+   "edit": [
+    "fear"
+   ],
+   "grade": 3
+  },
+  "june_c5fede7d18": {
+   "text": "Go home, Sam. It's getting late. Please just go home.",
+   "note": "Frightened, trying to sound calm and failing. Voice tight, almost begging on the last sentence.",
+   "emotion": {
+    "afraid": 0.5,
+    "sad": 0.3
+   },
+   "alpha": 0.8,
+   "tagged": "Go home, Sam. It's getting late. [sigh] Please just go home.",
+   "exaggeration": 0.7,
+   "cfg": 0.35,
+   "style": "frightened, voice tight, almost begging",
+   "edit": [
+    "fear",
+    "fear"
+   ],
+   "grade": 4
+  },
+  "june_06cae53c4b": {
+   "text": "Yes. Lily was my daughter.",
+   "note": "The secret finally out. Quiet, heavy. A long pause after 'Yes'.",
+   "emotion": {
+    "sad": 0.4,
+    "melancholic": 0.4
+   },
+   "alpha": 0.8,
+   "pace": 1.3,
+   "tagged": "[sigh] Yes... Lily was my daughter.",
+   "exaggeration": 0.6,
+   "cfg": 0.3,
+   "style": "quiet and heavy, a long pause after yes",
+   "edit": [
+    "sad",
+    "slower"
+   ],
+   "pauses": [
+    1.1
+   ],
+   "grade": 3
+  },
+  "june_61d81d3fc1": {
+   "text": "Daniel put those relays up. After she was gone he kept them running. Every night on channel 3 he'd talk to her. Telling her which way to walk. Then in the fall of 1980 he went down into the basin and he didn't come back.",
+   "note": "A story told many times in her head, never out loud. Steady, flat, holding it together.",
+   "emotion": {
+    "melancholic": 0.6,
+    "calm": 0.2
+   },
+   "pace": 1.15,
+   "tagged": "Daniel put those relays up. After she was gone he kept them running. Every night on channel 3 he'd talk to her. Telling her which way to walk. [sigh] Then in the fall of 1980 he went down into the basin and he didn't come back.",
+   "cfg": 0.35,
+   "style": "flat and steady, holding back tears",
+   "edit": [
+    "depressed"
+   ],
+   "grade": 3
+  },
+  "june_756561beed": {
+   "text": "I don't know. I don't know what I want the answer to be.",
+   "note": "Honest, lost, close to tears. The second sentence is quieter.",
+   "emotion": {
+    "sad": 0.5,
+    "afraid": 0.2
+   },
+   "alpha": 0.8,
+   "pace": 1.2,
+   "tagged": "I don't know. [sniff] I don't know what I want the answer to be.",
+   "exaggeration": 0.65,
+   "cfg": 0.3,
+   "style": "lost, close to tears, the second sentence quieter",
+   "edit": [
+    "sad",
+    "sad"
+   ],
+   "grade": 4
+  },
+  "june_568314bb66": {
+   "text": "I found it. It's a tape deck. A tape deck and a car battery and a kitchen timer. That's all it ever was. That's all.",
+   "note": "Disbelief. A broken half-laugh that tips into tears by the end.",
+   "emotion": {
+    "sad": 0.4,
+    "surprised": 0.3,
+    "angry": 0.1
+   },
+   "alpha": 0.85,
+   "tagged": "I found it. It's a tape deck. A tape deck and a car battery and a kitchen timer. [laugh] That's all it ever was. [sniff] That's all.",
+   "exaggeration": 0.75,
+   "cfg": 0.3,
+   "style": "disbelieving, a broken half-laugh turning into tears",
+   "edit": [
+    "sad"
+   ],
+   "grade": 5
+  },
+  "june_34e7c6c4ec": {
+   "text": "I've got her. I've got her, Sam. She's so small.",
+   "note": "At the bottom of the shaft, holding what's left. Crying, almost whispering.",
+   "emotion": {
+    "sad": 0.7
+   },
+   "alpha": 0.9,
+   "pace": 1.3,
+   "tagged": "[gasp] I've got her. I've got her, Sam. [sniff] She's so small.",
+   "exaggeration": 0.8,
+   "cfg": 0.3,
+   "style": "crying, almost whispering, trembling",
+   "edit": [
+    "sad",
+    "sad",
+    "whisper"
+   ],
+   "grade": 5
+  },
+  "daniel_b1edd69f20": {
+   "text": "I let them drag the lake for three weeks, June. I let you hate that lake.",
+   "note": "Self-loathing confession on a tape. Drunk-tired, low, words dragging.",
+   "emotion": {
+    "sad": 0.5,
+    "melancholic": 0.3,
+    "disgusted": 0.1
+   },
+   "pace": 1.25,
+   "tagged": "I let them drag the lake for three weeks, June. [sniff] I let you hate that lake.",
+   "exaggeration": 0.7,
+   "style": "drunk-tired and ashamed, low, words dragging",
+   "edit": [
+    "depressed",
+    "slower"
+   ],
+   "grade": 4
+  },
+  "daniel_42f0d74e3f": {
+   "text": "I'm sorry, Junie. I'm so sorry. Tell her Dad's still here.",
+   "note": "His last words on the tape. Breaking down, voice catching on 'sorry'.",
+   "emotion": {
+    "sad": 0.75
+   },
+   "alpha": 0.9,
+   "pace": 1.3,
+   "tagged": "I'm sorry, Junie. [sniff] I'm so sorry. [sigh] Tell her Dad's still here.",
+   "exaggeration": 0.8,
+   "cfg": 0.25,
+   "style": "breaking down, sobbing, voice cracking",
+   "edit": [
+    "sad",
+    "sad",
+    "deeply"
+   ],
+   "grade": 5
+  },
+  "june_3e7e4d0400": {
+   "grade": 1,
+   "text": "Morning, Kestrel. You alive down there?"
+  },
+  "june_1062dd7d6c": {
+   "grade": 1,
+   "text": "That's the altitude. Give it a week and you'll be up with the birds."
+  },
+  "june_224fc45883": {
+   "grade": 1,
+   "text": "Pine martens. Or a bear. ...Probably a marten. Keep your food in the tin."
+  },
+  "june_8866c1d1ec": {
+   "grade": 2,
+   "text": "The lake does that to people. Funny you say that, though."
+  },
+  "june_9ee3ee6c32": {
+   "grade": 1,
+   "text": "Relay B today. North shore of Mirror Lake. Take the lake trail south of the cabin, it loops up past the old campsite."
+  },
+  "june_55d963e624": {
+   "grade": 1,
+   "text": "It's an easy walk. Bring a sandwich. Look at the water. That's an order from your coordinator."
+  },
+  "june_30f7b8fff7": {
+   "grade": 1,
+   "text": "Kestrel, Halvorsen. Rise and shine."
+  },
+  "june_395141eaab": {
+   "grade": 1,
+   "text": "Relay C sits on the hill above the old Kestrel Creek guard station. Go past the lake, cross the footbridge over the creek, and keep heading east."
+  },
+  "june_3f4ed5669e": {
+   "grade": 2,
+   "text": "The station's been empty a long time. Don't go poking around in the ruins, the floor's rotten through."
+  },
+  "june_a1a777d096": {
+   "grade": 2,
+   "text": "Uh-huh."
+  },
+  "june_c9b5f08a41": {
+   "grade": 3,
+   "text": "Nothing happened to it. People just stopped going there.",
+   "style": "evasive, a little too quick, closing the subject"
+  },
+  "june_74405ae0af": {
+   "grade": 1,
+   "text": "Kestrel. You there?"
+  },
+  "june_fae5d7b0c1": {
+   "grade": 2,
+   "text": "I know. Me neither."
+  },
+  "june_e8f735500a": {
+   "grade": 3,
+   "text": "Not on the radio, Sam. Not yet.",
+   "style": "quiet, firm, guarded, a warning underneath"
+  },
+  "june_960f709530": {
+   "grade": 2,
+   "text": "Last relay. D, at the Orrin Dam, south-east of you. Take the overlook trail and follow the reservoir around."
+  },
+  "june_c9837d0184": {
+   "grade": 2,
+   "text": "The fog's thick this morning. Stay on the trail."
+  },
+  "june_7c0e450c99": {
+   "grade": 3,
+   "text": "When it's done... I'll tell you everything. I promise you that.",
+   "style": "hesitant, sincere, low, a promise she means"
+  },
+  "june_e26506e5cc": {
+   "grade": 4,
+   "text": "Sam... Sam, are you there...",
+   "style": "frightened, breathless, calling into static, voice shaking"
+  },
+  "june_8d26a34f81": {
+   "grade": 5,
+   "text": "He's here, Sam. He's been sitting here this whole time. In his good coat.",
+   "style": "stunned, hushed, horrified, barely holding together"
+  },
+  "june_f6844b9e37": {
+   "grade": 5,
+   "text": "There's a shaft. There's a rope. She's down there. I know she is.",
+   "style": "urgent, frantic, breathing hard, certain"
+  },
+  "june_eade6ee38f": {
+   "grade": 4,
+   "text": "I'm going down to get her.",
+   "style": "quiet, resolute, trembling with determination"
+  },
+  "june_f4f444c3f7": {
+   "grade": 4,
+   "text": "...so quiet down here...",
+   "style": "whispering, dazed, distant, in awe"
+  },
+  "june_77e2c63dc3": {
+   "grade": 1,
+   "text": "Kestrel Cabin, this is Halvorsen Lookout. Anybody home?"
+  },
+  "june_111be865d0": {
+   "grade": 1,
+   "text": "Who's asking, she says. The person signing your checks, smart guy."
+  },
+  "june_fabe611313": {
+   "grade": 1,
+   "text": "Push the button on the side, Sam. The big one. Like a walkie-talkie."
+  },
+  "june_08edb5b80b": {
+   "grade": 1,
+   "text": "It's June. We talked on the phone. Welcome to the edge of the world."
+  },
+  "june_2c9eb4d05d": {
+   "grade": 1,
+   "text": "Step outside and look east. Way out, on the big peak past the rim — see the little tower? That's me."
+  },
+  "june_1fb4c1370f": {
+   "grade": 1,
+   "text": "Thirty miles as the crow flies. A lot closer as the radio flies."
+  },
+  "june_b8b664177a": {
+   "grade": 1,
+   "text": "Me, a woodstove, and a pair of binoculars older than you."
+  },
+  "june_7b1df2ed61": {
+   "grade": 1,
+   "text": "You read the letter? Relay A is up on Birch Ridge, west of you. Follow the trail past the woodpile, up through the aspens."
+  },
+  "june_397adcd1bd": {
+   "grade": 1,
+   "text": "And Sam — the sun goes down fast in the basin. Keep that flashlight on you."
+  },
+  "june_ecabc49af6": {
+   "grade": 1,
+   "text": "How's the climb?"
+  },
+  "june_a93b49e7f6": {
+   "grade": 2,
+   "text": "They do that up there. Something about the soil. Always the first to turn and the last to let go."
+  },
+  "june_3abd8dba34": {
+   "grade": 1,
+   "text": "You're at six thousand feet, flatlander. Breathe through your nose."
+  },
+  "june_db06032efb": {
+   "grade": 1,
+   "text": "Not these ones, you haven't."
+  },
+  "june_2c3c8b2d19": {
+   "grade": 2,
+   "text": "Can I tell you something? Most people who take a job like this are running from something."
+  },
+  "june_d0675a29f9": {
+   "grade": 2,
+   "text": "You don't have to tell me what."
+  },
+  "june_3363bcadaa": {
+   "grade": 1,
+   "text": "Later's good. We've got all summer."
+  },
+  "june_b3e06d19dd": {
+   "grade": 1,
+   "text": "Pausing. I like that. I might steal that."
+  },
+  "june_88eeb48098": {
+   "grade": 1,
+   "text": "Ha. Ask me again in a month."
+  },
+  "june_8083ba4f24": {
+   "grade": 1,
+   "text": "Whoa — there it is! I've got A on my board. Clean as a whistle. Nice work, Sam."
+  },
+  "june_06068e26e2": {
+   "grade": 1,
+   "text": "That's plenty for your first day. Head home and make some dinner. The sunset from your porch is the one thing in this job I can actually promise."
+  },
+  "june_02836676b3": {
+   "grade": 1,
+   "text": "You made it back before dark. I'm impressed. The last guy got lost twice."
+  },
+  "june_715e410294": {
+   "grade": 2,
+   "text": "...Figure of speech. Get some sleep, Sam. Big day tomorrow. Well. Medium day."
+  },
+  "june_232effedc4": {
+   "grade": 2,
+   "text": "What kind of something?"
+  },
+  "june_f63d57054b": {
+   "grade": 3,
+   "text": "I have to — I'll call you back.",
+   "style": "suddenly shaken, rushed, cutting herself off"
+  },
+  "daniel_9f525fd3ea": {
+   "grade": 4,
+   "text": "...forty-one... forty-two... forty-three..."
+  },
+  "daniel_0f807a6ca1": {
+   "grade": 4,
+   "text": "...Lil, if you can hear this... follow the light home..."
+  },
+  "daniel_34298a37f4": {
+   "grade": 4,
+   "text": "...Dad's still here... Dad's still here..."
+  },
+  "june_a6caeff0ca": {
+   "grade": 1,
+   "text": "Hear what? I had you loud and clear, then a burst of noise."
+  },
+  "june_92d5549099": {
+   "grade": 1,
+   "text": "That's skip. Atmospheric skip — signals bouncing off the ionosphere. You'll pick up truckers from Idaho, hams in Alaska. It happens in summer."
+  },
+  "june_e45f5fecf2": {
+   "grade": 2,
+   "text": "Skip always sounds close. That's what makes it creepy."
+  },
+  "june_90d0f1a407": {
+   "grade": 1,
+   "text": "Weird is the basin's middle name."
+  },
+  "june_8cb241a3c3": {
+   "grade": 1,
+   "text": "Head on home, Sam. You did good today."
+  },
+  "june_ae239ef2c8": {
+   "grade": 2,
+   "text": "Can I tell you something embarrassing?"
+  },
+  "june_b3e3c009ac": {
+   "grade": 2,
+   "text": "No. It's not about the voice."
+  },
+  "june_5f2c3f8d5d": {
+   "grade": 2,
+   "text": "Ten summers up here does things to a person."
+  },
+  "june_5aedc4cc92": {
+   "grade": 3,
+   "text": "Somebody has to watch the basin.",
+   "style": "quiet, sombre, a weight behind it"
+  },
+  "june_703b0ae136": {
+   "grade": 3,
+   "text": "It helps a little.",
+   "style": "soft, wistful, admitting something small"
+  },
+  "june_9a589dae6c": {
+   "grade": 2,
+   "text": "Goodnight, Kestrel."
+  },
+  "june_3c7e21ce66": {
+   "grade": 1,
+   "text": "You at the creek yet? There used to be cutthroat trout in there as long as your forearm."
+  },
+  "june_95cd382fdf": {
+   "grade": 2,
+   "text": "I used to. Someone I knew could catch them with his bare hands. Lie on the bank, tickle their bellies. I never believed it until I saw it."
+  },
+  "june_1c87e4423d": {
+   "grade": 1,
+   "text": "Heathen."
+  },
+  "june_448c7277f2": {
+   "grade": 3,
+   "text": "Where did you find that name?",
+   "style": "sharp, startled, suddenly cold and guarded"
+  },
+  "june_60bd913310": {
+   "grade": 3,
+   "text": "June is a common name, Sam.",
+   "style": "too casual, deflecting, a strained lightness"
+  },
+  "june_17b1114f8f": {
+   "grade": 3,
+   "text": "Fix the relay. Please. We'll talk later.",
+   "style": "tight, controlled, holding back tears"
+  },
+  "june_9bffcda237": {
+   "grade": 3,
+   "text": "Don't be sorry. Just... fix the relay.",
+   "style": "tired, softer, a crack in the voice"
+  },
+  "june_49eb8214aa": {
+   "grade": 3,
+   "text": "Good. Leave them. It's all rotten anyway.",
+   "style": "relieved but tense, clipped"
+  },
+  "daniel_62d88e5ea1": {
+   "grade": 4,
+   "text": "...the light's on, Lil. Can you see it? Follow the rails. Follow the rails home..."
+  },
+  "daniel_2c6f81b05d": {
+   "grade": 4,
+   "text": "...I'm sorry. I'm so sorry. I'm right here..."
+  },
+  "june_271a7887ba": {
+   "grade": 4,
+   "text": "...I heard it.",
+   "style": "shocked whisper, barely audible"
+  },
+  "june_896c777b71": {
+   "grade": 4,
+   "text": "I heard it that time.",
+   "style": "shaken, quiet, frightened certainty"
+  },
+  "june_5b57c56728": {
+   "grade": 4,
+   "text": "No. Go home, Sam. Please.",
+   "style": "pleading, frightened, almost begging"
+  },
+  "june_b01e8d64a5": {
+   "grade": 3,
+   "text": "...Are you hurt?",
+   "style": "worried, gentle, scared for him"
+  },
+  "june_d3294f72ac": {
+   "grade": 4,
+   "text": "Lock the door tonight, Sam. Push the table against it if you have to.",
+   "style": "urgent, serious, low, frightened"
+  },
+  "june_2d1e2bf615": {
+   "grade": 3,
+   "text": "I'll call you in the morning. I promise.",
+   "style": "reassuring through fear, soft"
+  },
+  "june_4cc7e08a05": {
+   "grade": 4,
+   "text": "Channel 3. ...Don't listen tonight, Sam. Just sleep.",
+   "style": "hushed, fearful, protective, pleading"
+  },
+  "daniel_9f378e850d": {
+   "grade": 4,
+   "text": "...good night, Lil. Good night, little bird. Dad's right here. Dad's still here..."
+  },
+  "june_2383680214": {
+   "grade": 2,
+   "text": "Old Orrin. They flooded the town in '58 for the dam. When the water's low you can walk the old streets."
+  },
+  "june_e0f3edb63f": {
+   "grade": 3,
+   "text": "Lily used to call it the drowned castle.",
+   "style": "tender, fragile, a sad smile"
+  },
+  "june_cff2c8c134": {
+   "grade": 3,
+   "text": "Fix the relay, Sam.",
+   "style": "flat, quiet, exhausted resolve"
+  },
+  "june_c42009be68": {
+   "grade": 2,
+   "text": "All four. I can see all four of them on my board."
+  },
+  "june_98f93f48c5": {
+   "grade": 3,
+   "text": "Thank you, Sam.",
+   "style": "quiet, heartfelt, close to tears"
+  },
+  "june_a9849c0559": {
+   "grade": 3,
+   "text": "Hollis was my name before I married him. I went back to it after.",
+   "style": "quiet, plain, carrying old pain"
+  },
+  "june_38856448b6": {
+   "grade": 3,
+   "text": "They shut the network down. And for nine years it was quiet.",
+   "style": "subdued, heavy, slow"
+  },
+  "june_2647c8871f": {
+   "grade": 3,
+   "text": "Then last October I heard him. Just for a second, under the static on my set. His voice. Counting.",
+   "style": "hushed, haunted, slow, remembering a fright"
+  },
+  "june_549f25d13d": {
+   "grade": 4,
+   "text": "One relay can hear a signal. Four relays can tell you where it's coming from. I couldn't walk down there myself. I couldn't... I can't go near that basin.",
+   "style": "steady at first, then breaking, ashamed and afraid"
+  },
+  "june_09c5269d9a": {
+   "grade": 3,
+   "text": "So I put an ad in the paper.",
+   "style": "quiet, guilty, small"
+  },
+  "june_0f3beed85e": {
+   "grade": 3,
+   "text": "Yes. I did. Would you have come if I'd told you the truth?",
+   "style": "defensive, guilty, a challenge in the voice"
+  },
+  "june_1b4547aa26": {
+   "grade": 3,
+   "text": "And you would have gotten back in your truck. Anyone would.",
+   "style": "resigned, sad, quiet"
+  },
+  "june_6dd2e133d0": {
+   "grade": 3,
+   "text": "The signal is coming from the Kestrel Mine. The place I circled on your map.",
+   "style": "grave, measured, quiet"
+  },
+  "june_974f99a72c": {
+   "grade": 3,
+   "text": "That was me, in your cabin. I came down two nights ago. I needed his old survey maps — they were under the floorboards. That cabin was ours, Sam. Before.",
+   "style": "confessing, ashamed, quiet, a little shaky"
+  },
+  "june_50429bcdf4": {
+   "grade": 3,
+   "text": "I'm sorry I frightened you.",
+   "style": "sincere apology, soft, regretful"
+  },
+  "june_da358412dd": {
+   "grade": 3,
+   "text": "I'm going to the mine.",
+   "style": "quiet, resolute, final"
+  },
+  "june_d69d6beec4": {
+   "grade": 3,
+   "text": "...Okay. In the morning.",
+   "style": "reluctant, giving in, soft"
+  },
+  "june_274d5650a9": {
+   "grade": 3,
+   "text": "I've wanted to find it for ten years.",
+   "style": "quiet, aching, ten years of longing"
+  },
+  "june_3b75ce5918": {
+   "grade": 3,
+   "text": "Go home, Sam. Get some rest. You've done more than anyone had a right to ask.",
+   "style": "warm, grateful, tired, a farewell feeling"
+  },
+  "june_782a83ef07": {
+   "grade": 2,
+   "text": "Sam. Are you awake?"
+  },
+  "june_84f538b1f2": {
+   "grade": 3,
+   "text": "I'm sorry. I couldn't wait. I'm already on the old mine road. I can see my breath.",
+   "style": "guilty, breathless, cold night air, nervous"
+  },
+  "june_1892dd6fc0": {
+   "grade": 3,
+   "text": "Don't follow me in the dark. I mean it. I'll call you at first light.",
+   "style": "firm, serious, protective, a little afraid"
+  },
+  "june_221f647932": {
+   "grade": 3,
+   "text": "I will. Goodnight, Kestrel.",
+   "style": "soft, tender, a goodbye she won't say"
+  },
+  "daniel_bd130e9cb5": {
+   "grade": 4,
+   "text": "June."
+  },
+  "daniel_b57f8b3dc0": {
+   "grade": 4,
+   "text": "If anyone ever finds this, I hope it's you. ...I hope it isn't."
+  },
+  "daniel_bb28a0e374": {
+   "grade": 4,
+   "text": "I didn't leave her at the campsite. I brought her up here. To the mine. She wanted to see the ore cart. I had a bottle in my pack."
+  },
+  "daniel_453f64e452": {
+   "grade": 4,
+   "text": "I sat down by the rails, and I closed my eyes. For a minute. Just a minute."
+  },
+  "daniel_498fe663e1": {
+   "grade": 5,
+   "text": "When I opened them she wasn't there. I found her flashlight at the edge of the shaft. Still on."
+  },
+  "daniel_d6f334d3a5": {
+   "grade": 4,
+   "text": "I couldn't get down to her. And when they came, I told them the campsite. I told them she went toward the lake."
+  },
+  "daniel_4fc78c1635": {
+   "grade": 4,
+   "text": "So I come here. And I sit with her. And I play the tapes, so she isn't alone in the dark."
+  },
+  "daniel_ff088633d1": {
+   "grade": 4,
+   "text": "I've set the deck to keep playing. After. Every night at nine."
+  },
+  "june_a09241ec67": {
+   "grade": 4,
+   "text": "...Sam?",
+   "style": "faint, weak, dazed, echoing"
+  },
+  "june_f1ac0dde88": {
+   "grade": 5,
+   "text": "It's quiet down here. It's so quiet.",
+   "style": "whispering, dazed, peaceful and broken"
+  },
+  "june_04f5b2445e": {
+   "grade": 5,
+   "text": "Don't come down, Sam. Go home. Turn the relays off for me. Let him rest.",
+   "style": "crying softly, gentle, letting go"
+  },
+  "june_824b075eff": {
+   "grade": 2,
+   "text": "I'm a lookout, Sam. I'm always up. What's wrong?"
+  },
+  "june_bc8e3253b4": {
+   "grade": 2,
+   "text": "Go outside and look up. Then tell me it's dark."
+  },
+  "june_ccceb213e8": {
+   "grade": 1,
+   "text": "Loud and clear, technician."
+  },
+  "june_274c797d0d": {
+   "grade": 2,
+   "text": "Goodnight, Sam."
+  },
+  "june_8625144e29": {
+   "grade": 3,
+   "text": "I'm here. I'm packing a bag. Flashlight, rope, thermos.",
+   "style": "determined, nervous, brisk"
+  },
+  "june_f65173d428": {
+   "grade": 3,
+   "text": "Isn't it funny? I've watched this basin through binoculars every day for nine years. I know every tree. I've never walked any of it.",
+   "style": "wistful, bittersweet, quiet amazement"
+  },
+  "june_fc218456d3": {
+   "grade": 1,
+   "text": "Halvorsen hears you, Kestrel. Keep at it."
+  },
+  "june_520cd700bd": {
+   "grade": 2,
+   "text": "...Kids, probably. People used to camp up on the ridge."
+  },
+  "june_3746a34212": {
+   "grade": 2,
+   "text": "Ten years is a long time in the woods. Bark heals over most things."
+  },
+  "june_1fcafd6b82": {
+   "grade": 2,
+   "text": "People leave all kinds of things out there."
+  },
+  "june_ca52f1cf41": {
+   "grade": 2,
+   "text": "Yeah."
+  },
+  "june_22cadd3baa": {
+   "grade": 2,
+   "text": "Thank you."
+  },
+  "june_2e8b315cde": {
+   "grade": 3,
+   "text": "Because it's not ours to move. That's all.",
+   "style": "quiet, firm, closing the subject, hurt underneath"
+  },
+  "june_9a8db75e94": {
+   "grade": 2,
+   "text": "It was a nice little station once. Somebody planted lilacs by the door. You can still find them in May if you know where to look."
+  },
+  "june_b9096145c1": {
+   "grade": 2,
+   "text": "I've been a lot of places, Sam."
+  },
+  "june_6206bd15e3": {
+   "grade": 1,
+   "text": "Every spring. The county fixes it in August, if they remember. Don't worry — if you need out, I can get a truck to the other side."
+  }
+ }
 }

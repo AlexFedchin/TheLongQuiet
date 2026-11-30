@@ -1,5 +1,6 @@
 """The Long Quiet — send chosen takes from an alternative engine to the game.
 
+    python scripts/voice/use.py --cast               every line from its cast engine (engine_for): best QA-passing take
     python scripts/voice/use.py --picks              use .cache/picks.json (saved from the bake-off page)
     python scripts/voice/use.py --engine indextts    take 0 of that engine for every line it has
     ... [--take 2] [--dry]
@@ -13,12 +14,29 @@ import os
 import shutil
 import sys
 
-from common import CACHE, ENGINES, TAKES, export
+from common import CACHE, ENGINES, TAKES, engine_for, export, load_direction, load_lines
 
 args = sys.argv[1:]
 dry = '--dry' in args
 choice = {}
-if '--picks' in args:
+if '--cast' in args:
+    direction = load_direction()
+    qa = {}
+    for e in os.listdir(ENGINES):
+        p = os.path.join(ENGINES, e, 'qa.json')
+        if os.path.exists(p):
+            qa.update({(e, os.path.basename(r['take'])): r for r in json.load(open(p, encoding='utf8'))})
+    for l in load_lines():
+        e = engine_for(l, direction)
+        folder = os.path.join(ENGINES, e)
+        takes = sorted(f for f in os.listdir(folder) if f.startswith(l['id'] + '_') and f[len(l['id']) + 1:-4].isdigit()) if os.path.isdir(folder) else []
+        # lowest word error wins; takes QA never saw rank last; ties go to the lowest take number
+        ranked = sorted(takes, key=lambda f: (qa.get((e, f[:-4]), {}).get('wer', 9), f))
+        if ranked:
+            choice[l['id']] = os.path.join(folder, ranked[0])
+        else:
+            print('NO TAKE for', l['id'], 'from', e)
+elif '--picks' in args:
     p = os.path.join(CACHE, 'picks.json')
     if not os.path.exists(p):
         sys.exit('no .cache/picks.json: press "Save picks" on the bake-off page and move the file there')

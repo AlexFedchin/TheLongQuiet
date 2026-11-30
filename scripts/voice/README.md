@@ -1,4 +1,41 @@
-# Voices: more emotional alternatives to Qwen3-TTS
+# Voices: The Long Quiet
+
+## Casting (the rule for every narration, now and later)
+
+Decided after the bake-off (Nov 2026): **Qwen3-TTS and IndexTTS lose on every line. Chatterbox classic wins calm lines, VoxCPM2 wins emotional ones.** The voice differs slightly between the two engines; with only two speaking characters that is acceptable.
+
+1. **Grade every line 1–5** for how much emotion it should carry (`"grade"` in `direction.json`):
+   - **1:** routine, chatty, light humour, directions ("Relay B today…", "Loud and clear, technician.")
+   - **2:** mild colour: wistful, curious, a little tired, gentle teasing with weight under it
+   - **3:** clearly emotional but held together: guarded, evasive, guilty, grave, tender about Lily
+   - **4:** strong: fear, pleading, grief close to the surface, haunted radio voices, Daniel's confession
+   - **5:** breaking: crying, horror, the shaft, "I've got her", Daniel's last words
+2. **Engine by grade** (`CAST` / `engine_for` in `common.py`):
+   - **1–2 → Chatterbox classic** (`engines/chatterbox.py --classic`; per-line `exaggeration`, default 0.5)
+   - **3–5 → VoxCPM2** (`engines/voxcpm.py`); every one of these lines needs a `style` (a plain-English acting direction, e.g. "whispering, dazed, peaceful and broken")
+   - `"engine": "<name>"` on a line overrides the rule. Use it rarely, and only after listening.
+3. **Never use Qwen3-TTS or IndexTTS for game lines.** `record.py` stays only because it designed the reference voices in `.cache/refs/`, which both engines clone.
+4. **When in doubt between 2 and 3, ask whether the line has a subtext the player should hear.** If yes, it's a 3 (VoxCPM2). If a dry, flat delivery is fine, it's a 2 (Chatterbox).
+
+For new or changed lines: run `extract_lines.mjs`, give each new line a `grade` (plus a `style` if grade ≥ 3), then:
+
+```powershell
+node scripts/voice/extract_lines.mjs
+scripts\voice\.cache\tools\venv-chatterbox\Scripts\python scripts\voice\engines\chatterbox.py --classic --cast
+scripts\voice\.cache\tools\venv-voxcpm\Scripts\python scripts\voice\engines\voxcpm.py --cast
+<venv-qwen>\python scripts\voice\qa.py --engine chatterbox-classic   # deletes failed takes; re-run the engine to replace them
+<venv-qwen>\python scripts\voice\qa.py --engine voxcpm
+<venv-qwen>\python scripts\voice\use.py --cast                       # best QA take per line -> .cache/takes/ -> export
+<venv-qwen>\python scripts\voice\pauses.py                           # align + export with punctuation-shaped pauses
+```
+
+`--cast` records 3 takes per line; `use.py --cast` keeps the one with the lowest Whisper word error (ties go to take 0). To swap a take you dislike, delete its file and re-run, or point the line at another take with `--picks`.
+
+Python needs the Windows certificate store on this PC (TLS is intercepted): the engine venvs have `pip-system-certs`; for `uv` set `UV_NATIVE_TLS=1`.
+
+---
+
+# Background: the alternatives that were compared
 
 The game's voices are currently Qwen3-TTS (`record.py`): one designed reference per character, every line cloned from it. That keeps the voice consistent, but every line is cloned from the same calm reference, so grief, fear and tears all come out flat.
 

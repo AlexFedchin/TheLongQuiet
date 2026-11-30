@@ -100,6 +100,21 @@ def plain(text):
     return re.sub(r'\s*\[[^\]]+\]\s*', ' ', text).strip()
 
 
+# Casting rule (see README "Casting"): calm lines -> Chatterbox classic, emotional lines -> VoxCPM2.
+# grade = the line's emotional intensity 1-5 in direction.json. Qwen3-TTS is retired.
+CAST = {1: 'chatterbox-classic', 2: 'chatterbox-classic', 3: 'voxcpm', 4: 'voxcpm', 5: 'voxcpm'}
+
+
+def engine_for(line, direction):
+    """The engine that voices this line in the game, from its grade (or an explicit "engine" override)."""
+    e = direction['lines'].get(line['id'], {})
+    if 'engine' in e:
+        return e['engine']
+    if 'grade' not in e:
+        sys.exit(f"{line['id']} has no grade in direction.json: grade it 1-5 (see README, Casting)")
+    return CAST[int(e['grade'])]
+
+
 def run_engine(engine, generate, argv=None, setup=None):
     """Shared CLI for scripts/voice/engines/*.py.
 
@@ -109,6 +124,7 @@ def run_engine(engine, generate, argv=None, setup=None):
 
       default            the bake-off lines listed in direction.json, 3 takes each
       --all              every line in the script (1 take each unless --takes)
+      --cast             the lines this engine is cast for (engine_for), 3 takes each
       --ids a,b          just these line ids
       --only june|daniel one character
       --takes N          takes per line
@@ -120,6 +136,8 @@ def run_engine(engine, generate, argv=None, setup=None):
     if '--ids' in args:
         ids = set(args[args.index('--ids') + 1].split(','))
         lines = [l for l in lines if l['id'] in ids]
+    elif '--cast' in args:
+        lines = [l for l in lines if engine_for(l, direction) == engine]
     elif '--all' not in args:
         bake = direction['bakeoff']
         lines = sorted([l for l in lines if l['id'] in bake], key=lambda l: bake.index(l['id']))
@@ -171,7 +189,10 @@ def export(retime=True):
             retimed += ok
         total += 1
         a = loudness(a, -17.0 if l['who'] == 'J' else -19.0)
-        sf.write(os.path.join(OUT, l['id'] + '.ogg'), a, sr, format='OGG', subtype='VORBIS')
+        # libsndfile's Vorbis encoder overflows the stack on one big write (48 kHz VoxCPM2 takes): write in blocks
+        with sf.SoundFile(os.path.join(OUT, l['id'] + '.ogg'), 'w', sr, 1, format='OGG', subtype='VORBIS') as f:
+            for i in range(0, len(a), 4096):
+                f.write(a[i:i + 4096])
         index[l['who'] + '|' + l['text']] = {'file': l['id'] + '.ogg', 'dur': round(len(a) / sr, 2)}
     json.dump(index, open(os.path.join(OUT, 'lines.json'), 'w', encoding='utf8'), indent=0, ensure_ascii=False)
     print('exported', len(index), 'lines to', OUT, f'(pauses retimed on {retimed}/{total})' if retime else '(raw pauses)', flush=True)
