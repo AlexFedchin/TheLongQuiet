@@ -4,7 +4,7 @@ import { GeoBuilder, mat4, textTexture, blobGeometry } from '../engine/geo.js';
 import { makeRng } from './noise.js';
 import { POI, MINE, TOWER_FAR, RESERVOIR, heightAt, farHeight, buildWorld, PATHS, catmull } from './layout.js';
 import { rockGeometry } from './vegetation.js';
-import { PAL, C, V, frameAt } from './propkit.js';
+import { PAL, C, V, frameAt, signBoard } from './propkit.js';
 import { buildCabin } from './cabin.js';
 import { buildDamHouse, buildMine } from './interiors.js';
 
@@ -174,13 +174,9 @@ function buildRepeater(ctx, k) {
   ctx.dynamic['beacon_' + k] = beacon;
   // sign
   const tex = textTexture([{ t: 'U.S. FOREST SERVICE', size: 30 }, { t: `KESTREL BASIN RELAY ${k}`, size: 40 }, { t: 'AUTHORIZED PERSONNEL ONLY', size: 22 }], { w: 512, h: 220, bg: '#3e5a40', fg: '#efe6c8', border: '#efe6c8' });
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.43), new THREE.MeshLambertMaterial({ map: tex }));
-  sign.position.copy(f.toWorld(-0.3, 0.95, 1.62));
-  sign.rotation.y = f.rot;
-  ctx.root.add(sign);
+  signBoard(ctx.root, tex, f, -0.3, 0.95, 1.62, 0, 1.06, 0.46, { d: 0.04, edge: '#2c3a2c' });
   const sb = new GeoBuilder();
-  sb.boxAt(1.06, 0.48, 0.04, -0.3, 0.95, 1.6, PAL.plankDark, 0, 0, 0, f.m);
-  sb.boxAt(0.06, 0.95, 0.06, -0.3, 0.47, 1.57, PAL.plankDark, 0, 0, 0, f.m);
+  sb.boxAt(0.06, 0.95, 0.06, -0.3, 0.47, 1.565, PAL.plankDark, 0, 0, 0, f.m);
   ctx.addMesh(sb);
   ctx.box(f, 0, 0, 1.1, 1.1, 0, -1, 14, { walk: false });
   ctx.box(f, 1.6, 0.2, 0.45, 0.3, 0, -1, 1.7, { walk: false });
@@ -235,11 +231,7 @@ function buildStation(ctx) {
   b.boxAt(0.12, 2.0, 0.12, 0, 1.0, D / 2 + 3, PAL.plankDark, 0, 0, 0, f.m);
   ctx.addMesh(b);
   const tex = textTexture([{ t: 'KESTREL CREEK', size: 46 }, { t: 'GUARD STATION', size: 38 }, { t: 'EST. 1931', size: 24 }], { w: 512, h: 256, bg: '#5a3a24', fg: '#d8c8a0', border: '#d8c8a0' });
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.7), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
-  sign.position.copy(f.toWorld(0, 1.8, D / 2 + 3.08));
-  sign.rotation.y = f.rot;
-  sign.rotation.z = 0.06;
-  ctx.root.add(sign);
+  signBoard(ctx.root, tex, f, 0, 1.8, D / 2 + 3.09, 0, 1.4, 0.7, { d: 0.05, rz: 0.06, back: true });
   ctx.box(f, 0, 0, W / 2 + 0.2, D / 2 + 0.2, 0, -2, 0.35, {});
   ctx.box(f, 0, -D / 2, W / 2, 0.25, 0, 0.3, 3, { walk: false });
   ctx.box(f, W / 2, 0, 0.25, D / 2, 0, 0.3, 3, { walk: false });
@@ -427,10 +419,7 @@ function buildTown(ctx) {
   sb.boxAt(0.12, 1.6, 0.12, 0.8, 0.8, 0, PAL.plankDark, 0, 0, 0, sf.m);
   ctx.addMesh(sb);
   const tex = textTexture([{ t: 'SITE OF OLD ORRIN', size: 40 }, { t: 'POP. 212 · FLOODED 1958', size: 26 }], { w: 512, h: 200, bg: '#6a4a2c', fg: '#e8d8b0', border: '#e8d8b0' });
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.7), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
-  sign.position.copy(sf.toWorld(0, 1.3, 0.07));
-  sign.rotation.y = sf.rot;
-  ctx.root.add(sign);
+  signBoard(ctx.root, tex, sf, 0, 1.3, 0.085, 0, 1.8, 0.7, { d: 0.045, back: true });
 
   // church steeple in the water
   const S = POI.steeple;
@@ -464,7 +453,7 @@ function signPost(ctx, x, z, ry, lines, w = 1.5) {
   lines.forEach((l, i) => {
     const tex = textTexture([l], { w: 512, h: 96, bg: '#6a4628', fg: '#efdfb4', size: 44 });
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.28, 0.05), [null, null, null, null, new THREE.MeshLambertMaterial({ map: tex }), new THREE.MeshLambertMaterial({ map: tex })].map((mm) => mm || new THREE.MeshLambertMaterial({ color: '#5a3a20' })));
-    m.position.copy(f.toWorld(0, 1.75 - i * 0.34, 0.1));
+    m.position.copy(f.toWorld(0, 1.75 - i * 0.34, 0.135));
     m.rotation.y = f.rot + (i % 2 ? 0.05 : -0.04);
     m.castShadow = true;
     ctx.root.add(m);
@@ -531,10 +520,10 @@ function buildRoadGate(ctx) {
   for (let i = 0; i < 6; i++) b.beam(f.toWorld(-4 + i * 1.6, 0.3, 3 + (i % 2)), f.toWorld(-3 + i * 1.6, 0.4, 6 + (i % 3)), 0.5, PAL.log, null, 7);
   ctx.addMesh(b);
   const tex = textTexture([{ t: 'ROAD CLOSED', size: 52 }, { t: 'WASHOUT AHEAD', size: 30 }], { w: 512, h: 200, bg: '#e8e0c8', fg: '#1a1a1a', border: '#d0302a' });
-  const s = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.55), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
-  s.position.copy(f.toWorld(0, 1.5, 0));
-  s.rotation.y = f.rot;
-  ctx.root.add(s);
+  signBoard(ctx.root, tex, f, 0, 1.5, 0, 0, 1.4, 0.55, { d: 0.035, back: true, edge: '#d8d0b8' });
+  const gb = new GeoBuilder();
+  for (const x of [-0.45, 0.45]) gb.boxAt(0.05, 0.22, 0.03, x, 1.13, 0, PAL.metal, 0, 0, 0, f.m);
+  ctx.addMesh(gb);
   ctx.box(f, 0, 0, 3.2, 0.2, 0, -1, 1.2, { walk: false });
   ctx.interact('road_gate', f.toWorld(0, 1.2, -0.8), { label: 'Read sign', radius: 2.5, report: true });
   // kiosk board
@@ -545,10 +534,7 @@ function buildRoadGate(ctx) {
   k.boxAt(2.9, 0.12, 1.0, 0, 2.65, 0, PAL.roof, 0, 0.25, 0, kf.m);
   ctx.addMesh(k);
   const kt = textTexture([{ t: 'KESTREL BASIN', size: 54 }, { t: 'WILDERNESS AREA', size: 34 }, { t: 'Pack it in · Pack it out', size: 22 }], { w: 512, h: 300, bg: '#5a3a22', fg: '#efdfb4', border: '#efdfb4' });
-  const km = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.3), new THREE.MeshLambertMaterial({ map: kt, side: THREE.DoubleSide }));
-  km.position.copy(kf.toWorld(0, 1.6, 0.02));
-  km.rotation.y = kf.rot;
-  ctx.root.add(km);
+  signBoard(ctx.root, kt, kf, 0, 1.6, 0, 0, 2.2, 1.3, { d: 0.06, back: true });
   ctx.box(kf, 0, 0, 1.3, 0.15, 0, -1, 2.6, { walk: false });
 }
 

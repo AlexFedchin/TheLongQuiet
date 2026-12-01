@@ -162,14 +162,18 @@ export function textTexture(lines, opts = {}) {
   x.font = `${opts.weight || 700} ${size}px ${opts.font || '"Josefin Sans", sans-serif'}`;
   const lh = size * 1.18;
   const y0 = h / 2 - ((lines.length - 1) * lh) / 2;
+  const maxW = w - (opts.border ? 64 : 36);
   lines.forEach((l, i) => {
-    if (typeof l === 'object') {
-      x.font = `${l.weight || 700} ${l.size || size}px ${l.font || opts.font || '"Josefin Sans", sans-serif'}`;
-      x.fillText(l.t, w / 2, y0 + i * lh);
-    } else x.fillText(l, w / 2, y0 + i * lh);
+    const o = typeof l === 'object' ? l : { t: l };
+    // shrink a line until it fits inside the board (and its border)
+    let sz = o.size || size;
+    const font = () => `${o.weight || opts.weight || 700} ${sz}px ${o.font || opts.font || '"Josefin Sans", sans-serif'}`;
+    x.font = font();
+    while (sz > 10 && x.measureText(o.t).width > maxW) { sz -= 2; x.font = font(); }
+    x.fillText(o.t, w / 2, y0 + i * lh + sz * 0.06); // Josefin sits high in its em box
   });
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 16; // clamped to what the GPU supports; keeps text readable at grazing angles
   return t;
 }

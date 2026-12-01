@@ -81,8 +81,23 @@ export function chair(b, f, x, y, z, ry, color = PAL.plank, dark = PAL.plankDark
   return m;
 }
 
+// A sign board: a thin box whose front (and optionally back) face carries the painted text. The text is part of the
+// board itself, so there is no second surface a hair away from it to z-fight and flicker.
+export function signBoard(parent, texture, f, x, y, z, ry, w, h, opts = {}) {
+  const face = new THREE.MeshLambertMaterial({ map: texture });
+  const edge = new THREE.MeshLambertMaterial({ color: opts.edge || '#4a3020' });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, opts.d || 0.045), [edge, edge, edge, edge, face, opts.back ? face : edge]);
+  m.position.copy(f.toWorld(x, y, z));
+  m.rotation.set(opts.rx || 0, f.rot + ry, opts.rz || 0, 'YXZ');
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
 export function texturedPlane(parent, texture, f, x, y, z, ry, w, h, opts = {}) {
-  const mat = new THREE.MeshLambertMaterial({ map: texture, side: opts.double ? THREE.DoubleSide : THREE.FrontSide, transparent: !!opts.transparent });
+  // planes sit on walls and boards: a depth offset keeps them in front of the surface behind instead of flickering
+  const mat = new THREE.MeshLambertMaterial({ map: texture, side: opts.double ? THREE.DoubleSide : THREE.FrontSide, transparent: !!opts.transparent, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   m.position.copy(f.toWorld(x, y, z));
   m.rotation.set(opts.rx || 0, f.rot + ry, opts.rz || 0, 'YXZ');

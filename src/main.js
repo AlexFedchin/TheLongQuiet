@@ -46,6 +46,12 @@ class Game {
     this.ui.progress(0.05, 'Surveying the basin');
     await frame();
 
+    // canvas-painted signs and the map use the web fonts: load them first, or the canvases fall back to Arial
+    await Promise.race([
+      Promise.all(['700 40px "Josefin Sans"', '400 40px "Josefin Sans"', '400 40px "Special Elite"', 'italic 600 40px "Cormorant Garamond"', 'italic 400 40px "Cormorant Garamond"', '700 40px "Cormorant Garamond"']
+        .map((f) => document.fonts.load(f).catch(() => null))),
+      wait(4),
+    ]);
     installAtmosphere();
     this.canvas = document.getElementById('game');
     this.renderer = new Renderer(this.canvas);
