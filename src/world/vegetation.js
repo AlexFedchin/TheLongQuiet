@@ -62,28 +62,129 @@ function pushSoft(b, pts, cols, H, under = false) {
   }
 }
 
+// Birch bark, painted once: chalky cream bark with a faint pink-grey cast, rows of dark horizontal lenticels, black
+// chevron scars where old branches fell, peeling curls, and the dark fissured bark birches grow near the ground.
+// The top-left 8x8 corner stays plain white: crown foliage maps there so the texture leaves its vertex colours alone.
+let barkTex = null;
+function birchBarkTexture() {
+  if (barkTex) return barkTex;
+  const W = 256, H = 2048;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const r = makeRng(1717);
+  // base: off-white with soft vertical streaks
+  x.fillStyle = '#e9e4d8';
+  x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 160; i++) {
+    const px = r() * W, w = 6 + r() * 30;
+    x.fillStyle = `rgba(${150 + r() * 60},${140 + r() * 50},${130 + r() * 50},${0.04 + r() * 0.06})`;
+    x.fillRect(px, 0, w, H);
+  }
+  // pinkish / grey blotches
+  for (let i = 0; i < 420; i++) {
+    const px = r() * W, py = r() * H, rw = 8 + r() * 46, rh = 4 + r() * 22;
+    x.fillStyle = r() < 0.5 ? `rgba(200,170,160,${0.08 + r() * 0.12})` : `rgba(120,118,110,${0.06 + r() * 0.1})`;
+    x.beginPath(); x.ellipse(px, py, rw, rh, 0, 0, Math.PI * 2); x.fill();
+  }
+  // lenticels: thin dark horizontal dashes, denser and longer towards the base
+  for (let i = 0; i < 2000; i++) {
+    const py = Math.pow(r(), 0.8) * H;
+    const low = py / H; // 1 = ground (canvas y grows downward; v=0 is the trunk base)
+    const px = r() * W, len = 5 + r() * 16 + low * 10;
+    x.strokeStyle = `rgba(40,34,30,${0.3 + r() * 0.4})`;
+    x.lineWidth = 0.8 + r() * 1.3;
+    x.beginPath(); x.moveTo(px, py); x.lineTo(px + len, py + (r() - 0.5) * 1.5); x.stroke();
+    if (px + len > W) { x.beginPath(); x.moveTo(px - W, py); x.lineTo(px + len - W, py); x.stroke(); }
+  }
+  // branch scars: black chevrons ("eyes") with a knot
+  for (let i = 0; i < 34; i++) {
+    const px = r() * W, py = r() * H * 0.88, w = 14 + r() * 28, h = 6 + r() * 11;
+    for (const ox of [0, -W, W]) {
+      x.fillStyle = 'rgba(28,24,22,0.92)';
+      x.beginPath();
+      x.moveTo(px + ox - w, py - h * 0.2);
+      x.quadraticCurveTo(px + ox, py + h * 1.3, px + ox + w, py - h * 0.2);
+      x.quadraticCurveTo(px + ox, py + h * 0.4, px + ox - w, py - h * 0.2);
+      x.fill();
+      x.beginPath(); x.ellipse(px + ox, py - h * 0.5, 3 + r() * 3, 2 + r() * 2, 0, 0, Math.PI * 2); x.fill();
+    }
+  }
+  // peeling curls: light strips with a shadowed edge
+  for (let i = 0; i < 40; i++) {
+    const px = r() * W, py = r() * H * 0.9, w = 10 + r() * 30;
+    x.fillStyle = 'rgba(250,246,238,0.9)';
+    x.fillRect(px, py, w, 3 + r() * 3);
+    x.fillStyle = 'rgba(120,90,70,0.5)';
+    x.fillRect(px, py + 4, w, 1.5);
+  }
+  // the base: dark, rough, fissured bark climbing ~1.5 m with a ragged edge
+  const baseH = H * 0.085;
+  for (let px = 0; px < W; px += 2) {
+    const top = H - baseH * (0.6 + 0.4 * Math.sin(px * 0.07) * Math.sin(px * 0.023 + 1)) - r() * 40;
+    const g = x.createLinearGradient(0, top, 0, H);
+    g.addColorStop(0, 'rgba(60,52,46,0)'); g.addColorStop(0.25, 'rgba(60,52,46,0.85)'); g.addColorStop(1, 'rgba(38,33,29,1)');
+    x.fillStyle = g;
+    x.fillRect(px, top, 2, H - top);
+  }
+  for (let i = 0; i < 90; i++) { // vertical fissures in the base
+    const px = r() * W, py = H - r() * baseH;
+    x.strokeStyle = `rgba(15,12,10,${0.5 + r() * 0.4})`; x.lineWidth = 1 + r() * 2;
+    x.beginPath(); x.moveTo(px, py); x.lineTo(px + (r() - 0.5) * 6, py - 20 - r() * 60); x.stroke();
+  }
+  x.fillStyle = '#ffffff';
+  x.fillRect(0, 0, 8, 8);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  barkTex = t;
+  return t;
+}
+
 function aspenGeometry(rng, far = false) {
   const b = new GeoBuilder();
   const H = 13;
-  const bark = C('#d8d2c2');
-  const barkDark = C('#3a3530');
-  const trunk = new THREE.CylinderGeometry(0.12, 0.2, H * 0.8, far ? 4 : 7, far ? 1 : 6);
-  b.addGeometry(trunk, mat4(0, H * 0.4, 0), (x, y, z) => {
-    // dark eye-shaped bark marks
-    const m = Math.sin(y * 7.3 + Math.atan2(z, x) * 2.0) > 0.86 ? 1 : 0;
-    return m ? barkDark : bark;
-  });
+  const white = C('#ffffff');
+  // trunk: tapered, a little crooked, UV-mapped to the bark (u around, v up the trunk)
+  const radial = far ? 5 : 10, rows = far ? 3 : 10;
+  const trunkH = H * 0.82;
+  const trunk = new THREE.CylinderGeometry(0.11, 0.21, trunkH, radial, rows);
+  const tp = trunk.attributes.position;
+  const lean = (rng() - 0.5) * 0.25, wob = rng() * 6;
+  for (let i = 0; i < tp.count; i++) {
+    const y = tp.getY(i) + trunkH / 2, t = y / trunkH;
+    const flare = 1 + Math.max(0, 0.18 - t) * 2.2; // root flare
+    tp.setX(i, tp.getX(i) * flare + lean * t * t * 1.4 + Math.sin(t * 7 + wob) * 0.05);
+    tp.setZ(i, tp.getZ(i) * flare + Math.cos(t * 5 + wob) * 0.05);
+  }
+  trunk.computeVertexNormals();
+  b.addGeometry(trunk, mat4(0, trunkH / 2, 0), white, { uvScale: [1, 1] });
+  trunk.dispose();
+  if (!far) {
+    // a few thin, dark-tipped branches reaching up into the crown
+    for (let i = 0; i < 6; i++) {
+      const y = H * (0.48 + rng() * 0.3), a = rng() * Math.PI * 2, L = 1.2 + rng() * 1.4;
+      const s = new THREE.Vector3(lean * (y / trunkH) ** 2 * 1.4, y, 0);
+      const e = s.clone().add(new THREE.Vector3(Math.cos(a) * L, L * (0.6 + rng() * 0.5), Math.sin(a) * L));
+      const g = new THREE.CylinderGeometry(0.02, 0.055, s.distanceTo(e), 5, 1);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), e.clone().sub(s).normalize());
+      b.addGeometry(g, new THREE.Matrix4().compose(s.clone().add(e).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)), white, { uvScale: [0.3, 0.12] });
+      g.dispose();
+    }
+  }
   const leafA = C('#c8b846'), leafB = C('#e0b648'), leafC = C('#9fae46');
-  const blobs = far ? 3 : 7;
+  const blobs = far ? 3 : 8;
   for (let i = 0; i < blobs; i++) {
-    const r = (far ? 2.4 : 1.5 + rng() * 1.1);
+    const r = (far ? 2.4 : 1.4 + rng() * 1.1);
     const g = blobGeometry(r, far ? 0 : 1, rng, 0.28, 0.85);
-    const a = rng() * Math.PI * 2, d = far ? 0.6 : 0.6 + rng() * 1.3;
-    const y = H * (0.55 + (far ? i * 0.14 : rng() * 0.42));
+    const a = rng() * Math.PI * 2, d = far ? 0.6 : 0.6 + rng() * 1.4;
+    const y = H * (0.58 + (far ? i * 0.13 : rng() * 0.4));
     const leaf = leafA.clone().lerp(rng() < 0.5 ? leafB : leafC, rng());
-    const center = new THREE.Vector3(Math.cos(a) * d, y, Math.sin(a) * d);
+    const center = new THREE.Vector3(Math.cos(a) * d + lean * 0.8, y, Math.sin(a) * d);
     b.addGeometry(g, mat4(center.x, center.y, center.z, rng() * 6), (lx, ly, lz) => leaf.clone().multiplyScalar(0.72 + 0.4 * (ly / r * 0.5 + 0.5)), {
       normalFn: (v, n) => { n.set(v.x, (v.y - H * 0.72) * 0.8, v.z).normalize(); },
+      uv: [0.004, 0.998], // plain white corner of the bark texture
     });
     g.dispose();
   }
@@ -154,8 +255,8 @@ export function logGeometry(rng, len = 7) {
 }
 
 // ---------------------------------------------------------------- wind material
-export function vegetationMaterial({ height = 18, sway = 0.6, flutter = 0 } = {}) {
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+export function vegetationMaterial({ height = 18, sway = 0.6, flutter = 0, map = null } = {}) {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = ATMOS.uTime;
     shader.uniforms.uWind = ATMOS.uWind;
@@ -175,7 +276,7 @@ export function vegetationMaterial({ height = 18, sway = 0.6, flutter = 0 } = {}
         transformed.z += sway * hgt * hgt * ${(sway * 0.6).toFixed(2)} * cos(ph);
         ${flutter > 0 ? `transformed += normal * sin(uTime * 9.0 + position.x * 3.0 + position.y * 2.0 + ph) * ${flutter.toFixed(3)} * uWind * hgt;` : ''}`);
   };
-  mat.customProgramCacheKey = () => `veg-${height}-${sway}-${flutter}`;
+  mat.customProgramCacheKey = () => `veg-${height}-${sway}-${flutter}-${map ? 'map' : ''}`;
   return mat;
 }
 
@@ -196,7 +297,7 @@ export function createVegetation(colliders, quality = 'high') {
     fir: { near: pineGeometry({ H: 18, tiers: 8, rMax: 3.6, rng, colors: firC }), far: pineGeometry({ H: 18, rMax: 3.6, rng, far: true, colors: firC }), mat: vegetationMaterial({ height: 18, sway: 0.5 }), r: 0.42 },
     spruce: { near: pineGeometry({ H: 20, tiers: 10, rMax: 2.7, seg: 9, rng, colors: spruceC }), far: pineGeometry({ H: 20, rMax: 2.7, rng, far: true, colors: spruceC }), mat: vegetationMaterial({ height: 20, sway: 0.45 }), r: 0.4 },
     young: { near: pineGeometry({ H: 6, tiers: 5, rMax: 1.9, seg: 8, rng, colors: youngC }), far: pineGeometry({ H: 6, rMax: 1.9, rng, far: true, colors: youngC }), mat: vegetationMaterial({ height: 6, sway: 0.25 }), r: 0.18 },
-    aspen: { near: aspenGeometry(rng), far: aspenGeometry(rng, true), mat: vegetationMaterial({ height: 13, sway: 0.55, flutter: 0.05 }), r: 0.22 },
+    aspen: { near: aspenGeometry(rng), far: aspenGeometry(rng, true), mat: vegetationMaterial({ height: 13, sway: 0.55, flutter: 0.05, map: birchBarkTexture() }), r: 0.22 },
     snag: { near: snagGeometry(rng), far: snagGeometry(rng), mat: vegetationMaterial({ height: 15, sway: 0.08 }), r: 0.3 },
     burnt: { near: snagGeometry(rng, true), far: snagGeometry(rng, true), mat: vegetationMaterial({ height: 11, sway: 0.05 }), r: 0.3 },
     bush: { near: bushGeometry(rng, 0), far: null, mat: vegetationMaterial({ height: 1.5, sway: 0.06 }), r: 0, nearOnly: true },
@@ -350,7 +451,7 @@ export function createVegetation(colliders, quality = 'high') {
         // give untinted species a neutral tint so instanceColor is consistent
       }
       const nm = make(nearGeo, cast);
-      if (sp.startsWith('rock')) nm.userData.rock = true;
+      nm.userData.sp = sp.startsWith('rock') ? 'rock' : sp;
       entry.near.push(nm);
       if (farGeo && farGeo !== nearGeo) entry.far.push(make(farGeo, false));
       else if (farGeo === nearGeo) entry.nearShared = true;

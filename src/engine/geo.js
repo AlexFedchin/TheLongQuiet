@@ -41,7 +41,9 @@ export class GeoBuilder {
       if (gc && opts.multiplyVertexColor) {
         this.col.push(cc.r * gc.getX(i), cc.g * gc.getY(i), cc.b * gc.getZ(i));
       } else this.col.push(cc.r, cc.g, cc.b);
-      if (uv) this.uv.push(uv.getX(i), uv.getY(i)); else this.uv.push(0, 0);
+      if (opts.uv) this.uv.push(opts.uv[0], opts.uv[1]); // constant uv (e.g. a plain texel of an atlas)
+      else if (uv) this.uv.push(uv.getX(i) * (opts.uvScale ? opts.uvScale[0] : 1), uv.getY(i) * (opts.uvScale ? opts.uvScale[1] : 1));
+      else this.uv.push(0, 0);
     }
     if (g !== geo) g.dispose();
     return this;
