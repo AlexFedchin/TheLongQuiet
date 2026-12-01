@@ -1136,7 +1136,7 @@ export class Story {
       const along = _v.dot(fwd);
       if (along < 1) continue;
       const perp = Math.sqrt(Math.max(0, dist * dist - along * along));
-      if (perp > 0.7 + dist * 0.08) continue;
+      if (perp > 1.0 + dist * 0.1) continue;
       if (perp < bs) { bs = perp; best = a.kind; }
     }
     return best;

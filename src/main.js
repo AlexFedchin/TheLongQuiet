@@ -883,6 +883,7 @@ class Game {
         this.wildlife.spawnAt(kind, p0.x + f.x * d + r.x * side, p0.z + f.z * d + r.z * side, Math.atan2(-f.x, -f.z) + 1.2 * side);
       }
       this.wildlife.flee = false;
+      if (H.aimdeer) { const d = this.wildlife.animals.find((a) => a.kind === 'deer'); if (d) { const dx = d.pos.x - p0.x, dz = d.pos.z - p0.z; this.player.yaw = Math.atan2(-dx, -dz); this.player.pitch = Math.atan2(d.pos.y + 1.0 - (this.player.pos.y + 1.68), Math.hypot(dx, dz)); } }
     }
     if (H.bedpose) { // debug: the sleep sequence's camera poses (bedpose=sit|lie, lids=0..1, blur=0..1)
       const B = POI.cabin.bed;
@@ -898,6 +899,12 @@ class Game {
     if (H.intro) { this.music.play('intro'); setTimeout(() => this.playIntro(), 100); }
     if (H.raintest) { const L = this.fx.rain.near; L.mat.uniforms.uWidth.value = 0.3; L.mat.uniforms.uAlpha.value = 1; console.warn('[DBG] rain near visible', L.mesh.visible, 'count', L.mesh.geometry.instanceCount, 'in scene', !!L.mesh.parent, L.mesh.parent && L.mesh.parent.parent === this.scene); setTimeout(() => console.warn('[DBG] later visible', L.mesh.visible, 'amt', L.mat.uniforms.uAmt.value, 'time', L.mat.uniforms.uTime.value.toFixed(2)), 5000); }
     if (H.mess) { this.story.s.flags.cabinMess = true; this.story.s.day = 3; this.story.applyEnvironment(); }
+    // side-content staging: side (Lily's map + 2 treasures, 2 animals logged), phase=<phase>, obj=<objective key>, journal
+    if (H.side) { const s = this.story.s; s.flags.lilyMap = true; s.lily = [1, 3]; s.wildlife = ['deer', 'hare']; s.bestSkip = 5; s.notes.push('lily_map', 'assignment_note'); this.story.applyEnvironment(); }
+    if (H.phase) this.story.s.phase = H.phase;
+    if (H.obj) this.story.setObjective(H.obj);
+    if (H.crate) { this.story.s.day = 2; this.story.s.phase = 'supplies'; this.story.applyEnvironment(); }
+    if (H.journal) setTimeout(() => this.ui.showJournal(true, this.story), 500);
     this.player.enabled = true;
     if (H.flash) { this.player.hasFlashlight = true; this.player.setFlashlight(true); }
     this.ui.showHUD(!H.nohud);
