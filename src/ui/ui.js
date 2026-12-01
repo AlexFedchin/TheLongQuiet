@@ -263,6 +263,7 @@ export class UI {
           window.removeEventListener('keydown', onKey, true);
           L.classList.add('hidden');
           setTimeout(() => { this.modal = null; }, 50);
+          if (this.onNoteClosed) this.onNoteClosed(); // still inside the key press: the game can take the mouse back
           resolve();
         }
       };

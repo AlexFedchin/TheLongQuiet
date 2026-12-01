@@ -106,6 +106,7 @@ class Game {
     this.audio = new AudioEngine();
     this.music = new Music(this.audio);
     this.ui.sound = { hover: () => this.audio.uiHover(), click: () => this.audio.uiClick() };
+    this.ui.onNoteClosed = () => { if (this.state === 'play' && !this.ui.journalOpen && !this.ui.mapOpen) this.player.lock(); };
     this.story = new Story(this);
     this.dlg = new Dialogue(this.ui, this.audio, this.story);
     this.dlg.voices = new VoiceBank(this.audio);
@@ -840,6 +841,7 @@ class Game {
         console.warn('[PICK]', pt, hits.map((h) => { const chain = []; for (let o = h.object; o && o !== this.scene; o = o.parent) chain.push((o.name || o.type) + (o.isInstancedMesh ? '#' + h.instanceId : '')); return h.object.geometry.computeBoundingBox(), `${chain.join('<')} objpos=(${h.object.getWorldPosition(new THREE.Vector3()).toArray().map((v) => v.toFixed(1))}) size=(${h.object.geometry.boundingBox.getSize(new THREE.Vector3()).toArray().map((v) => v.toFixed(1))}) verts=${h.object.geometry.attributes.position.count} bb=[${h.object.geometry.boundingBox.min.toArray().map((v) => v.toFixed(0))}..${h.object.geometry.boundingBox.max.toArray().map((v) => v.toFixed(0))}] mat=${[].concat(h.object.material)[0].type}:${[].concat(h.object.material)[0].name || ''} col=${h.object.geometry.attributes.color && h.face ? [h.object.geometry.attributes.color.getX(h.face.a), h.object.geometry.attributes.color.getY(h.face.a), h.object.geometry.attributes.color.getZ(h.face.a)].map((v) => v.toFixed(2)) : '-'} d=${h.distance.toFixed(1)} @(${h.point.x.toFixed(1)},${h.point.y.toFixed(1)},${h.point.z.toFixed(1)}) geo=${h.object.geometry.type}`; }).join(' | ') || 'nothing');
       }
     }, 6000);
+    if (H.lifestats) setTimeout(() => console.warn('[LIFE]', JSON.stringify(this.wildlife.stats())), 9000);
     window.__game = this;
     let n = 0; const t0 = performance.now() + 4000;
     const fps = () => { if (performance.now() < t0) return requestAnimationFrame(fps); n++; if (performance.now() - t0 < 5000) requestAnimationFrame(fps); else console.warn('[PERF] avg fps', (n / 5).toFixed(1), 'draw calls', this.renderer.stats.calls, 'tris', this.renderer.stats.tris); };

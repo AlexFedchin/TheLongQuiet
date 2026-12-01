@@ -191,6 +191,7 @@ export function createWildlife(scene, colliders, veg) {
   const flyCols = ['#f0d040', '#f4f0e8', '#e08030', '#a8c0f0', '#f0a0c0'].map(C);
   const flyState = [];
   for (let i = 0; i < BN; i++) { flies.setColorAt(i, flyCols[i % flyCols.length]); flyState.push({ p: V(0, -999, 0), home: V(0, -999, 0), ph: Math.random() * 100, life: 0 }); }
+  flies.name = 'butterflies';
   group.add(flies);
 
   // ------------------------------------------------------------ falling aspen leaves
@@ -204,14 +205,16 @@ export function createWildlife(scene, colliders, veg) {
   }
   const LN = 220;
   const leafGeo = new THREE.BufferGeometry();
-  leafGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.045, 0.03, 0, 0, 0, 0, 0.035, 0, 0, -0.045, 0, 0, 0.035, -0.03, 0, 0], 3));
+  leafGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.06, 0.045, 0, 0.005, 0, 0, 0.05, 0, 0, -0.06, 0, 0, 0.05, -0.045, 0, 0.005], 3));
   leafGeo.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-  const leafMat = patchMaterial(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
+  // unlit (a tumbling leaf is lit from both sides anyway), dimmed with the daylight each frame
+  const leafMat = patchMaterial(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
   const leaves = new THREE.InstancedMesh(leafGeo, leafMat, LN);
   leaves.frustumCulled = false;
   const leafCols = ['#e0b640', '#d89a30', '#c8b846', '#e8c858', '#b07a2a', '#9fae46'].map(C);
   const leafState = [];
   for (let i = 0; i < LN; i++) { leaves.setColorAt(i, leafCols[i % leafCols.length]); leafState.push({ alive: false, p: V(), v: V(), rot: V(), spin: V(), ground: 0, rest: 0, ph: 0 }); }
+  leaves.name = 'leaves';
   group.add(leaves);
   let leafAcc = 0;
 
@@ -247,7 +250,7 @@ export function createWildlife(scene, colliders, veg) {
     }
     for (const an of animals.slice()) step(an, dt, player);
     updateFlies(dt, player, day, rain, quiet);
-    updateLeaves(dt, player, wind, quiet, rain);
+    updateLeaves(dt, player, wind, quiet, rain, day);
   }
 
   function step(an, dt, player) {
@@ -368,10 +371,11 @@ export function createWildlife(scene, colliders, veg) {
     flies.instanceMatrix.needsUpdate = true;
   }
 
-  function updateLeaves(dt, player, wind, quiet, rain) {
+  function updateLeaves(dt, player, wind, quiet, rain, day = 1) {
+    leafMat.color.setScalar(0.12 + 0.75 * day);
     // spawn under aspens near the player; more in gusts
     if (!quiet && aspens.length) {
-      leafAcc += dt * (0.8 + wind * 6) * (1 - rain * 0.5);
+      leafAcc += dt * (1.8 + wind * 8) * (1 - rain * 0.5);
       while (leafAcc > 1) {
         leafAcc -= 1;
         const near = [];
@@ -394,7 +398,7 @@ export function createWildlife(scene, colliders, veg) {
     for (let i = 0; i < LN; i++) {
       const L = leafState[i];
       if (!L.alive) { m4.compose(zero, q.identity(), zero); leaves.setMatrixAt(i, m4); continue; }
-      let sc = 1.6;
+      let sc = 2.0;
       if (L.rest > 0) {
         L.rest += dt;
         if (L.rest > 25) sc *= Math.max(0, 1 - (L.rest - 25) / 3);
@@ -428,6 +432,7 @@ export function createWildlife(scene, colliders, veg) {
     animals.push(an);
     return an;
   }
-  const api = { group, update, animals, leaves, flies, spawnAt, flee: true };
+  const stats = () => ({ aspens: aspens.length, leaves: leafState.filter((l) => l.alive).length, falling: leafState.filter((l) => l.alive && !l.rest).length, animals: animals.map((a) => a.kind).join(',') });
+  const api = { group, update, animals, leaves, flies, spawnAt, flee: true, stats };
   return api;
 }
