@@ -17,6 +17,8 @@ Decided after the bake-off (Nov 2026): **Qwen3-TTS and IndexTTS lose on every li
 3. **Never use Qwen3-TTS or IndexTTS for game lines.** `record.py` stays only because it designed the reference voices in `.cache/refs/`, which both engines clone.
 4. **When in doubt between 2 and 3, ask whether the line has a subtext the player should hear.** If yes, it's a 3 (VoxCPM2). If a dry, flat delivery is fine, it's a 2 (Chatterbox).
 
+Characters: June (`J`), Daniel (`D`) and Sam, the player (`S` for what he says, including the reply the player picks; `T` for his thoughts, played dry and close in the game). Sam's reference voice was designed with `record.py --only sam --refs-only` (Qwen VoiceDesign, reference only).
+
 For new or changed lines: run `extract_lines.mjs`, give each new line a `grade` (plus a `style` if grade ≥ 3), then:
 
 ```powershell
@@ -155,7 +157,7 @@ uv run --project scripts/voice/.cache/tools/Step-Audio-EditX python scripts/voic
 node scripts/voice/bakeoff.mjs        # -> scripts/voice/.cache/bakeoff.html, open it in a browser
 ```
 
-Each engine accepts `--all` (every line, 1 take each), `--ids a,b`, `--only june|daniel`, `--takes N` and `--force`. Runs pick up where they left off, so a deleted take is regenerated on the next run. Run engines one at a time: each one needs most of the GPU.
+Each engine accepts `--all` (every line, 1 take each), `--ids a,b`, `--only june|daniel|sam`, `--takes N` and `--force`. Runs pick up where they left off, so a deleted take is regenerated on the next run. Run engines one at a time: each one needs most of the GPU.
 
 The comparison page puts the current Qwen3 take first, then every candidate with its Whisper score. Pick one per line, press **Save picks**, and move the downloaded `picks.json` into `scripts/voice/.cache/`.
 

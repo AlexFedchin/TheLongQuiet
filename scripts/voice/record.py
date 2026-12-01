@@ -27,13 +27,16 @@ PERSONA = {
     'J': ('A woman in her late forties with a warm, low, slightly husky voice and a soft American West accent. '
           'Dry sense of humor, kind but guarded, a little tired. She speaks naturally and conversationally, '
           'unhurried, close to the microphone, like someone talking over a two-way radio late in the day.'),
+    'S': ('A man in his early thirties with a quiet, slightly husky baritone and a plain, neutral American accent. '
+          'Thoughtful and a little worn down, dry understated humor, warm underneath. He speaks naturally and '
+          'conversationally at an easy pace, close to the microphone, like someone talking into a handheld radio in the woods.'),
     'D': ('A man in his fifties with a deep, rough, worn voice. American. Exhausted and grieving, speaking quietly '
           'and slowly, very close to the microphone, his voice catching and breaking, like an old cassette recording '
           'made alone at night in a cave.'),
 }
 
 
-REF_PACE = {'J': 2.6, 'D': 2.0}  # words per second of the reference read; Daniel is meant to be slow
+REF_PACE = {'J': 2.6, 'D': 2.0, 'S': 2.7}  # words per second of the reference read; Daniel is meant to be slow
 
 
 def pitch_movement(a, sr):
@@ -72,10 +75,11 @@ def main():
         lines = [l for l in lines if NAME[l['who']] == only]
 
     # 1) reference voices
-    need = [w for w in ('J', 'D') if not os.path.exists(os.path.join(REFS, NAME[w] + '.wav'))]
+    chars = [w for w in ('J', 'D', 'S') if not only or NAME[w] == only]
+    need = [w for w in chars if not os.path.exists(os.path.join(REFS, NAME[w] + '.wav'))]
     if need or '--refs' in args:
         design = load('Qwen3-TTS-12Hz-1.7B-VoiceDesign')
-        for who in (need or ('J', 'D')):
+        for who in (need or chars):
             best = None
             for k in range(6):
                 torch.manual_seed(1000 + k)
@@ -93,6 +97,8 @@ def main():
             print('reference voice', NAME[who], f'{len(best[1]) / best[2]:.1f}s', flush=True)
         del design
         torch.cuda.empty_cache()
+    if '--refs-only' in args:  # game lines are cast to Chatterbox / VoxCPM2 (README, Casting); Qwen only designs voices
+        return
 
     # 2) clone every line
     todo = [l for l in lines if not os.path.exists(os.path.join(TAKES, l['id'] + '.wav'))]

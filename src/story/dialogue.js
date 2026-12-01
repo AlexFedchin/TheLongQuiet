@@ -51,7 +51,9 @@ export class Dialogue {
   async runLines(lines) {
     if (this.voices && !TIMING.fast) {
       const flat = [];
-      const walk = (ls) => { for (const l of ls) { if (l.choice) l.choice.forEach((o) => o.then && walk(o.then)); else flat.push(l); } };
+      // every line that might play, including the player's own replies (spoken as S)
+      const reply = (t) => (t.startsWith('[Radio]') ? t.replace('[Radio]', '').trim() : t.startsWith('[') ? null : t);
+      const walk = (ls) => { for (const l of ls) { if (l.choice) l.choice.forEach((o) => { const r = !o.silent && reply(o.t); if (r) flat.push({ s: 'S', t: r }); if (o.then) walk(o.then); }); else flat.push(l); } };
       walk(lines);
       this.voices.prefetch(flat);
     }
@@ -74,7 +76,8 @@ export class Dialogue {
       const p = this.voices.get(speaker, l.t);
       const buf = p ? await Promise.race([p, wait(0.8)]) : null;
       if (buf) {
-        const mode = speaker === 'J' ? (l.radio === 'weak' ? 'weak' : 'radio') : speaker === 'D' ? (l.radio === 'tape' ? 'tape' : 'transmission') : 'dry';
+        // June and Daniel come through the radio; Sam is heard dry (his own voice), his thoughts close and intimate
+        const mode = speaker === 'J' ? (l.radio === 'weak' ? 'weak' : 'radio') : speaker === 'D' ? (l.radio === 'tape' ? 'tape' : 'transmission') : speaker === 'T' ? 'thought' : 'dry';
         handle = this.voices.play(buf, mode);
       }
     }

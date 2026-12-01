@@ -38,6 +38,17 @@
    "edit": [
     "depressed"
    ]
+  },
+  "sam": {
+   "emotion": {
+    "calm": 0.5
+   },
+   "alpha": 0.7,
+   "pace": 1.0,
+   "exaggeration": 0.45,
+   "cfg": 0.5,
+   "style": "quiet, natural and understated, dry humour, close to the microphone",
+   "edit": []
   }
  },
  "bakeoff": [
@@ -824,6 +835,744 @@
   "june_6206bd15e3": {
    "grade": 1,
    "text": "Every spring. The county fixes it in August, if they remember. Don't worry — if you need out, I can get a truck to the other side."
+  },
+  "samt_a63cdbf3eb": {
+   "text": "So this is Kestrel Cabin. Smaller than the picture. Most things are.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_a87fb29ebb": {
+   "text": "The base radio. Someone's on it.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; tense whisper to himself, alarmed"
+  },
+  "samt_e57bbc6210": {
+   "text": "Static. Nothing but static.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; despairing, quiet, to himself"
+  },
+  "samt_420df15431": {
+   "text": "Someone camped here. A long time ago.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_41dd9ded89": {
+   "text": "Stone foundations, stumps, a fence going nowhere. A whole town under the water line.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "sam_8afda5a14b": {
+   "text": "June? June, can you hear me?",
+   "grade": 4,
+   "style": "scared, calling into the dark on the radio, urgent but hushed"
+  },
+  "samt_3e542cfb62": {
+   "text": "Nothing.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; quiet, defeated, to himself"
+  },
+  "samt_47b4cbdc7b": {
+   "text": "Candles. Drawings. Shelves of tapes.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; hushed, slow, dread creeping in"
+  },
+  "samt_eb363279e9": {
+   "text": "And someone sitting very still in a chair.",
+   "grade": 4,
+   "style": "quietly to himself, inner thoughts, close to the microphone; frightened whisper, barely breathing"
+  },
+  "samt_27aae9169b": {
+   "text": "A wool coat. A hat. Hands folded in his lap like he's waiting for a bus.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; hushed and horrified, very calm on the surface"
+  },
+  "samt_cd7e1756da": {
+   "text": "He's been here a long time. Since the fall of 1980, I'd guess. Waiting.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; quiet, sad, numb"
+  },
+  "samt_5a3e78482d": {
+   "text": "Crayon drawings, dozens of them. Towers. Trees. A big stick figure holding a small one's hand.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; hushed and sad, slow"
+  },
+  "samt_91c6e8b4bb": {
+   "text": "Some of them are newer. Drawn by an adult, trying to draw like a child.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; unsettled, quiet, a chill in the voice"
+  },
+  "sam_6907bf4746": {
+   "text": "Uh. Hi. Sam here.",
+   "grade": 1
+  },
+  "samt_4524990fc8": {
+   "text": "There's a maintenance tag inside the cabinet door. \"Serviced — D.A. — 9/80.\"",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "sam_b536c43008": {
+   "text": "There was a last guy?",
+   "grade": 1
+  },
+  "samt_f7438d6a27": {
+   "text": "There's a rusted tin wedged under the rock. Something inside, wrapped in plastic.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_5a89c2464b": {
+   "text": "\"Dad's coming.\" Somebody left this here for a little girl to find.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; quiet and sad, moved"
+  },
+  "sam_4c83721c36": {
+   "text": "A kid's drawing, in a tin. \"Me and Dad and the radio tower. Lily, age eight.\" And a note on the back. \"Stay put. Dad's coming.\"",
+   "grade": 3,
+   "style": "subdued and tender, reading a child's words"
+  },
+  "samt_ede20b0127": {
+   "text": "I fold it carefully and put it in my pocket. It doesn't feel like mine to talk about.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "sam_5f87c9b5b2": {
+   "text": "A man's voice. Counting. Talking to someone called Lil.",
+   "grade": 3,
+   "style": "unsettled, quiet, describing something eerie"
+  },
+  "samt_f4ba6ba9dc": {
+   "text": "Daniel Ash. \"June won't speak to me.\"",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; quiet, piecing it together, uneasy"
+  },
+  "samt_2dfef99650": {
+   "text": "June.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; a quiet, stunned realisation"
+  },
+  "sam_da5bc92a2b": {
+   "text": "There's a logbook in the guard station. 1979. He talks about his daughter, Lily. And a wife named June.",
+   "grade": 1
+  },
+  "samt_204ecca41c": {
+   "text": "She said that a little too fast.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_27858e8c7f": {
+   "text": "The door's wide open.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; alarmed, low, to himself"
+  },
+  "samt_05880de654": {
+   "text": "I closed it. I know I closed it.",
+   "grade": 4,
+   "style": "quietly to himself, inner thoughts, close to the microphone; rattled and scared, insisting to himself"
+  },
+  "sam_edbd5f3ac8": {
+   "text": "June. Someone's been in my cabin.",
+   "grade": 3,
+   "style": "shaken, trying to keep his voice steady"
+  },
+  "sam_0df6e628ed": {
+   "text": "No. They went through everything. They drew on my map — they circled the old mine. \"146.52, 9 PM.\"",
+   "grade": 3,
+   "style": "rattled, a little fast, still shaken"
+  },
+  "samt_aa8e6140f3": {
+   "text": "Nine o'clock. The base radio clicks on by itself.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; uneasy whisper, late at night"
+  },
+  "samt_87ebaf58e3": {
+   "text": "A church steeple, sticking straight up out of the reservoir. Like it's trying to breathe.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "sam_00c51d9cf0": {
+   "text": "June. There's a church in the middle of the reservoir.",
+   "grade": 1
+  },
+  "sam_ca5bec7735": {
+   "text": "...Lily?",
+   "grade": 3,
+   "style": "hushed, a sudden realisation"
+  },
+  "samt_e59d6a2808": {
+   "text": "\"Decommissioned. No further maintenance is authorized.\"",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; numb, reading slowly"
+  },
+  "samt_67ac2dcaf4": {
+   "text": "There is no project. There never was a job.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; stunned, quiet"
+  },
+  "samt_992d783d98": {
+   "text": "There's just June.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; quiet, hollow realisation"
+  },
+  "samt_31b790239d": {
+   "text": "Her lantern. Still lit, sitting in the mud by the rails.",
+   "grade": 4,
+   "style": "quietly to himself, inner thoughts, close to the microphone; afraid, hushed, rain all around"
+  },
+  "sam_b6e1e3c82b": {
+   "text": "June? June!",
+   "grade": 5,
+   "style": "shouting her name into a dark mine tunnel, frightened, echoing"
+  },
+  "samt_a268a91569": {
+   "text": "Just the rain, and something dripping, deep inside.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; frightened hush"
+  },
+  "samt_53ac718fe2": {
+   "text": "I can't listen to it again.",
+   "grade": 4,
+   "style": "quietly to himself, inner thoughts, close to the microphone; shaken, close to tears"
+  },
+  "samt_b63324579a": {
+   "text": "The tape runs out. The deck clicks off.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; numb, quiet"
+  },
+  "samt_b6f1ba98bf": {
+   "text": "A rope, tied off on the old headframe, running straight down into the black. It's taut.",
+   "grade": 4,
+   "style": "quietly to himself, inner thoughts, close to the microphone; dread, hushed, slow"
+  },
+  "samt_c752822384": {
+   "text": "June's radio is lying at the edge. Hissing.",
+   "grade": 4,
+   "style": "quietly to himself, inner thoughts, close to the microphone; dread, hushed, voice unsteady"
+  },
+  "samt_4ca96ce2e2": {
+   "text": "There's a tape deck on the table behind me. Still wired up.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_934eed1925": {
+   "text": "The rope goes slack.",
+   "grade": 5,
+   "style": "quietly to himself, inner thoughts, close to the microphone; devastated whisper, breaking"
+  },
+  "samt_6250647eed": {
+   "text": "Morning. The storm's gone east.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; exhausted and hollow, very quiet"
+  },
+  "samt_4513571157": {
+   "text": "Out past the rim, on the big peak, the lookout's light is off.",
+   "grade": 4,
+   "style": "quietly to himself, inner thoughts, close to the microphone; grief, quiet, holding back tears"
+  },
+  "samt_02833fb51f": {
+   "text": "A big old base station. The handheld should be around here somewhere.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_5250dbd3ac": {
+   "text": "Just static on channel 3.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "sam_adb7ad5ed7": {
+   "text": "June, you up?",
+   "grade": 2
+  },
+  "sam_3897e6a26b": {
+   "text": "June? That voice today. Did you really not hear anything?",
+   "grade": 3,
+   "style": "uneasy, quiet, late at night"
+  },
+  "sam_529dbfd992": {
+   "text": "June? Are you still there?",
+   "grade": 2
+  },
+  "sam_c85c382ae7": {
+   "text": "Kestrel to Halvorsen, checking in.",
+   "grade": 1
+  },
+  "samt_ea41d922f5": {
+   "text": "I just got here. I should look around first.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_7b2aec2c9c": {
+   "text": "Not now. I should get my gear together.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_298bffdc5b": {
+   "text": "Not now.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_f5906a8486": {
+   "text": "I should get Relay A working first.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_450c01ea72": {
+   "text": "Relay B first. Then sleep.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_76ddfad26a": {
+   "text": "I need to get to Relay C.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_c2dea3923a": {
+   "text": "One more relay. Then sleep.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_203f069786": {
+   "text": "I should head back... wait, I am back.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_fa0b231d2b": {
+   "text": "Not with the cabin like this. What happened here?",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; rattled, to himself"
+  },
+  "samt_4b6a400e40": {
+   "text": "Sleep? June is out there.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; tense, worried, to himself"
+  },
+  "samt_72c06610b7": {
+   "text": "I can't sleep now.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "sam_33ce9d7c53": {
+   "text": "Slept like the dead.",
+   "grade": 1
+  },
+  "sam_19605fc192": {
+   "text": "Something was scratching at the walls all night.",
+   "grade": 2
+  },
+  "sam_84e1231cac": {
+   "text": "I dreamed about water.",
+   "grade": 2
+  },
+  "sam_3c44f221f8": {
+   "text": "Wouldn't dream of it.",
+   "grade": 1
+  },
+  "sam_d3757ff9ba": {
+   "text": "What happened to it?",
+   "grade": 2
+  },
+  "sam_f0d1245898": {
+   "text": "I'm here. I barely slept.",
+   "grade": 2
+  },
+  "sam_e4fcbc46d2": {
+   "text": "Who was in my cabin, June?",
+   "grade": 3,
+   "style": "tense and quiet, an accusation he doesn't want to make"
+  },
+  "sam_5b5d821330": {
+   "text": "June! June, wait for me!",
+   "grade": 5,
+   "style": "shouting desperately into the radio, panicked, out of breath"
+  },
+  "sam_4b1add4779": {
+   "text": "June, don't. Please. I'm coming.",
+   "grade": 4,
+   "style": "pleading, breathless and frightened, voice tight"
+  },
+  "sam_61a5716e13": {
+   "text": "This is Sam. I made it.",
+   "grade": 1
+  },
+  "sam_f8a3287c0b": {
+   "text": "Who's asking?",
+   "grade": 1
+  },
+  "sam_81985904fe": {
+   "text": "That's... really far away.",
+   "grade": 1
+  },
+  "sam_4357db58f2": {
+   "text": "You live up there? Alone?",
+   "grade": 1
+  },
+  "sam_ec107d19e3": {
+   "text": "Beautiful. The aspens are already going gold.",
+   "grade": 1
+  },
+  "sam_c692c986a1": {
+   "text": "Steep. My lungs are somewhere back by the cabin.",
+   "grade": 1
+  },
+  "sam_c29a65931e": {
+   "text": "I've seen trees before.",
+   "grade": 1
+  },
+  "sam_844be9105c": {
+   "text": "Maybe later.",
+   "grade": 2
+  },
+  "sam_8ed644422d": {
+   "text": "I'm not running. I'm... pausing.",
+   "grade": 2
+  },
+  "sam_7b4dc4984a": {
+   "text": "What are you running from?",
+   "grade": 1
+  },
+  "sam_5822a10ed5": {
+   "text": "June, I found something at the campsite.",
+   "grade": 2
+  },
+  "sam_bc171e9b35": {
+   "text": "June? Did you just hear that?",
+   "grade": 3,
+   "style": "unnerved, a little breathless"
+  },
+  "sam_1326832306": {
+   "text": "June, there's somebody else on this channel.",
+   "grade": 3,
+   "style": "unnerved, low and urgent"
+  },
+  "sam_94a6cb71fb": {
+   "text": "It sounded close. Really close.",
+   "grade": 3,
+   "style": "uneasy, quiet"
+  },
+  "sam_9a0f654cc9": {
+   "text": "Okay. Weird, though.",
+   "grade": 2
+  },
+  "sam_f1c669b3d5": {
+   "text": "Always.",
+   "grade": 1
+  },
+  "sam_63c17f0d29": {
+   "text": "Is it about the voice?",
+   "grade": 2
+  },
+  "sam_6f72443b8e": {
+   "text": "Ten years? Why do you stay?",
+   "grade": 2
+  },
+  "sam_7a6df62da8": {
+   "text": "I talk to my truck, if that helps.",
+   "grade": 1
+  },
+  "sam_63a92f225a": {
+   "text": "Do you fish?",
+   "grade": 1
+  },
+  "sam_469ebef32a": {
+   "text": "I'm more of a canned-tuna person.",
+   "grade": 1
+  },
+  "sam_5027855980": {
+   "text": "June... who's Daniel Ash?",
+   "grade": 3,
+   "style": "careful, uneasy, testing the water"
+  },
+  "sam_8fa4af507b": {
+   "text": "Is it?",
+   "grade": 2
+  },
+  "sam_aafb543ac2": {
+   "text": "Okay. Sorry.",
+   "grade": 2
+  },
+  "sam_3a99933af6": {
+   "text": "Found some old maintenance records at the station. Nothing interesting.",
+   "grade": 1
+  },
+  "sam_a23f2730b7": {
+   "text": "June, who is that?",
+   "grade": 3,
+   "style": "shaken, unnerved"
+  },
+  "sam_0cc9e9bf9d": {
+   "text": "Are you okay?",
+   "grade": 3,
+   "style": "concerned and gentle"
+  },
+  "sam_90db4ccdbf": {
+   "text": "You know who it was.",
+   "grade": 3,
+   "style": "quiet, accusing, tired"
+  },
+  "sam_effd222444": {
+   "text": "What's at 146.52?",
+   "grade": 2
+  },
+  "sam_1983fa2e1d": {
+   "text": "You lied to me, June. It's Ash, not Hollis.",
+   "grade": 4,
+   "style": "hurt and angry but controlled, quiet"
+  },
+  "sam_9a797a1ad1": {
+   "text": "Lily was your daughter.",
+   "grade": 3,
+   "style": "quiet, the realisation landing, gentle"
+  },
+  "sam_1069a47a60": {
+   "text": "I found the newspaper. And the memo. There is no job.",
+   "grade": 3,
+   "style": "flat and betrayed, quiet"
+  },
+  "sam_297714112b": {
+   "text": "You used me.",
+   "grade": 4,
+   "style": "hurt, bitter, very quiet"
+  },
+  "sam_bee348d29d": {
+   "text": "You could have just told me.",
+   "grade": 3,
+   "style": "tired and hurt, soft"
+  },
+  "sam_e9c81ab3e1": {
+   "text": "Is he alive?",
+   "grade": 3,
+   "style": "hushed, careful, almost afraid to ask"
+  },
+  "sam_e240ccb2e3": {
+   "text": "Not alone. Wait for me — we'll go together in the morning.",
+   "grade": 3,
+   "style": "firm and worried, protective"
+  },
+  "sam_f10914a532": {
+   "text": "June, whatever's in there, you don't want to find it.",
+   "grade": 3,
+   "style": "grave and worried, quiet"
+  },
+  "sam_2fd17186d0": {
+   "text": "June, turn around. Please.",
+   "grade": 4,
+   "style": "pleading, worried, voice tight"
+  },
+  "sam_b2188e8dc3": {
+   "text": "Call me the second you get there.",
+   "grade": 3,
+   "style": "worried, trying to sound calm"
+  },
+  "sam_262292dfce": {
+   "text": "June, come up. Please. I'll pull you up.",
+   "grade": 5,
+   "style": "begging, voice breaking, close to tears"
+  },
+  "sam_17c4a62c69": {
+   "text": "Stay with me. Keep talking to me.",
+   "grade": 4,
+   "style": "desperate but gentle, trying to keep her talking, trembling"
+  },
+  "sam_28b8d719b8": {
+   "text": "Nothing. Just... it's really dark out here.",
+   "grade": 2
+  },
+  "sam_5a854cd465": {
+   "text": "Just checking the base set works.",
+   "grade": 1
+  },
+  "sam_c881e73d75": {
+   "text": "June, there's a carving on one of the aspens up here. \"D.A. plus L.A., '79.\"",
+   "grade": 1
+  },
+  "sam_760a2fa7d1": {
+   "text": "Ten years ago.",
+   "grade": 2
+  },
+  "sam_c375527e32": {
+   "text": "There's an old campsite on the lake trail. The tent's rotted right through. Looks like whoever camped here left in a hurry.",
+   "grade": 1
+  },
+  "sam_5a463b950f": {
+   "text": "A long time ago, by the look of it.",
+   "grade": 1
+  },
+  "sam_60ee55c1f3": {
+   "text": "June, there's a kid's rain boot out here. Yellow. Tiny.",
+   "grade": 3,
+   "style": "subdued, uneasy, quiet"
+  },
+  "sam_6cbfed1f76": {
+   "text": "I'm at the guard station. \"Established 1931.\" Place has seen better decades.",
+   "grade": 1
+  },
+  "sam_967037ca5c": {
+   "text": "You've been here?",
+   "grade": 1
+  },
+  "sam_638c0aa333": {
+   "text": "The road out of the basin's washed out past the gate.",
+   "grade": 1
+  },
+  "sam_1412e8a4b7": {
+   "text": "Comforting.",
+   "grade": 1
+  },
+  "sam_23885fded3": {
+   "text": "June... I'm at the mine.",
+   "grade": 3,
+   "style": "hushed, uneasy, rain around him"
+  },
+  "samt_e313f484c5": {
+   "text": "Nothing. Just the rain.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; quiet, defeated"
+  },
+  "samt_bccc975db9": {
+   "text": "Good old truck. Two hundred and eleven thousand miles and one working speaker.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "sam_0c0fb2ce32": {
+   "text": "Okay. I won't touch it.",
+   "grade": 1
+  },
+  "sam_69c809358a": {
+   "text": "Why? What is this place?",
+   "grade": 2
+  },
+  "samt_17b27cd990": {
+   "text": "Newspaper, kindling, two splits of pine. The stove ticks as it warms up.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_fcbf94cbfb": {
+   "text": "June, 1989. Someone circled the 13th in red, in handwriting that isn't mine. The months before it have been torn off.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_525b214936": {
+   "text": "Fire danger: LOW. The needle's rusted in place. Nobody has turned it in years.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_dc77a4c76b": {
+   "text": "\"Keep it green.\" The paper's gone soft and wavy from damp winters.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_21f89bb9ce": {
+   "text": "Me and M, at the coast. Two summers ago. I brought it so I would have to look at it.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; wistful and hurt, quiet"
+  },
+  "samt_422de3f33a": {
+   "text": "Still me.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_4b0935584a": {
+   "text": "I look like somebody who drove for two days to get away from a phone.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_2d621279f7": {
+   "text": "Spare wool blankets, a coffee can of fishing lures, and a child's mitten at the very bottom. Just one.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; quiet, the last words heavy"
+  },
+  "samt_1266ef81a8": {
+   "text": "It coughs twice, then gives up a stream of cold, clean water. Tastes like stone.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_fba9385b36": {
+   "text": "Percolator coffee. Burnt, bitter, perfect.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_b18f8b34f8": {
+   "text": "Another cup. My hands stop shaking a little.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_e25652bfb5": {
+   "text": "That's enough coffee for one cabin.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_ddac52bc46": {
+   "text": "Someone pried this board up. There's a hollow underneath, lined with tar paper. Empty now.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_45f800361b": {
+   "text": "\"To whom it may concern. I am writing again regarding the Kestrel relays. They should not be shut off. Someone may still be list—\" It stops mid-word.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; reading under his breath, uneasy"
+  },
+  "samt_934d454b3e": {
+   "text": "Pool elevation, 1958 to 1981. The line drops off a cliff after 1976. Nobody has logged a reading since October 1980.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_cf411ddb09": {
+   "text": "It won't budge. Rusted solid.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_601d7bc1d3": {
+   "text": "Dead. Not even a dial tone. Just my own breathing in the earpiece.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; uneasy, quiet"
+  },
+  "samt_6da463e58d": {
+   "text": "Gate 1, Gate 2, Gate 3. Every needle is parked at zero. One red lamp under HEAD has been painted over by hand.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
+   "exaggeration": 0.4
+  },
+  "samt_7a200377e1": {
+   "text": "Yellow plastic, a cartoon sticker half peeled off. The batteries have rusted into the casing. He kept it on the table, next to the tape deck.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; quiet, sad, tender"
+  },
+  "samt_71ad5519c6": {
+   "text": "Empty bottles. Dozens of them, lined up neatly by the cot, like he was counting something.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; quiet, sad"
   }
  }
 }

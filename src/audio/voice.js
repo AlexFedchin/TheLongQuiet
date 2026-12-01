@@ -1,4 +1,4 @@
-// Recorded voice lines (Qwen3-TTS, see scripts/voice) played through radio / tape chains.
+// Recorded voice lines (Chatterbox / VoxCPM2, see scripts/voice) played through radio / tape / inner-voice chains.
 function loadArrayBuffer(url) {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
@@ -93,12 +93,16 @@ export class VoiceBank {
       const fl = ctx.createOscillator(); fl.frequency.value = 7.5;
       const fg = ctx.createGain(); fg.gain.value = 3;
       fl.connect(fg).connect(src.detune); fl.start(t); extra.push(fl);
+    } else if (mode === 'thought') {
+      // inner voice: close and soft, no room around it
+      hp.frequency.value = 90; lp.frequency.value = 9000; chain(hp); chain(lp);
+      out.gain.value = 0.9;
     } else {
       hp.frequency.value = 80; chain(hp);
     }
     node.connect(out);
     out.connect(a.voice);
-    const send = ctx.createGain(); send.gain.value = mode === 'tape' ? 0.45 : 0.15;
+    const send = ctx.createGain(); send.gain.value = mode === 'tape' ? 0.45 : mode === 'thought' ? 0.03 : 0.15;
     out.connect(send).connect(a.fxSend);
     src.start(t);
     const dur = buffer.duration;

@@ -14,12 +14,12 @@ import soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 CACHE = os.path.join(HERE, '.cache')
-REFS = os.path.join(CACHE, 'refs')            # one reference voice per character (june.wav, daniel.wav)
+REFS = os.path.join(CACHE, 'refs')            # one reference voice per character (june.wav, daniel.wav, sam.wav)
 TAKES = os.path.join(CACHE, 'takes')          # the takes that get exported to the game
 ENGINES = os.path.join(CACHE, 'engines')      # candidate takes per alternative engine: engines/<engine>/<id>_<k>.wav
 TOOLS = os.path.join(CACHE, 'tools')          # engine repos + their venvs + weights (installed on the GPU PC)
 OUT = os.path.join(ROOT, 'public', 'voice')
-NAME = {'J': 'june', 'D': 'daniel'}
+NAME = {'J': 'june', 'D': 'daniel', 'S': 'sam', 'T': 'sam'}  # T = Sam's thoughts: same voice, read close and quiet
 
 # Same reference texts record.py used to design the voices (Seed-VC / cloning engines need the transcript).
 REF_TEXT = {
@@ -27,7 +27,10 @@ REF_TEXT = {
           "so keep that flashlight on you. I mean it."),
     'D': ("Lil, if you can hear this, follow the light home. Dad's still here. I'm right here. "
           "I'm not going anywhere, sweetheart."),
+    'S': ("Kestrel to Halvorsen, checking in. The relay's up and the light's green. "
+          "It's getting dark out here, so I'm heading back to the cabin now."),
 }
+REF_TEXT['T'] = REF_TEXT['S']
 
 # IndexTTS2 emotion vector order
 EMOTIONS = ['happy', 'angry', 'sad', 'afraid', 'disgusted', 'melancholic', 'surprised', 'calm']
@@ -41,7 +44,7 @@ def spoken(text):
     t = re.sub(r'([.?!])\s*\.\.\.\s*', r'\1 ', t)      # "bear. ...Probably" -> "bear. Probably" (a beat, not "bear....")
     t = re.sub(r'\s*\.\.\.\s*', '... ', t).strip()
     t = re.sub(r'\s+[—–]\s+', ', ', t)                # dashes: the model reads them inconsistently; pauses.py times them
-    t = t.replace('146.52', 'one four six point five two')
+    t = t.replace('146.52', 'one four six point five two').replace('9/80', 'nine eighty').replace('D.A.', 'D. A.')
     t = re.sub(r"'(\d\d)\b", lambda m: 'nineteen ' + m.group(1), t)
     if t and not re.search(r'[.!?\]]$', t):
         t += '.'
@@ -188,7 +191,7 @@ def export(retime=True):
             a, ok = pauses.retime(a, sr, l, direction, pauses.load_alignment(l['id'], p))
             retimed += ok
         total += 1
-        a = loudness(a, -17.0 if l['who'] == 'J' else -19.0)
+        a = loudness(a, {'J': -17.0, 'S': -18.0, 'T': -19.5}.get(l['who'], -19.0))
         # libsndfile's Vorbis encoder overflows the stack on one big write (48 kHz VoxCPM2 takes): write in blocks
         with sf.SoundFile(os.path.join(OUT, l['id'] + '.ogg'), 'w', sr, 1, format='OGG', subtype='VORBIS') as f:
             for i in range(0, len(a), 4096):

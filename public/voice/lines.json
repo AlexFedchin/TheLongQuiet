@@ -1,4 +1,8 @@
 {
+"T|So this is Kestrel Cabin. Smaller than the picture. Most things are.": {
+"file": "samt_a63cdbf3eb.ogg",
+"dur": 4.77
+},
 "J|Morning, Kestrel. You alive down there?": {
 "file": "june_3e7e4d0400.ogg",
 "dur": 2.74
@@ -67,6 +71,10 @@
 "file": "june_7c0e450c99.ogg",
 "dur": 4.55
 },
+"T|The base radio. Someone's on it.": {
+"file": "samt_a87fb29ebb.ogg",
+"dur": 2.54
+},
 "J|Sam... Sam, are you there...": {
 "file": "june_e26506e5cc.ogg",
 "dur": 3.25
@@ -87,9 +95,53 @@
 "file": "june_eade6ee38f.ogg",
 "dur": 1.54
 },
+"T|Static. Nothing but static.": {
+"file": "samt_e57bbc6210.ogg",
+"dur": 2.8
+},
+"T|Someone camped here. A long time ago.": {
+"file": "samt_420df15431.ogg",
+"dur": 2.41
+},
+"T|Stone foundations, stumps, a fence going nowhere. A whole town under the water line.": {
+"file": "samt_41dd9ded89.ogg",
+"dur": 6.06
+},
 "J|...so quiet down here...": {
 "file": "june_f4f444c3f7.ogg",
 "dur": 2.21
+},
+"S|June? June, can you hear me?": {
+"file": "sam_8afda5a14b.ogg",
+"dur": 3.32
+},
+"T|Nothing.": {
+"file": "samt_3e542cfb62.ogg",
+"dur": 0.73
+},
+"T|Candles. Drawings. Shelves of tapes.": {
+"file": "samt_47b4cbdc7b.ogg",
+"dur": 4.64
+},
+"T|And someone sitting very still in a chair.": {
+"file": "samt_eb363279e9.ogg",
+"dur": 2.76
+},
+"T|A wool coat. A hat. Hands folded in his lap like he's waiting for a bus.": {
+"file": "samt_27aae9169b.ogg",
+"dur": 5.23
+},
+"T|He's been here a long time. Since the fall of 1980, I'd guess. Waiting.": {
+"file": "samt_cd7e1756da.ogg",
+"dur": 6.58
+},
+"T|Crayon drawings, dozens of them. Towers. Trees. A big stick figure holding a small one's hand.": {
+"file": "samt_5a3e78482d.ogg",
+"dur": 7.68
+},
+"T|Some of them are newer. Drawn by an adult, trying to draw like a child.": {
+"file": "samt_91c6e8b4bb.ogg",
+"dur": 5.14
 },
 "J|Kestrel Cabin, this is Halvorsen Lookout. Anybody home?": {
 "file": "june_77e2c63dc3.ogg",
@@ -106,6 +158,10 @@
 "J|Push the button on the side, Sam. The big one. Like a walkie-talkie.": {
 "file": "june_fabe611313.ogg",
 "dur": 4.58
+},
+"S|Uh. Hi. Sam here.": {
+"file": "sam_6907bf4746.ogg",
+"dur": 2.23
 },
 "J|It's June. We talked on the phone. Welcome to the edge of the world.": {
 "file": "june_08edb5b80b.ogg",
@@ -167,6 +223,10 @@
 "file": "june_88eeb48098.ogg",
 "dur": 2.7
 },
+"T|There's a maintenance tag inside the cabinet door. \"Serviced — D.A. — 9/80.\"": {
+"file": "samt_4524990fc8.ogg",
+"dur": 5.45
+},
 "J|Whoa — there it is! I've got A on my board. Clean as a whistle. Nice work, Sam.": {
 "file": "june_8083ba4f24.ogg",
 "dur": 6.24
@@ -179,17 +239,37 @@
 "file": "june_02836676b3.ogg",
 "dur": 5.31
 },
+"S|There was a last guy?": {
+"file": "sam_b536c43008.ogg",
+"dur": 1.24
+},
 "J|...Figure of speech. Get some sleep, Sam. Big day tomorrow. Well. Medium day.": {
 "file": "june_715e410294.ogg",
 "dur": 6.64
+},
+"T|There's a rusted tin wedged under the rock. Something inside, wrapped in plastic.": {
+"file": "samt_f7438d6a27.ogg",
+"dur": 4.87
+},
+"T|\"Dad's coming.\" Somebody left this here for a little girl to find.": {
+"file": "samt_5a89c2464b.ogg",
+"dur": 4.47
 },
 "J|What kind of something?": {
 "file": "june_232effedc4.ogg",
 "dur": 1.41
 },
+"S|A kid's drawing, in a tin. \"Me and Dad and the radio tower. Lily, age eight.\" And a note on the back. \"Stay put. Dad's coming.\"": {
+"file": "sam_4c83721c36.ogg",
+"dur": 13.54
+},
 "J|I have to — I'll call you back.": {
 "file": "june_f63d57054b.ogg",
 "dur": 2.2
+},
+"T|I fold it carefully and put it in my pocket. It doesn't feel like mine to talk about.": {
+"file": "samt_ede20b0127.ogg",
+"dur": 4.4
 },
 "D|...forty-one... forty-two... forty-three...": {
 "file": "daniel_9f525fd3ea.ogg",
@@ -206,6 +286,10 @@
 "J|Hear what? I had you loud and clear, then a burst of noise.": {
 "file": "june_a6caeff0ca.ogg",
 "dur": 4.58
+},
+"S|A man's voice. Counting. Talking to someone called Lil.": {
+"file": "sam_5f87c9b5b2.ogg",
+"dur": 4.8
 },
 "J|That's skip. Atmospheric skip — signals bouncing off the ionosphere. You'll pick up truckers from Idaho, hams in Alaska. It happens in summer.": {
 "file": "june_92d5549099.ogg",
@@ -263,9 +347,21 @@
 "file": "june_1c87e4423d.ogg",
 "dur": 0.75
 },
+"T|Daniel Ash. \"June won't speak to me.\"": {
+"file": "samt_f4ba6ba9dc.ogg",
+"dur": 2.98
+},
+"T|June.": {
+"file": "samt_2dfef99650.ogg",
+"dur": 0.59
+},
 "J|Where did you find that name?": {
 "file": "june_448c7277f2.ogg",
 "dur": 1.45
+},
+"S|There's a logbook in the guard station. 1979. He talks about his daughter, Lily. And a wife named June.": {
+"file": "sam_da5bc92a2b.ogg",
+"dur": 7.87
 },
 "J|June is a common name, Sam.": {
 "file": "june_60bd913310.ogg",
@@ -282,6 +378,10 @@
 "J|Good. Leave them. It's all rotten anyway.": {
 "file": "june_49eb8214aa.ogg",
 "dur": 3.23
+},
+"T|She said that a little too fast.": {
+"file": "samt_204ecca41c.ogg",
+"dur": 1.93
 },
 "D|...the light's on, Lil. Can you see it? Follow the rails. Follow the rails home...": {
 "file": "daniel_62d88e5ea1.ogg",
@@ -307,9 +407,25 @@
 "file": "june_5b57c56728.ogg",
 "dur": 3.37
 },
+"T|The door's wide open.": {
+"file": "samt_27858e8c7f.ogg",
+"dur": 1.47
+},
+"T|I closed it. I know I closed it.": {
+"file": "samt_05880de654.ogg",
+"dur": 2.7
+},
+"S|June. Someone's been in my cabin.": {
+"file": "sam_edbd5f3ac8.ogg",
+"dur": 2.72
+},
 "J|...Are you hurt?": {
 "file": "june_b01e8d64a5.ogg",
 "dur": 1.39
+},
+"S|No. They went through everything. They drew on my map — they circled the old mine. \"146.52, 9 PM.\"": {
+"file": "sam_0df6e628ed.ogg",
+"dur": 8.16
 },
 "J|Lock the door tonight, Sam. Push the table against it if you have to.": {
 "file": "june_d3294f72ac.ogg",
@@ -323,9 +439,21 @@
 "file": "june_4cc7e08a05.ogg",
 "dur": 5.11
 },
+"T|Nine o'clock. The base radio clicks on by itself.": {
+"file": "samt_aa8e6140f3.ogg",
+"dur": 3.96
+},
 "D|...good night, Lil. Good night, little bird. Dad's right here. Dad's still here...": {
 "file": "daniel_9f378e850d.ogg",
 "dur": 6.71
+},
+"T|A church steeple, sticking straight up out of the reservoir. Like it's trying to breathe.": {
+"file": "samt_87ebaf58e3.ogg",
+"dur": 4.93
+},
+"S|June. There's a church in the middle of the reservoir.": {
+"file": "sam_00c51d9cf0.ogg",
+"dur": 3.0
 },
 "J|Old Orrin. They flooded the town in '58 for the dam. When the water's low you can walk the old streets.": {
 "file": "june_2383680214.ogg",
@@ -335,9 +463,25 @@
 "file": "june_e0f3edb63f.ogg",
 "dur": 2.79
 },
+"S|...Lily?": {
+"file": "sam_ca5bec7735.ogg",
+"dur": 1.06
+},
 "J|Fix the relay, Sam.": {
 "file": "june_cff2c8c134.ogg",
 "dur": 1.61
+},
+"T|\"Decommissioned. No further maintenance is authorized.\"": {
+"file": "samt_e59d6a2808.ogg",
+"dur": 4.14
+},
+"T|There is no project. There never was a job.": {
+"file": "samt_67ac2dcaf4.ogg",
+"dur": 3.25
+},
+"T|There's just June.": {
+"file": "samt_992d783d98.ogg",
+"dur": 1.39
 },
 "J|All four. I can see all four of them on my board.": {
 "file": "june_c42009be68.ogg",
@@ -431,6 +575,22 @@
 "file": "june_221f647932.ogg",
 "dur": 3.14
 },
+"T|Her lantern. Still lit, sitting in the mud by the rails.": {
+"file": "samt_31b790239d.ogg",
+"dur": 4.95
+},
+"S|June? June!": {
+"file": "sam_b6e1e3c82b.ogg",
+"dur": 2.11
+},
+"T|Just the rain, and something dripping, deep inside.": {
+"file": "samt_a268a91569.ogg",
+"dur": 3.87
+},
+"T|I can't listen to it again.": {
+"file": "samt_53ac718fe2.ogg",
+"dur": 1.78
+},
 "D|June.": {
 "file": "daniel_bd130e9cb5.ogg",
 "dur": 0.77
@@ -471,6 +631,22 @@
 "file": "daniel_42f0d74e3f.ogg",
 "dur": 5.6
 },
+"T|The tape runs out. The deck clicks off.": {
+"file": "samt_b63324579a.ogg",
+"dur": 2.61
+},
+"T|A rope, tied off on the old headframe, running straight down into the black. It's taut.": {
+"file": "samt_b6f1ba98bf.ogg",
+"dur": 6.55
+},
+"T|June's radio is lying at the edge. Hissing.": {
+"file": "samt_c752822384.ogg",
+"dur": 3.44
+},
+"T|There's a tape deck on the table behind me. Still wired up.": {
+"file": "samt_4ca96ce2e2.ogg",
+"dur": 3.76
+},
 "J|...Sam?": {
 "file": "june_a09241ec67.ogg",
 "dur": 1.19
@@ -491,6 +667,30 @@
 "file": "june_04f5b2445e.ogg",
 "dur": 5.28
 },
+"T|The rope goes slack.": {
+"file": "samt_934eed1925.ogg",
+"dur": 1.74
+},
+"T|Morning. The storm's gone east.": {
+"file": "samt_6250647eed.ogg",
+"dur": 3.02
+},
+"T|Out past the rim, on the big peak, the lookout's light is off.": {
+"file": "samt_4513571157.ogg",
+"dur": 4.37
+},
+"T|A big old base station. The handheld should be around here somewhere.": {
+"file": "samt_02833fb51f.ogg",
+"dur": 4.0
+},
+"T|Just static on channel 3.": {
+"file": "samt_5250dbd3ac.ogg",
+"dur": 2.01
+},
+"S|June, you up?": {
+"file": "sam_adb7ad5ed7.ogg",
+"dur": 1.4
+},
 "J|I'm a lookout, Sam. I'm always up. What's wrong?": {
 "file": "june_824b075eff.ogg",
 "dur": 3.62
@@ -503,9 +703,17 @@
 "file": "june_ccceb213e8.ogg",
 "dur": 2.04
 },
+"S|June? That voice today. Did you really not hear anything?": {
+"file": "sam_3897e6a26b.ogg",
+"dur": 4.28
+},
 "J|Goodnight, Sam.": {
 "file": "june_274c797d0d.ogg",
 "dur": 1.36
+},
+"S|June? Are you still there?": {
+"file": "sam_529dbfd992.ogg",
+"dur": 2.23
 },
 "J|I'm here. I'm packing a bag. Flashlight, rope, thermos.": {
 "file": "june_8625144e29.ogg",
@@ -515,25 +723,301 @@
 "file": "june_f65173d428.ogg",
 "dur": 10.09
 },
+"S|Kestrel to Halvorsen, checking in.": {
+"file": "sam_c85c382ae7.ogg",
+"dur": 2.41
+},
 "J|Halvorsen hears you, Kestrel. Keep at it.": {
 "file": "june_fc218456d3.ogg",
 "dur": 3.08
+},
+"T|I just got here. I should look around first.": {
+"file": "samt_ea41d922f5.ogg",
+"dur": 2.83
+},
+"T|Not now. I should get my gear together.": {
+"file": "samt_7b2aec2c9c.ogg",
+"dur": 2.66
+},
+"T|Not now.": {
+"file": "samt_298bffdc5b.ogg",
+"dur": 0.68
+},
+"T|I should get Relay A working first.": {
+"file": "samt_f5906a8486.ogg",
+"dur": 2.4
+},
+"T|Relay B first. Then sleep.": {
+"file": "samt_450c01ea72.ogg",
+"dur": 2.67
+},
+"T|I need to get to Relay C.": {
+"file": "samt_76ddfad26a.ogg",
+"dur": 1.76
+},
+"T|One more relay. Then sleep.": {
+"file": "samt_c2dea3923a.ogg",
+"dur": 2.11
+},
+"T|I should head back... wait, I am back.": {
+"file": "samt_203f069786.ogg",
+"dur": 3.21
+},
+"T|Not with the cabin like this. What happened here?": {
+"file": "samt_fa0b231d2b.ogg",
+"dur": 3.36
+},
+"T|Sleep? June is out there.": {
+"file": "samt_4b6a400e40.ogg",
+"dur": 2.65
+},
+"T|I can't sleep now.": {
+"file": "samt_72c06610b7.ogg",
+"dur": 1.17
+},
+"S|Slept like the dead.": {
+"file": "sam_33ce9d7c53.ogg",
+"dur": 1.27
+},
+"S|Something was scratching at the walls all night.": {
+"file": "sam_19605fc192.ogg",
+"dur": 2.19
+},
+"S|I dreamed about water.": {
+"file": "sam_84e1231cac.ogg",
+"dur": 1.36
+},
+"S|Wouldn't dream of it.": {
+"file": "sam_3c44f221f8.ogg",
+"dur": 1.19
+},
+"S|What happened to it?": {
+"file": "sam_d3757ff9ba.ogg",
+"dur": 1.12
+},
+"S|I'm here. I barely slept.": {
+"file": "sam_f0d1245898.ogg",
+"dur": 1.91
+},
+"S|Who was in my cabin, June?": {
+"file": "sam_e4fcbc46d2.ogg",
+"dur": 2.54
+},
+"S|June! June, wait for me!": {
+"file": "sam_5b5d821330.ogg",
+"dur": 3.3
+},
+"S|June, don't. Please. I'm coming.": {
+"file": "sam_4b1add4779.ogg",
+"dur": 3.96
+},
+"S|This is Sam. I made it.": {
+"file": "sam_61a5716e13.ogg",
+"dur": 1.75
+},
+"S|Who's asking?": {
+"file": "sam_f8a3287c0b.ogg",
+"dur": 0.92
+},
+"S|That's... really far away.": {
+"file": "sam_81985904fe.ogg",
+"dur": 2.13
+},
+"S|You live up there? Alone?": {
+"file": "sam_4357db58f2.ogg",
+"dur": 1.97
+},
+"S|Beautiful. The aspens are already going gold.": {
+"file": "sam_ec107d19e3.ogg",
+"dur": 3.01
+},
+"S|Steep. My lungs are somewhere back by the cabin.": {
+"file": "sam_c692c986a1.ogg",
+"dur": 3.09
+},
+"S|I've seen trees before.": {
+"file": "sam_c29a65931e.ogg",
+"dur": 1.47
+},
+"S|Maybe later.": {
+"file": "sam_844be9105c.ogg",
+"dur": 0.96
+},
+"S|I'm not running. I'm... pausing.": {
+"file": "sam_8ed644422d.ogg",
+"dur": 2.58
+},
+"S|What are you running from?": {
+"file": "sam_7b4dc4984a.ogg",
+"dur": 1.14
+},
+"S|June, I found something at the campsite.": {
+"file": "sam_5822a10ed5.ogg",
+"dur": 2.29
+},
+"S|June? Did you just hear that?": {
+"file": "sam_bc171e9b35.ogg",
+"dur": 2.0
+},
+"S|June, there's somebody else on this channel.": {
+"file": "sam_1326832306.ogg",
+"dur": 2.59
+},
+"S|It sounded close. Really close.": {
+"file": "sam_94a6cb71fb.ogg",
+"dur": 2.76
+},
+"S|Okay. Weird, though.": {
+"file": "sam_9a0f654cc9.ogg",
+"dur": 2.01
+},
+"S|Always.": {
+"file": "sam_f1c669b3d5.ogg",
+"dur": 1.1
+},
+"S|Is it about the voice?": {
+"file": "sam_63c17f0d29.ogg",
+"dur": 1.53
+},
+"S|Ten years? Why do you stay?": {
+"file": "sam_6f72443b8e.ogg",
+"dur": 2.22
+},
+"S|I talk to my truck, if that helps.": {
+"file": "sam_7a6df62da8.ogg",
+"dur": 2.15
+},
+"S|Do you fish?": {
+"file": "sam_63a92f225a.ogg",
+"dur": 0.92
+},
+"S|I'm more of a canned-tuna person.": {
+"file": "sam_469ebef32a.ogg",
+"dur": 1.71
+},
+"S|June... who's Daniel Ash?": {
+"file": "sam_5027855980.ogg",
+"dur": 2.81
+},
+"S|Is it?": {
+"file": "sam_8fa4af507b.ogg",
+"dur": 0.61
+},
+"S|Okay. Sorry.": {
+"file": "sam_aafb543ac2.ogg",
+"dur": 1.57
+},
+"S|Found some old maintenance records at the station. Nothing interesting.": {
+"file": "sam_3a99933af6.ogg",
+"dur": 3.26
+},
+"S|June, who is that?": {
+"file": "sam_a23f2730b7.ogg",
+"dur": 1.43
+},
+"S|Are you okay?": {
+"file": "sam_0cc9e9bf9d.ogg",
+"dur": 1.22
+},
+"S|You know who it was.": {
+"file": "sam_90db4ccdbf.ogg",
+"dur": 1.37
+},
+"S|What's at 146.52?": {
+"file": "sam_effd222444.ogg",
+"dur": 2.67
+},
+"S|You lied to me, June. It's Ash, not Hollis.": {
+"file": "sam_1983fa2e1d.ogg",
+"dur": 4.45
+},
+"S|Lily was your daughter.": {
+"file": "sam_9a797a1ad1.ogg",
+"dur": 1.57
+},
+"S|I found the newspaper. And the memo. There is no job.": {
+"file": "sam_1069a47a60.ogg",
+"dur": 4.62
+},
+"S|You used me.": {
+"file": "sam_297714112b.ogg",
+"dur": 1.38
+},
+"S|You could have just told me.": {
+"file": "sam_bee348d29d.ogg",
+"dur": 1.52
+},
+"S|Is he alive?": {
+"file": "sam_e9c81ab3e1.ogg",
+"dur": 1.2
+},
+"S|Not alone. Wait for me — we'll go together in the morning.": {
+"file": "sam_e240ccb2e3.ogg",
+"dur": 4.48
+},
+"S|June, whatever's in there, you don't want to find it.": {
+"file": "sam_f10914a532.ogg",
+"dur": 3.29
+},
+"S|June, turn around. Please.": {
+"file": "sam_2fd17186d0.ogg",
+"dur": 2.44
+},
+"S|Call me the second you get there.": {
+"file": "sam_b2188e8dc3.ogg",
+"dur": 1.59
+},
+"S|June, come up. Please. I'll pull you up.": {
+"file": "sam_262292dfce.ogg",
+"dur": 3.39
+},
+"S|Stay with me. Keep talking to me.": {
+"file": "sam_17c4a62c69.ogg",
+"dur": 2.88
+},
+"S|Nothing. Just... it's really dark out here.": {
+"file": "sam_28b8d719b8.ogg",
+"dur": 3.54
+},
+"S|Just checking the base set works.": {
+"file": "sam_5a854cd465.ogg",
+"dur": 1.92
+},
+"S|June, there's a carving on one of the aspens up here. \"D.A. plus L.A., '79.\"": {
+"file": "sam_c881e73d75.ogg",
+"dur": 5.89
 },
 "J|...Kids, probably. People used to camp up on the ridge.": {
 "file": "june_520cd700bd.ogg",
 "dur": 4.08
 },
+"S|Ten years ago.": {
+"file": "sam_760a2fa7d1.ogg",
+"dur": 1.04
+},
 "J|Ten years is a long time in the woods. Bark heals over most things.": {
 "file": "june_3746a34212.ogg",
 "dur": 4.68
+},
+"S|There's an old campsite on the lake trail. The tent's rotted right through. Looks like whoever camped here left in a hurry.": {
+"file": "sam_c375527e32.ogg",
+"dur": 6.38
 },
 "J|People leave all kinds of things out there.": {
 "file": "june_1fcafd6b82.ogg",
 "dur": 2.19
 },
+"S|A long time ago, by the look of it.": {
+"file": "sam_5a463b950f.ogg",
+"dur": 2.03
+},
 "J|Yeah.": {
 "file": "june_ca52f1cf41.ogg",
 "dur": 0.68
+},
+"S|June, there's a kid's rain boot out here. Yellow. Tiny.": {
+"file": "sam_60ee55c1f3.ogg",
+"dur": 5.38
 },
 "J|Sam, could you just... leave that where it is? Please.": {
 "file": "june_59b6eff693.ogg",
@@ -547,16 +1031,132 @@
 "file": "june_2e8b315cde.ogg",
 "dur": 3.14
 },
+"S|I'm at the guard station. \"Established 1931.\" Place has seen better decades.": {
+"file": "sam_6cbfed1f76.ogg",
+"dur": 5.48
+},
 "J|It was a nice little station once. Somebody planted lilacs by the door. You can still find them in May if you know where to look.": {
 "file": "june_9a8db75e94.ogg",
 "dur": 6.68
+},
+"S|You've been here?": {
+"file": "sam_967037ca5c.ogg",
+"dur": 0.88
 },
 "J|I've been a lot of places, Sam.": {
 "file": "june_b9096145c1.ogg",
 "dur": 2.3
 },
+"S|The road out of the basin's washed out past the gate.": {
+"file": "sam_638c0aa333.ogg",
+"dur": 3.1
+},
 "J|Every spring. The county fixes it in August, if they remember. Don't worry — if you need out, I can get a truck to the other side.": {
 "file": "june_6206bd15e3.ogg",
 "dur": 7.95
+},
+"S|Comforting.": {
+"file": "sam_1412e8a4b7.ogg",
+"dur": 0.69
+},
+"S|June... I'm at the mine.": {
+"file": "sam_23885fded3.ogg",
+"dur": 2.72
+},
+"T|Nothing. Just the rain.": {
+"file": "samt_e313f484c5.ogg",
+"dur": 2.23
+},
+"T|Good old truck. Two hundred and eleven thousand miles and one working speaker.": {
+"file": "samt_bccc975db9.ogg",
+"dur": 4.81
+},
+"S|Okay. I won't touch it.": {
+"file": "sam_0c0fb2ce32.ogg",
+"dur": 1.73
+},
+"S|Why? What is this place?": {
+"file": "sam_69c809358a.ogg",
+"dur": 2.07
+},
+"T|Newspaper, kindling, two splits of pine. The stove ticks as it warms up.": {
+"file": "samt_17b27cd990.ogg",
+"dur": 5.25
+},
+"T|June, 1989. Someone circled the 13th in red, in handwriting that isn't mine. The months before it have been torn off.": {
+"file": "samt_fcbf94cbfb.ogg",
+"dur": 8.29
+},
+"T|Fire danger: LOW. The needle's rusted in place. Nobody has turned it in years.": {
+"file": "samt_525b214936.ogg",
+"dur": 6.31
+},
+"T|\"Keep it green.\" The paper's gone soft and wavy from damp winters.": {
+"file": "samt_dc77a4c76b.ogg",
+"dur": 3.99
+},
+"T|Me and M, at the coast. Two summers ago. I brought it so I would have to look at it.": {
+"file": "samt_21f89bb9ce.ogg",
+"dur": 6.3
+},
+"T|Still me.": {
+"file": "samt_422de3f33a.ogg",
+"dur": 0.89
+},
+"T|I look like somebody who drove for two days to get away from a phone.": {
+"file": "samt_4b0935584a.ogg",
+"dur": 3.48
+},
+"T|Spare wool blankets, a coffee can of fishing lures, and a child's mitten at the very bottom. Just one.": {
+"file": "samt_2d621279f7.ogg",
+"dur": 6.62
+},
+"T|It coughs twice, then gives up a stream of cold, clean water. Tastes like stone.": {
+"file": "samt_1266ef81a8.ogg",
+"dur": 4.7
+},
+"T|Percolator coffee. Burnt, bitter, perfect.": {
+"file": "samt_fba9385b36.ogg",
+"dur": 3.25
+},
+"T|Another cup. My hands stop shaking a little.": {
+"file": "samt_b18f8b34f8.ogg",
+"dur": 2.75
+},
+"T|That's enough coffee for one cabin.": {
+"file": "samt_e25652bfb5.ogg",
+"dur": 1.89
+},
+"T|Someone pried this board up. There's a hollow underneath, lined with tar paper. Empty now.": {
+"file": "samt_ddac52bc46.ogg",
+"dur": 5.78
+},
+"T|\"To whom it may concern. I am writing again regarding the Kestrel relays. They should not be shut off. Someone may still be list—\" It stops mid-word.": {
+"file": "samt_45f800361b.ogg",
+"dur": 10.07
+},
+"T|Pool elevation, 1958 to 1981. The line drops off a cliff after 1976. Nobody has logged a reading since October 1980.": {
+"file": "samt_934d454b3e.ogg",
+"dur": 10.71
+},
+"T|It won't budge. Rusted solid.": {
+"file": "samt_cf411ddb09.ogg",
+"dur": 2.4
+},
+"T|Dead. Not even a dial tone. Just my own breathing in the earpiece.": {
+"file": "samt_601d7bc1d3.ogg",
+"dur": 5.29
+},
+"T|Gate 1, Gate 2, Gate 3. Every needle is parked at zero. One red lamp under HEAD has been painted over by hand.": {
+"file": "samt_6da463e58d.ogg",
+"dur": 7.72
+},
+"T|Yellow plastic, a cartoon sticker half peeled off. The batteries have rusted into the casing. He kept it on the table, next to the tape deck.": {
+"file": "samt_7a200377e1.ogg",
+"dur": 9.41
+},
+"T|Empty bottles. Dozens of them, lined up neatly by the cot, like he was counting something.": {
+"file": "samt_71ad5519c6.ogg",
+"dur": 6.46
 }
 }

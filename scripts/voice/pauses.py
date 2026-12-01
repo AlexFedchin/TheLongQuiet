@@ -36,7 +36,7 @@ WHISPER = os.environ.get('WHISPER_MODEL', r'F:\LastBastion\last-bastion\scripts\
 # allowed pause length (seconds) per boundary type, before the character factor
 RANGE = {',': (0.12, 0.45), ';': (0.25, 0.7), ':': (0.2, 0.6), 'dash': (0.18, 0.6), '.': (0.32, 0.85),
          '!': (0.28, 0.75), '?': (0.36, 0.9), '...': (0.7, 1.3), 'beat': (0.95, 1.7)}
-FACTOR = {'J': 1.0, 'D': 1.4}
+FACTOR = {'J': 1.0, 'D': 1.4, 'S': 1.0, 'T': 1.1}
 LEAD = 0.35            # lines written as "...I heard it."
 MIN_GAP = 0.08
 
