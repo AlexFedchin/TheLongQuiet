@@ -71,7 +71,10 @@ class Game {
     this.ui.progress(0.35, 'Filling the lakes');
     await frame();
     const tex = createGroundTextures();
-    this.scene.add(createWater(tex.hTex));
+    this.water = createWater(tex.hTex);
+    this.water.reflector.enabled = q !== 'low';
+    this.scene.add(this.water.group);
+    this.scene.add(this.water.dressing);
     this.ui.progress(0.45, 'Planting the forest');
     await frame();
     this.veg = createVegetation(this.colliders, q);
@@ -152,6 +155,7 @@ class Game {
       this.renderer.setQuality(s.quality);
       this.time.setShadowQuality(s.quality);
       this.veg.setNearDist(s.quality === 'low' ? 110 : s.quality === 'medium' ? 150 : 190);
+      this.water.reflector.enabled = s.quality !== 'low';
       this.ui.toast('Some quality changes apply fully after restart');
     }
     this.applySettings();
@@ -538,6 +542,7 @@ class Game {
     this.veg.update(camPos);
     this.grass.update(camPos, pl.pos);
     this.sky.mesh.position.copy(camPos);
+    this.water.updateReflection(this.renderer.r, this.scene, this.camera, this.reflHide ||= [this.water.group, this.water.dressing, this.grass.group, this.fx.group]);
     const daylight = this.time.daylight;
     this.fx.update(t, camPos, { rainAmt: this.time.w.rain * (1 - Math.max(indoor, inMine)), daylight, night: ATMOS.uNight.value, light: this.time.sun, wind: this.time.w.wind });
     ATMOS.uWet.value = this.time.w.rain;
