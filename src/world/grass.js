@@ -309,12 +309,19 @@ export function createGrass(hTex, dTex, quality = 'high') {
       else if (pch > 0.8) tip = mix(tip, vec3(0.62, 0.52, 0.24), 0.65);
       else if (pch > 0.6) tip = mix(tip, vec3(0.45, 0.50, 0.14), 0.5);`;
   const grass = makeField({
-    name: 'grass', geo: tuftGeometry(7, 0.5, 0.022, 7), spacing: 0.5 * q, radius: 48, channel: 'r', minScale: 0.55, maxScale: 1.15, threshold: 0.08, sway: 0.3, seed: 1,
+    name: 'grass', geo: tuftGeometry(9, 0.5, 0.024, 7), spacing: 0.44 * q, radius: 48, channel: 'r', minScale: 0.55, maxScale: 1.15, threshold: 0.08, sway: 0.3, seed: 1,
     colorGLSL: grassTint + `
       vColor.rgb = mix(base, tip, hf2) * (0.85 + r3 * 0.3);`,
   });
+  // a dense near layer on top of the main field: fills the ground between tufts where the player actually looks,
+  // and fades out well before the main field does, so the extra cost stays close to the camera
+  const grassNear = makeField({
+    name: 'grassnear', geo: tuftGeometry(8, 0.46, 0.024, 19), spacing: 0.26 * q, radius: 26, channel: 'r', minScale: 0.5, maxScale: 1.05, threshold: 0.04, sway: 0.3, seed: 8,
+    colorGLSL: grassTint + `
+      vColor.rgb = mix(base, tip, hf2) * (0.82 + r3 * 0.3);`,
+  });
   const tall = makeField({
-    name: 'tallgrass', geo: tallGrassGeometry(), spacing: 1.1 * q, radius: 40, channel: 'r', minScale: 0.6, maxScale: 1.25, threshold: 0.5, sway: 0.45, seed: 2,
+    name: 'tallgrass', geo: tallGrassGeometry(), spacing: 0.85 * q, radius: 40, channel: 'r', minScale: 0.6, maxScale: 1.25, threshold: 0.5, sway: 0.45, seed: 2,
     presence: 'present *= step(gd.a, 0.3);', // open ground, not the forest floor
     colorGLSL: grassTint + `
       vec3 seedC = mix(vec3(0.40, 0.31, 0.16), vec3(0.56, 0.46, 0.27), r2);
@@ -352,7 +359,7 @@ export function createGrass(hTex, dTex, quality = 'high') {
       vec3 petal = r1 < 0.65 ? vec3(0.96, 0.94, 0.86) : vec3(1.0, 0.86, 0.45);
       vColor.rgb = mix(stem, petal, color.g);`,
   });
-  const all = [grass, tall, rosettes, ferns, daisies, spikes, umbels];
+  const all = [grass, grassNear, tall, rosettes, ferns, daisies, spikes, umbels];
   for (const f of all) { f.uniforms.tH.value = hTex; f.uniforms.tD.value = dTex; }
   const group = new THREE.Group();
   all.forEach((f) => group.add(f.mesh));

@@ -9,7 +9,7 @@ First-person narrative game (three.js + Vite, packaged with Electron). See READM
    - `node scripts/shots.mjs name "debug&…"` — screenshots into `captures/` (git-ignored). Look at them before claiming a visual change works.
    - `npm start` opens a visible window — that is for the user to play, don't use it for testing.
 2. **Commit and push after every change**, without asking (remote `origin` = github.com/AlexFedchin/The-Long-Quiet, branch `main`).
-3. **Report results as an Artifact page**, mostly visual (screenshots, before/after). Every page uses the game's style (dusk palette: deep plum `#1b1220` background, warm cream `#f4ead6` text, ember accent `#e8794a`, June orange `#ffb36b`; Josefin Sans headings with wide letter-spacing, Cormorant Garamond italic for captions) and its title starts with **"The Long Quiet — "**.
+3. **Report results as an Artifact page**, mostly visual (screenshots, before/after). **Every visual change gets a before/after comparison slider** (drag to wipe between the two images, same camera/hash for both): capture the "before" shots *before* editing, with `node scripts/shots.mjs before_x "…"`, then `after_x` with the identical hash. Every page uses the game's style (dusk palette: deep plum `#1b1220` background, warm cream `#f4ead6` text, ember accent `#e8794a`, June orange `#ffb36b`; Josefin Sans headings with wide letter-spacing, Cormorant Garamond italic for captions) and its title starts with **"The Long Quiet — "**.
 
 ## Gotchas learned the hard way
 
