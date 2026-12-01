@@ -9,4 +9,7 @@ contextBridge.exposeInMainWorld('lqNative', {
   writeSettings: (d) => ipcRenderer.invoke('settings:write', d),
   setFullscreen: (on) => ipcRenderer.send('app:fullscreen', on),
   quit: () => ipcRenderer.send('app:quit'),
+  appendLog: (text) => ipcRenderer.send('log:append', text),
+  logShot: (tag) => ipcRenderer.invoke('log:shot', tag),
+  logInfo: () => ipcRenderer.invoke('log:info'),
 });

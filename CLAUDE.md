@@ -8,8 +8,16 @@ First-person narrative game (three.js + Vite, packaged with Electron). See READM
    - `npm test` / `node scripts/test.mjs` — automated playthrough of all five days (fast-forwarded) + save/load round trip. Must end with `[TEST] DONE all passed`.
    - `node scripts/shots.mjs name "debug&…"` — screenshots into `captures/` (git-ignored). Look at them before claiming a visual change works.
    - `npm start` opens a visible window — that is for the user to play, don't use it for testing.
-2. **Commit and push after every change**, without asking (remote `origin` = github.com/AlexFedchin/The-Long-Quiet, branch `main`).
+2. **Commit and push after every change**, without asking (remote `origin` = github.com/AlexFedchin/TheLongQuiet, branch `main`).
 3. **Report results as an Artifact page**, mostly visual (screenshots, before/after). **Every visual change gets a before/after comparison slider** (drag to wipe between the two images, same camera/hash for both): capture the "before" shots *before* editing, with `node scripts/shots.mjs before_x "…"`, then `after_x` with the identical hash. Every page uses the game's style (dusk palette: deep plum `#1b1220` background, warm cream `#f4ead6` text, ember accent `#e8794a`, June orange `#ffb36b`; Josefin Sans headings with wide letter-spacing, Cormorant Garamond italic for captions) and its title starts with **"The Long Quiet — "**.
+
+## Playthrough logs (debugging the user's sessions)
+
+Every run writes `%APPDATA%\The Long Quiet\logs\session-*.log` (test/capture runs: `capture-*.log`, kept separately). Renderer side: `src/log.js` (`log(cat, msg, data)`; story phase/objective/flag/note changes, every interaction, dialogue line + whether a voice file played, choices, saves/loads, POS every 5 s, PERF every 15 s, errors and console warnings, ANOM checks: stuck, under terrain, outside play area, stuck sequences, hitches). Main side (`electron/main.cjs`): renderer crash/freeze, GPU process loss, focus/fullscreen. **F8** in game = MARK + screenshot (`<log>-markN.png`). After the user plays, start with `node scripts/dev/logs.mjs` (newest session; `--grep`, `--tail`, `--full`, `--list`). Log new systems with `log()` too.
+
+## Story structure (days, side content)
+
+Main beats are in `src/story/script.js` + `story.js`; side content in `src/story/side.js` (June's walk-and-talk `BANTER`, wildlife log, Lily's five treasures + her map in the cabin trunk, POI thoughts/reports, weather station, evening chores) with set pieces in `src/world/pois.js` (`CLEARINGS` in layout.js keep trees off them). Days don't end at noon any more: when the day's work is done in daylight the objective becomes free time (`rest2..4`), and the bed / porch rocker pass time to evening (`restTarget`, `passTime`). Sleep is only allowed in the evening (`canSleep`).
 
 ## Gotchas learned the hard way
 

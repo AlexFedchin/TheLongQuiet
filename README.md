@@ -35,6 +35,13 @@ Requires [Node.js 20+](https://nodejs.org) to build. The built `.exe` needs noth
 | Enter | skip the current line |
 | Esc | pause: save, load, settings |
 | F11 | toggle fullscreen |
+| F8 | mark a moment in the bug log (+ screenshot) |
+
+### Reporting a bug
+
+Every run writes a detailed log to `%APPDATA%\The Long Quiet\logs\session-<date>-<time>.log` (the newest 20 are kept): build and GPU, every story step, interaction, dialogue line and choice, saves and loads, your position every 5 seconds, frame rate every 15 seconds, errors, and automatic checks (stuck against a wall, fell under the ground, a sequence that never finished, renderer crashes or freezes).
+
+When something looks wrong, press **F8**: the moment is marked in the log and a screenshot is saved next to it. Then just send the log (and the `-mark*.png` files). `node scripts/dev/logs.mjs` prints a summary of the newest log (`--list`, `--grep <regex>`, `--tail N`, `--full`).
 
 ### Saves
 

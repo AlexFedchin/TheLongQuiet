@@ -1,3 +1,4 @@
+import { log, flush, setLogContext, logBoot } from './log.js';
 import '@fontsource/josefin-sans/300.css';
 import '@fontsource/josefin-sans/400.css';
 import '@fontsource/josefin-sans/700.css';
@@ -30,6 +31,7 @@ import { UI } from './ui/ui.js';
 import { Story } from './story/story.js';
 import { Dialogue } from './story/dialogue.js';
 import { CHAPTERS, NOTES } from './story/script.js';
+import { ANIMAL_NAMES } from './story/side.js';
 import { Music } from './audio/music.js';
 import { VoiceBank } from './audio/voice.js';
 import { playIntro, holdShot } from './cinematic.js';
@@ -60,6 +62,7 @@ class Game {
     this.canvas = document.getElementById('game');
     this.renderer = new Renderer(this.canvas);
     this.renderer.setQuality(q);
+    logBoot(this.renderer.r, this.settings);
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.FogExp2(0x000000, 0.0); // enables USE_FOG in materials
     this.camera = new THREE.PerspectiveCamera(this.settings.fov, innerWidth / innerHeight, 0.1, 9000);
@@ -111,6 +114,7 @@ class Game {
     this.ui.sound = { hover: () => this.audio.uiHover(), click: () => this.audio.uiClick() };
     this.ui.onNoteClosed = () => { if (this.state === 'play' && !this.ui.journalOpen && !this.ui.mapOpen) this.player.lock(); };
     this.story = new Story(this);
+    setLogContext(() => (this.state === 'title' ? { day: '-', hour: this.time.hour, phase: 'title' } : { day: this.story.s.day, hour: this.time.hour, phase: this.story.s.phase }));
     this.dlg = new Dialogue(this.ui, this.audio, this.story);
     this.dlg.voices = new VoiceBank(this.audio);
     this.player.onStep = (s, k) => this.audio.footstep(s, k);
@@ -141,6 +145,8 @@ class Game {
     this.clock = new THREE.Clock();
     this.renderer.r.setAnimationLoop(() => this.loop());
 
+    log('BOOT', 'ready', { hash: location.hash || '', quality: q });
+    this.diag = { t: 0, frames: 0, worst: 0, long: 0, posT: 0, perfT: 0, stuckT: 0, lastPos: null, lastState: null, busyT: 0, dlgT: 0, anomT: {} };
     if (this.hash.autotest) return runAutotest(this);
     if (this.hash.audiotest) return this.audioTest();
     if (this.hash.debug) return this.startDebug();
@@ -161,6 +167,7 @@ class Game {
   }
 
   onSettingChange(s, k) {
+    log('STATE', 'setting changed', { [k]: s[k] });
     if (k === 'quality') {
       this.renderer.setQuality(s.quality);
       this.time.setShadowQuality(s.quality);
@@ -226,6 +233,7 @@ class Game {
   }
 
   async newGame() {
+    log('STATE', 'new game');
     this.audio.init();
     this.audio.resume();
     await this.fadeOut(1.5);
@@ -257,19 +265,23 @@ class Game {
   }
 
   async autosave() {
+    log('SAVE', 'autosave (start of day)');
     try { await writeSave('auto', this.saveData()); } catch (e) { console.error(e); }
   }
 
   async saveTo(slot) {
-    if (!this.story.canSave()) { this.ui.toast('Can\'t save right now'); return false; }
-    await writeSave(slot, this.saveData());
+    if (!this.story.canSave()) { log('SAVE', 'save refused (story busy)', { slot, busy: this.story.busy, dlg: this.dlg.busy }); this.ui.toast('Can\'t save right now'); return false; }
+    const sd = this.saveData();
+    log('SAVE', 'saved to ' + slot, { pos: sd.player, objective: sd.story.objective });
+    await writeSave(slot, sd);
     this.ui.toast('Game saved');
     return true;
   }
 
   async loadSlot(slot) {
     const data = await readSave(slot);
-    if (!data) return;
+    if (!data) { log('LOAD', 'slot empty or unreadable: ' + slot); return; }
+    log('LOAD', 'loading ' + slot, { meta: data.meta, phase: data.story.phase, objective: data.story.objective, pos: data.player });
     this.audio.init();
     this.audio.resume();
     await this.fadeOut(1.2);
@@ -315,6 +327,7 @@ class Game {
 
   // ------------------------------------------------------------ pause
   pauseMenu() {
+    log('STATE', 'pause menu');
     this.state = 'paused';
     this.player.unlock();
     this.time.paused = true;
@@ -337,6 +350,7 @@ class Game {
   }
 
   async quitToTitle() {
+    log('STATE', 'quit to title');
     this.ui.hidePanel();
     if (this.audio.ctx) this.audio.ctx.resume();
     await this.fadeOut(1);
@@ -349,6 +363,7 @@ class Game {
   }
 
   finishGame() {
+    log('STATE', 'game finished (credits done)', { playtime: Math.round(this.playtime) });
     this.ui.subtitle(null);
     this.showTitle();
   }
@@ -505,16 +520,22 @@ class Game {
         this.pauseMenu();
         return;
       }
+      if (e.code === 'F8') { this.markMoment(); return; }
       if (e.code === 'KeyE') {
         if (this.viewer) { this.endViewer(); return; }
         if (this.player.seat) { this.player.stand(); this.audio.creakWood(); return; }
         const t = this.target;
+        if (t) log('ACT', `E on ${t.it.id}${t.prompt?.disabled ? ' (disabled)' : t.prompt?.hold ? ' (hold)' : ''}`, t.prompt?.label || t.it.label);
+        else log('ACT', 'E pressed with nothing targeted');
         if (t && !t.prompt?.hold && !t.prompt?.disabled && t.hasE) {
           if (t.it.onUse) t.it.onUse(this, t.it);
           else this.story.onInteract(t.it.id);
         }
       }
-      if (e.code === 'KeyR' && this.target && this.target.canReport) this.story.onReport(this.target.it.id);
+      if (e.code === 'KeyR') {
+        if (this.target && this.target.canReport) { log('ACT', 'R report on ' + this.target.it.id); this.story.onReport(this.target.it.id); }
+        else if (!this.story.reportAnimal()) log('ACT', 'R pressed with nothing reportable' + (this.target ? ' (target ' + this.target.it.id + ')' : ''));
+      }
       if (e.code === 'KeyF') { if (this.player.hasFlashlight) { this.player.setFlashlight(!this.player.flashOn); this.audio.play('flashlight', { gain: 0.5 }); } }
       if (e.code === 'KeyM') {
         if (!this.ui.hasMap) { this.ui.toast('I don\'t have a map yet'); return; }
@@ -587,7 +608,7 @@ class Game {
     if (!best) return null;
     const prompt = best.labelFn ? { label: best.labelFn(this) } : this.story.prompt(best.id);
     const canReport = best.report && this.story.hasReport(best.id);
-    const hasE = !best.report || best.id === 'truck';
+    const hasE = !best.report || best.alsoE || best.id === 'truck';
     return { it: best, prompt, canReport, hasE };
   }
 
@@ -619,6 +640,9 @@ class Game {
           const { it, prompt, canReport, hasE } = this.target;
           if (hasE) items.push({ key: 'E', label: prompt?.label || it.label, hold: prompt?.hold, disabled: prompt?.disabled });
           if (canReport) items.push({ key: 'R', label: 'Report' });
+        } else if (!pl.seat) {
+          const kind = this.story.animalInView();
+          if (kind) items.push({ key: 'R', label: 'Report the ' + ANIMAL_NAMES[kind] + ' to June' });
         }
         this.ui.setPrompt(items.length ? items : null);
         // hold to repair
@@ -627,7 +651,7 @@ class Game {
           this.holdT += dt;
           if (Math.floor(this.holdT * 6) !== Math.floor((this.holdT - dt) * 6)) this.audio.play('ratchet', { gain: 0.3, rate: 0.95 + this.holdT * 0.04 });
           this.ui.setHold(this.holdT / hold);
-          if (this.holdT >= hold) { this.holdT = 0; this.ui.setHold(0); this.story.onInteract(this.target.it.id); }
+          if (this.holdT >= hold) { this.holdT = 0; this.ui.setHold(0); log('ACT', 'hold complete on ' + this.target.it.id); if (this.target.it.onUse) this.target.it.onUse(this, this.target.it); else this.story.onInteract(this.target.it.id); }
         } else if (this.holdT > 0) { this.holdT = 0; this.ui.setHold(0); }
       } else this.ui.setPrompt(null);
       this.story.update(dt);
@@ -636,7 +660,7 @@ class Game {
       const heading = -pl.yaw;
       const target = this.story.objectiveTarget();
       this.ui.updateCompass(heading, pl.pos.x, pl.pos.z, target, this.settings.marker);
-      this.ui.drawMapOverlay(pl.pos.x, pl.pos.z, heading, target, this.story.s.relays);
+      this.ui.drawMapOverlay(pl.pos.x, pl.pos.z, heading, target, this.story.s.relays, this.story.s);
     }
 
     const camPos = this.camera.position;
@@ -679,6 +703,60 @@ class Game {
       });
     }
     this.renderer.render(this.scene, this.camera, this.time.sun);
+    if (this.diag) this.diagnostics(dt);
+  }
+
+  // ------------------------------------------------------------ session log: periodic samples + anomaly checks
+  diagnostics(dt) {
+    const D = this.diag, pl = this.player, s = this.story;
+    D.frames++;
+    const ms = dt * 1000;
+    if (ms > D.worst) D.worst = ms;
+    if (ms >= 49) D.long++;
+    if (this.state !== D.lastState) { log('STATE', `${D.lastState || '-'} -> ${this.state}`); D.lastState = this.state; }
+    const anom = (key, msg, data, every = 20) => { const now = performance.now(); if ((D.anomT[key] || 0) > now) return; D.anomT[key] = now + every * 1000; log('ANOM', msg, data); };
+    const p = pl.pos;
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) anom('nan', 'player position is not a number', { x: p.x, y: p.y, z: p.z });
+    if (this.state === 'play' || this.state === 'sleep') {
+      D.posT += dt;
+      if (D.posT >= 5) {
+        D.posT = 0;
+        log('POS', `${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)}`, { yaw: +(pl.yaw % 6.283).toFixed(2), in: this.indoor > 0.5 ? 1 : 0, w: this.time.weatherName, obj: s.s.objective, flash: pl.flashOn ? 1 : 0, seat: pl.seat ? 1 : 0, busy: (s.busy ? 'S' : '') + (this.dlg.busy ? 'D' : '') });
+      }
+      const ground = heightAt(p.x, p.z);
+      if (p.y < ground - 2.5 && !insideMine(p.x, p.z, 1)) anom('under', 'player is below the terrain', { x: p.x, y: p.y, z: p.z, ground });
+      if (Math.hypot(p.x, p.z * 1.08) > 640) anom('far', 'player is outside the play area', { x: p.x, z: p.z });
+      // stuck: pressing a move key for 4 s without getting anywhere
+      const k = pl.keys || {};
+      const pushing = this.state === 'play' && pl.moveEnabled && !pl.seat && !this.ui.modal && (k.KeyW || k.KeyA || k.KeyS || k.KeyD);
+      if (pushing) {
+        if (!D.lastPos) D.lastPos = p.clone();
+        D.stuckT += dt;
+        if (D.stuckT > 4) { if (p.distanceTo(D.lastPos) < 0.3) anom('stuck', 'player pushing a move key for 4 s without moving', { x: p.x, y: p.y, z: p.z, yaw: pl.yaw }); D.stuckT = 0; D.lastPos.copy(p); }
+      } else { D.stuckT = 0; D.lastPos = null; }
+    }
+    D.busyT = s.busy ? D.busyT + dt : 0;
+    if (D.busyT > 120) { anom('busy', 'story sequence has been running for 2 min', { phase: s.s.phase, dlg: this.dlg.busy }, 120); D.busyT = 0; }
+    D.dlgT = this.dlg.busy ? D.dlgT + dt : 0;
+    if (D.dlgT > 180) { anom('dlg', 'dialogue has been playing for 3 min', { queue: this.dlg.queue.length }, 180); D.dlgT = 0; }
+    if (ms > 400 && this.state === 'play') anom('hitch', `frame hitch ${ms.toFixed(0)} ms`, undefined, 5);
+    D.perfT += dt;
+    if (D.perfT >= 15) {
+      const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
+      log('PERF', `fps ${(D.frames / D.perfT).toFixed(1)} worst ${D.worst.toFixed(0)}ms slow ${D.long}`, { calls: this.renderer.stats.calls, tris: this.renderer.stats.tris, heapMB: mem, animals: this.wildlife.animals.length });
+      D.perfT = 0; D.frames = 0; D.worst = 0; D.long = 0;
+    }
+  }
+
+  // F8: the player marks a moment ("something's wrong here"): logged with context and a screenshot beside the log
+  async markMoment() {
+    const s = this.story.s, p = this.player.pos;
+    log('MARK', 'player marked this moment (F8)', { x: p.x, y: p.y, z: p.z, yaw: this.player.yaw, pitch: this.player.pitch, objective: s.objective, target: this.target ? this.target.it.id : null, flags: Object.keys(s.flags).join(','), notes: s.notes.length });
+    let shot = null;
+    try { if (window.lqNative && window.lqNative.logShot) shot = await window.lqNative.logShot('mark' + Math.round(performance.now() / 1000)); } catch (e) { console.error(e); }
+    if (shot) log('MARK', 'screenshot ' + shot);
+    flush();
+    this.ui.toast('Moment marked in the log  ·  thanks');
   }
 
   updateLights(t) {

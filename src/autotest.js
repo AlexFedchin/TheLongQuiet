@@ -162,6 +162,7 @@ export async function runAutotest(game) {
     await act('tape_player'); expect(!st.tape, 'tape stops');
     for (const id of ['book_birds', 'book_manual', 'book_lily', 'corkboard']) { await act(id); expect(S.s.notes.includes(id), 'read ' + id + ' (added to journal)'); }
     for (const id of ['calendar', 'poster_fire', 'poster_green', 'photo', 'mirror', 'trunk', 'pump', 'coffee']) await act(id);
+    expect(S.s.notes.includes('lily_map') && S.s.flags.lilyMap, 'Lily\'s treasure map found in the trunk');
     await act('sit_armchair'); expect(!!game.player.seat, 'sat in the armchair');
     game.player.stand(); expect(!game.player.seat, 'stood up');
     await act('sit_desk'); expect(!!game.player.seat, 'sat at the desk'); game.player.stand();
@@ -174,17 +175,64 @@ export async function runAutotest(game) {
     await until(() => S.s.zones.includes('aspens'), 'aspen conversation triggers');
     await idle();
     await act('carved_tree', true);
+    log('--- Side content, day 1');
+    await act('lily_stone_1');
+    expect(S.s.lily.includes(1) && !game.world.dynamic.lily_tin_1.visible, 'Lily\'s treasure 1 at relay A (tin taken)');
+    { // June's wildlife log: a deer in front of the camera, reported with R
+      const f = game.player.forward(new THREE.Vector3()); f.y = 0; f.normalize();
+      const p0 = game.player.pos;
+      game.wildlife.spawnAt('deer', p0.x + f.x * 12, p0.z + f.z * 12, 0);
+      game.player.pitch = -0.02;
+      await frames(3);
+      expect(S.animalInView() === 'deer', 'deer in view can be reported');
+      expect(S.reportAnimal(), 'R reports the deer');
+      await tick(60); await idle();
+      expect(S.s.wildlife.includes('deer'), 'deer is in June\'s wildlife log');
+    }
+    { // walk-and-talk: after enough walking with a quiet radio, June starts a chat
+      S.walked = 400; S.quietT = 60;
+      await until(() => (S.s.banter[1] || 0) >= 1, 'June starts a walk-and-talk', 5);
+      await idle();
+    }
+    await act('woodcamp');
+    await act('woodcamp', true);
+    expect(S.s.reports.includes('woodcamp'), 'logging camp reported to June');
+    await act('lily_stone_2');
     expect(S.prompt('repeater_A').hold > 0, 'relay A is hold-to-repair');
     await act('repeater_A');
     await until(() => S.s.phase === 'returnA', 'relay A repaired');
     await goTo(POI.cabin.spawn.x, POI.cabin.spawn.z);
-    await until(() => S.s.phase === 'sleep1', 'back home, allowed to sleep');
+    await until(() => S.s.phase === 'chores1', 'back home: June sends you to make dinner');
     await idle();
+    game.world.dynamic.cabinState.stove = false;
+    expect(S.s.objective === 'chop', 'objective: split firewood');
+    expect(S.prompt('chop_wood').hold > 0, 'splitting wood is hold-to-act');
+    await act('chop_wood');
+    expect(S.s.flags.wood && S.s.objective === 'lightStove', 'wood split, objective: light the stove');
+    await act('stove');
+    expect(S.s.objective === 'cook', 'stove lit, objective: cook dinner');
+    await act('cook');
+    await until(() => S.s.phase === 'evening1', 'dinner cooked, June suggests the porch');
+    await idle();
+    expect(!S.canSleep() && S.restTarget(), 'too early to sleep; the day can be passed until evening');
+    await act('sit_rocker');
+    await until(() => S.s.phase === 'sleep1' && S.s.objective === 'sleep', 'porch time-lapse, sunset call, allowed to sleep', 30);
+    await idle();
+    expect(game.time.hour > 20.2, 'it is evening after the porch (hour ' + game.time.hour.toFixed(2) + ')');
+    game.player.stand();
     await act('radio_base');
     await sleepNow(2);
 
     log('--- Day 2');
     await until(() => S.s.phase === 'toB', 'relay B assigned');
+    expect(S.s.objective === 'weather', 'objective: read the weather station first');
+    await act('weather_station');
+    expect(S.s.flags.weather && S.s.objective === 'relayB' && S.s.notes.includes('weather_card'), 'weather radioed to June, on to relay B');
+    await act('dock');
+    await act('dock', true);
+    await act('skip_stone');
+    expect(S.s.bestSkip > 0, 'skipped a stone off the dock');
+    await act('lily_stone_3');
     await goTo(POI.campsite.x + 4, POI.campsite.z + 4);
     await until(() => S.s.zones.includes('camp'), 'campsite thought');
     await idle();
@@ -192,9 +240,17 @@ export async function runAutotest(game) {
     await act('lily_drawing');
     expect(S.s.notes.includes('lily_drawing'), 'drawing added to journal');
     await act('repeater_B');
-    await until(() => S.s.phase === 'returnB', 'strange transmission, head home');
-    await goTo(POI.cabin.spawn.x, POI.cabin.spawn.z);
-    await until(() => S.s.phase === 'sleep2', 'evening conversation');
+    await until(() => S.s.phase === 'supplies' && S.s.objective === 'supplies', 'strange transmission, then the supply crate errand');
+    await idle();
+    expect(game.world.dynamic.supply_crate.visible, 'supply crate waits at the road gate');
+    await act('supply_crate');
+    expect(S.s.inv.crate && !game.world.dynamic.supply_crate.visible && game.player.speedMul < 1, 'carrying the crate (slower)');
+    await act('stow_food');
+    await until(() => S.s.phase === 'evening2' && S.s.notes.includes('june_letter'), 'groceries put away, June\'s letter read');
+    expect(game.player.speedMul === 1 && S.s.objective === 'rest2', 'free afternoon');
+    expect(S.prompt('bed').label === 'Rest until evening', 'bed offers to rest until evening');
+    await act('bed');
+    await until(() => S.s.phase === 'sleep2' && S.s.objective === 'sleep', 'evening conversation after resting', 30);
     await idle();
     await sleepNow(3);
 
@@ -224,6 +280,14 @@ export async function runAutotest(game) {
       expect(await cross(eb, ea), 'walk back over the footbridge');
     }
     await act('station_sign', true);
+    await act('beaver'); await act('beaver', true);
+    await act('lily_stone_4');
+    await act('blind_up');
+    expect(game.player.pos.y > POI.blind.up.y - 0.3, 'climbed the hunting stand (y ' + game.player.pos.y.toFixed(1) + ')');
+    await tick(200);
+    expect(game.player.pos.y > POI.blind.up.y - 0.3, 'stands on the platform without falling through');
+    await act('blind_down');
+    await act('burntruck'); await act('burntruck', true);
     await act('logbook');
     await act('repeater_C');
     await until(() => S.s.phase === 'returnC', 'relay C + second transmission');
@@ -233,10 +297,12 @@ export async function runAutotest(game) {
     await idle();
     await act('circled_map');
     await until(() => S.s.phase === 'sleep3', 'June: lock the door');
+    expect(S.s.objective === 'rest3', 'daytime: free until dark, not "get some sleep"');
+    await act('bed');
+    expect(game.time.hour > 20.8, 'rested until dark');
     const inside = POI.cabin.frame.toWorld(0, 0, 0.5);
     await goTo(inside.x, inside.z);
-    game.time.hour = 20.96;
-    await until(() => S.s.zones.includes('nine3'), '9 PM transmission on the base radio');
+    await until(() => S.s.zones.includes('nine3'), '9 PM transmission on the base radio', 40);
     await idle();
     await sleepNow(4);
 
@@ -247,6 +313,9 @@ export async function runAutotest(game) {
     game.endViewer();
     await idle();
     await act('cemetery');
+    await act('homestead'); await act('homestead', true); await act('homestead_sign'); await act('apple_tree');
+    await act('lily_stone_5');
+    expect(S.s.lily.length === 5 && S.s.notes.includes('lily_club'), 'all five of Lily\'s treasures found');
     await act('records_box');
     expect(S.s.flags.records, 'found the newspaper and memo');
     await act('repeater_D');
@@ -285,6 +354,7 @@ export async function runAutotest(game) {
     await goTo(den.x, den.z + 2);
     await until(() => S.s.zones.includes('den'), 'enter the den');
     await idle();
+    await act('orecart');
     await act('drawings');
     await act('daniel');
     await act('final_tape');

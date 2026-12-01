@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { GeoBuilder, blobGeometry, mat4 } from '../engine/geo.js';
 import { ATMOS } from '../engine/atmosphere.js';
 import { makeRng, smoothstep, hash2 } from './noise.js';
-import { GRID, PLAY_RADIUS, heightAt, normalAt, birchAt, burnAt, creekAt, pathAt, waterLevelAt, POI, meadowAt } from './layout.js';
+import { GRID, PLAY_RADIUS, heightAt, normalAt, birchAt, burnAt, creekAt, pathAt, waterLevelAt, POI, meadowAt, CLEARINGS } from './layout.js';
+const inClearing = (x, z, pad = 2) => Object.keys(CLEARINGS).some((k) => Math.hypot(x - POI[k].x, z - POI[k].z) < CLEARINGS[k] + pad);
 import { densityAt } from './terrain.js';
 import { rockGeometry, rockMaterial } from './rocks.js';
 
@@ -408,7 +409,7 @@ export function createVegetation(colliders, quality = 'high') {
     const chance = 0.12 + slope * 1.6 + (cd < 10 ? 0.5 : 0) + birchAt(x, z) * 0.15;
     if (rng() > chance) continue;
     if (p.d < 2.5) continue;
-    if (['cabin', 'station', 'damHouse', 'campsite', 'repeaterA', 'repeaterB', 'repeaterC', 'mine', 'trailhead', 'overlook'].some((k) => Math.hypot(x - POI[k].x, z - POI[k].z) < 14)) continue;
+    if (['cabin', 'station', 'damHouse', 'campsite', 'repeaterA', 'repeaterB', 'repeaterC', 'mine', 'trailhead', 'overlook'].some((k) => Math.hypot(x - POI[k].x, z - POI[k].z) < 14) || inClearing(x, z)) continue;
     const wl = waterLevelAt(x, z);
     const h = heightAt(x, z);
     if (wl > -1e8 && h < wl - 1.5) continue;
@@ -430,7 +431,7 @@ export function createVegetation(colliders, quality = 'high') {
   for (let i = 0; i < 380; i++) {
     const x = (rng() - 0.5) * 2 * PLAY_RADIUS, z = (rng() - 0.5) * 2 * PLAY_RADIUS;
     if (densityAt(x, z) < 0.45 || pathAt(x, z).d < 4 || creekAt(x, z) < 5) continue;
-    if (['cabin', 'station', 'damHouse', 'campsite', 'mine'].some((k) => Math.hypot(x - POI[k].x, z - POI[k].z) < 18)) continue;
+    if (['cabin', 'station', 'damHouse', 'campsite', 'mine'].some((k) => Math.hypot(x - POI[k].x, z - POI[k].z) < 18) || inClearing(x, z, 4)) continue;
     const ry = rng() * Math.PI;
     const s = 0.7 + rng() * 0.5;
     const y = heightAt(x, z) + 0.3 * s;

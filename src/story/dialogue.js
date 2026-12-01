@@ -1,5 +1,6 @@
 // Plays dialogue line arrays: subtitles + radio sfx + recorded voices + choices.
 import { wait, TIMING } from '../engine/timing.js';
+import { log } from '../log.js';
 const NAMES = { J: 'June', S: 'You', D: '???', T: '', N: '' };
 
 export class Dialogue {
@@ -81,6 +82,7 @@ export class Dialogue {
         handle = this.voices.play(buf, mode);
       }
     }
+    if (!TIMING.fast) log('SAY', `${speaker}: ${l.t.length > 90 ? l.t.slice(0, 88) + '…' : l.t}`, this.voices && this.voices.has(speaker, l.t) ? (handle ? undefined : 'voice not ready in time') : 'no recording');
     if (speaker === 'D') this.audio.setStatic(handle ? 0.45 : 0.9, 0.2);
     const dur = handle ? (handle.dur + 0.45) / 0.65 : Math.max(2.2, l.t.length * 0.055 + 1.1, voiceDur + 0.6) * TIMING.scale;
     this.skip = false;
@@ -103,6 +105,8 @@ export class Dialogue {
     const timeout = node.timeout ?? (silentIdx >= 0 ? 14 : 0);
     const idx = await this.ui.choose(opts.map((o) => o.t), timeout, silentIdx);
     const o = opts[idx] || opts[opts.length - 1];
+    this.lastChoice = opts[idx] ? idx : opts.length - 1;
+    log('CHOICE', `picked ${idx + 1}/${opts.length}${opts[idx] ? '' : ' (timeout/fallback)'}: ${o.t}`, opts.map((x) => x.t.slice(0, 40)));
     if (o.set) this.story.s.flags[o.set] = true;
     if (o.trust) this.story.s.trust += o.trust;
     let text = o.t;

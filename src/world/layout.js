@@ -30,7 +30,19 @@ export const POI = {
   mine: { x: -260, z: -376, label: 'Kestrel Mine' },
   burn: { x: 150, z: -330, r: 95, label: 'The \'79 Burn' },
   birchMeadow: { x: -300, z: 70 },
+  // side points of interest along the long walks (built in src/world/pois.js)
+  woodcamp: { x: -227, z: 158, label: 'Logging Camp' },
+  weather: { x: -60, z: 106, label: 'Weather Station' },
+  dock: { x: 39, z: 85, label: 'Old Dock' },
+  blind: { x: 116.5, z: -170, label: 'Hunting Stand' },
+  beaver: { x: 195, z: -137, label: 'Beaver Dam' },
+  homestead: { x: -64, z: 266, label: 'Hollis Homestead' },
+  orecart: { x: -232, z: -375, label: 'Ore Cart' },
+  burntruck: { x: 135.9, z: -357.5, label: 'Burned Truck' },
 };
+
+// Clear ground (no trees, bushes or boulders) around structures: radius in metres.
+export const CLEARINGS = { woodcamp: 9, weather: 7, dock: 8, blind: 4, beaver: 7, homestead: 13, orecart: 5, burntruck: 7 };
 
 // Trails. Control points get Catmull-Rom smoothed.
 export const PATHS = [
@@ -67,6 +79,8 @@ const PADS = [
   { k: 'repeaterA', r: 8, f: 8 }, { k: 'repeaterB', r: 6, f: 6 }, { k: 'repeaterC', r: 8, f: 8 },
   { k: 'trailhead', r: 14, f: 10 }, { k: 'overlook', r: 7, f: 6 }, { k: 'mine', r: 9, f: 6 },
   { k: 'damHouse', r: 9, f: 8 },
+  { k: 'woodcamp', r: 6, f: 7 }, { k: 'weather', r: 5, f: 6 }, { k: 'homestead', r: 9, f: 8 }, { k: 'blind', r: 3, f: 4 },
+  { k: 'burntruck', r: 6, f: 7 },
 ];
 
 const BUILDING_PADS = { cabin: 12, station: 9, damHouse: 6 };
@@ -730,6 +744,7 @@ export function forestDensity(x, z) {
     const r = k === 'cabin' ? 26 : k === 'dam' ? 50 : k === 'station' ? 18 : 10;
     d *= smoothstep(r, r + 6, Math.hypot(x - q.x, z - q.z));
   }
+  for (const k in CLEARINGS) { const q = POI[k], r = CLEARINGS[k]; d *= smoothstep(r, r + 5, Math.hypot(x - q.x, z - q.z)); }
   // denser forest beyond the walkable basin
   if (R > 520) d = Math.min(1, d * 1.25 + 0.1);
   return clamp(d, 0, 1);

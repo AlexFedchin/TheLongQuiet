@@ -7,6 +7,7 @@ import { rockGeometry } from './vegetation.js';
 import { PAL, C, V, frameAt, signBoard } from './propkit.js';
 import { buildCabin } from './cabin.js';
 import { buildDamHouse, buildMine } from './interiors.js';
+import { buildPOIs } from './pois.js';
 
 export function createProps(colliders, quality) {
   buildWorld();
@@ -54,6 +55,7 @@ export function createProps(colliders, quality) {
   buildOverlook(ctx);
   buildFarTower(ctx);
   buildCarvedTree(ctx);
+  buildPOIs(ctx);
   return { group: root, interactables, dynamic, lights, anims };
 }
 
@@ -87,6 +89,7 @@ function buildTruckAndYard(ctx) {
   }
   const cb = cf.toWorld(-6, 0, 1.5);
   y.cylAt(0.32, 0.36, 0.55, 10, cb.x, heightAt(cb.x, cb.z) + 0.27, cb.z, PAL.log);
+  POI.chop = { x: cb.x, z: cb.z, y: heightAt(cb.x, cb.z) };
   y.beam(V(cb.x, cb.y + 0.6, cb.z), V(cb.x + 0.3, cb.y + 1.15, cb.z + 0.2), 0.04, PAL.plank);
   ctx.colliders.addCircle(cb.x, cb.z, 0.4);
   // fire ring

@@ -1,7 +1,7 @@
 // prints "name hash" pairs: camera at (cx,cz) looking at (tx,tz)
 export const VIEWS = {
-  woodcamp: [-238, 168, -227, 158], weather: [-78, 100, -60, 106], dock: [30, 98, 45, 72], blind: [118, -156, 116.5, -172],
-  beaver: [190, -158, 195, -137], homestead: [-74, 280, -64, 266], orecart: [-205, -374, -240, -376], burntruck: [150, -352, 148, -338],
+  woodcamp: [-234, 166, -225.5, 156.5], weather: [-69, 102.5, -59.5, 106], dock: [28, 84, 44, 73], blind: [121, -156, 116.5, -170],
+  beaver: [185, -142, 196, -135], homestead: [-70, 277, -63, 264], orecart: [-222, -372, -240, -377], burntruck: [128, -349, 136, -357.5],
   grass_cabin: [-135, 238, -160, 205], grass_birch: [-290, 95, -310, 60], grass_lake: [-10, 140, -20, 100], grass_forest: [-120, 190, -100, 150],
 };
 export function hash(name, extra = '') {

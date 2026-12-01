@@ -2,7 +2,16 @@ import * as THREE from 'three';
 import { CHAPTERS, NOTES, REPORTS, PROLOGUE, EPILOGUE } from './script.js';
 import { POI } from '../world/layout.js';
 
-import { wait as sleep } from '../engine/timing.js';
+import { wait as sleep, TIMING } from '../engine/timing.js';
+import { log } from '../log.js';
+import {
+  BANTER, WILDLIFE, LILY_STONES, LILY_FINALE, LILY_TELL_BEFORE, LILY_TELL_AFTER, POI_THOUGHTS, POI_APPROACH, SIDE_REPORTS,
+  WEATHER_READ, DAY1_HOME, DAY1_COOKED, DAY1_SUNSET, DAY2_CRATE, CHORE_THOUGHTS, NOTES_SIDE,
+} from './side.js';
+
+Object.assign(NOTES, NOTES_SIDE);
+Object.assign(REPORTS, SIDE_REPORTS);
+const _v = new THREE.Vector3(), _f = new THREE.Vector3();
 
 const OBJ = {
   explore: { t: 'Look around the cabin', target: 'cabin' },
@@ -12,6 +21,16 @@ const OBJ = {
   relayC: { t: 'Restore Relay C above the old guard station', target: 'repeaterC' },
   relayD: { t: 'Restore Relay D at the Orrin Dam', target: 'damHouse' },
   home: { t: 'Head back to the cabin', target: 'cabin' },
+  chop: { t: 'Split some firewood at the chopping block', target: 'cabin' },
+  lightStove: { t: 'Light the stove in the cabin', target: 'cabin' },
+  cook: { t: 'Cook dinner on the stove', target: 'cabin' },
+  sunset: { t: 'Watch the sunset from the porch rocker', target: 'cabin' },
+  weather: { t: 'Read the fire weather station in the lake meadow', target: 'weather' },
+  supplies: { t: 'Pick up the supply crate at the road gate', target: 'crate' },
+  stow: { t: 'Bring the supplies home and put them away', target: 'cabin' },
+  rest2: { t: 'The afternoon is yours — explore, or sit on the porch until evening', target: null },
+  rest3: { t: 'The rest of the day is yours. Be back inside by dark', target: 'cabin' },
+  rest4: { t: 'Head home and rest until nightfall', target: 'cabin' },
   sleep: { t: 'Get some sleep', target: 'cabin' },
   mine: { t: 'Get to the Kestrel Mine', target: 'mine' },
   findJune: { t: 'Find June', target: 'mine' },
@@ -21,8 +40,9 @@ const OBJ = {
 function defaultState() {
   return {
     day: 1, phase: 'start', flags: {}, relays: { A: false, B: false, C: false, D: false },
-    notes: [], inv: { radio: false, map: false, flashlight: false }, objective: 'explore',
+    notes: [], inv: { radio: false, map: false, flashlight: false, crate: false }, objective: 'explore',
     reports: [], zones: [], trust: 0,
+    wildlife: [], lily: [], banter: {}, bestSkip: 0,
   };
 }
 
@@ -32,6 +52,18 @@ export class Story {
     this.s = defaultState();
     this.busy = false;
     this.timers = [];
+    this.walked = 0; this.quietT = 0; this.lastP = null;
+    this.watch = { phase: null, objective: null, day: null, flags: 0, notes: 0 };
+    this.hookWorld();
+  }
+
+  // Wrap a few cabin interactables (built in world/cabin.js) so the story hears about them.
+  hookWorld() {
+    const its = this.g.world?.interactables || [];
+    const wrap = (id, after) => { const it = its.find((i) => i.id === id); if (!it || !it.onUse) return; const orig = it.onUse; it.onUse = (g, x) => { orig(g, x); after(); }; };
+    wrap('stove', () => this.onStove());
+    wrap('trunk', () => this.onTrunk());
+    wrap('sit_rocker', () => this.onRocker());
   }
 
   get flags() { return this.s.flags; }
@@ -46,6 +78,7 @@ export class Story {
   }
 
   setObjective(key, announce = true) {
+    if (key !== this.s.objective) log('OBJ', `${this.s.objective || '-'} -> ${key}`, OBJ[key] ? OBJ[key].t : undefined);
     this.s.objective = key;
     if (announce && OBJ[key]) this.g.ui.showObjective(OBJ[key].t, true);
   }
@@ -55,6 +88,7 @@ export class Story {
   serialize() { return JSON.parse(JSON.stringify(this.s)); }
   load(state) {
     this.s = Object.assign(defaultState(), state);
+    this.s.inv = Object.assign(defaultState().inv, this.s.inv);
     this.busy = false;
     // A save made before the day's opening call finished (the start-of-day autosave, or older saves that got stuck
     // there) replays that call: it is what hands out the day's objective and moves the story on.
@@ -78,7 +112,7 @@ export class Story {
 
   async run(fn) {
     this.busy = true;
-    try { await fn(); } catch (e) { console.error(e); }
+    try { await fn(); } catch (e) { console.error('story sequence failed', e); }
     this.busy = false;
   }
 
@@ -111,6 +145,14 @@ export class Story {
     g.player.hasFlashlight = s.inv.flashlight;
     if (!s.inv.flashlight) g.player.setFlashlight(false);
     g.ui.setHasMap(s.inv.map);
+    // side content
+    const crateOut = s.day === 2 && s.phase === 'supplies' && !s.inv.crate && !s.flags.stowed;
+    if (d.supply_crate) d.supply_crate.visible = crateOut;
+    if (d.crateCollider) d.crateCollider.enabled = crateOut;
+    g.setInteractEnabled('supply_crate', crateOut);
+    g.setInteractEnabled('stow_food', !!s.inv.crate);
+    g.player.speedMul = s.inv.crate ? 0.78 : 1;
+    for (let n = 1; n <= 5; n++) if (d['lily_tin_' + n]) d['lily_tin_' + n].visible = !s.lily.includes(n);
     g.audio.state.dread = s.day >= 5 ? 0.8 : s.day === 4 ? 0.3 : s.flags.cabinMess ? 0.25 : 0;
   }
 
@@ -149,6 +191,7 @@ export class Story {
     else g.fadeIn(2.5);
     this.busy = false;
     g.autosave();
+    log('STORY', `day ${day} begins`, { title: ch.title, hour: ch.hour, weather: ch.weather, trust: this.s.trust });
     this.run(() => this.runIntro(day));
   }
 
@@ -170,9 +213,10 @@ export class Story {
       ] },
       { s: 'J', t: 'Relay B today. North shore of Mirror Lake. Take the lake trail south of the cabin, it loops up past the old campsite.' },
       { s: 'J', t: 'It\'s an easy walk. Bring a sandwich. Look at the water. That\'s an order from your coordinator.' },
+      { s: 'J', t: 'And there\'s a fire weather station in the meadow by the lake, right off the trail. Read me the instruments on your way. I need the numbers for my board.' },
     ]);
     this.s.phase = 'toB';
-    this.setObjective('relayB');
+    this.setObjective(this.s.flags.weather ? 'relayB' : 'weather');
   }
 
   async day3Intro() {
@@ -236,15 +280,23 @@ export class Story {
     const p = g.player.pos;
     const near = (key, r) => { const q = POI[key]; return q && Math.hypot(p.x - q.x, p.z - q.z) < r; };
     const once = (id) => { if (s.zones.includes(id)) return false; s.zones.push(id); return true; };
-    if (this.busy || g.dlg.busy) return;
+    this.logChanges();
+    // walk-and-talk bookkeeping: distance walked outdoors since the radio was last busy
+    if (this.lastP) { const step = Math.hypot(p.x - this.lastP.x, p.z - this.lastP.z); if (step < 3) this.walked += step; }
+    this.lastP = { x: p.x, z: p.z };
+    if (this.busy || g.dlg.busy || g.state !== 'play') { this.quietT = 0; this.walked = Math.min(this.walked, 40); return; }
+    this.quietT += dt;
+    if (g.world.dynamic.cabinState) g.setInteractEnabled('cook', !!g.world.dynamic.cabinState.stove);
+    if (this.sideUpdate(dt, near)) return;
 
     if (s.day === 1) {
       if (s.phase === 'toA' && near('birchMeadow', 45) && once('aspens')) this.run(() => this.d1Aspens());
       if (s.phase === 'returnA' && near('cabin', 18) && once('home1')) this.run(() => this.d1Home());
+      if (s.phase === 'evening1' && g.time.hour > 20.3 && once('sunset1')) this.run(() => this.d1Sunset());
     }
     if (s.day === 2) {
       if (s.phase === 'toB' && near('campsite', 13) && once('camp')) this.run(() => this.say([{ s: 'T', t: 'Someone camped here. A long time ago.' }]));
-      if (s.phase === 'returnB' && near('cabin', 18) && once('home2')) this.run(() => this.d2Home());
+      if (s.phase === 'evening2' && (g.time.hour > 19.8 || g.time.hour < 5) && once('home2')) this.run(() => this.d2Home());
     }
     if (s.day === 3) {
       if (s.phase === 'toC' && near('bridge', 14) && once('bridge')) this.run(() => this.d3Bridge());
@@ -284,12 +336,31 @@ export class Story {
       if (s.phase !== need) return { label: `Relay ${k} — not today`, disabled: true };
       return { label: `Repair Relay ${k}`, hold: 3.5 };
     }
-    if (id === 'bed') return { label: this.canSleep() ? 'Sleep' : 'Sleep (not yet)', disabled: !this.canSleep() && !this.g.dlg.busy ? false : false };
+    if (id === 'bed') return { label: this.canSleep() ? 'Sleep' : this.restTarget() ? (this.s.day >= 3 ? 'Rest until dark' : 'Rest until evening') : 'Sleep (not yet)' };
+    if (id === 'chop_wood') return this.s.objective === 'chop' ? { label: 'Split firewood', hold: 2.4 } : { label: 'Split firewood' };
+    if (id === 'cook') return this.s.objective === 'cook' ? { label: 'Cook dinner', hold: 3 } : { label: 'Heat something up' };
+    if (id.startsWith('lily_stone_') && this.s.lily.includes(+id.slice(-1))) return { label: 'Look at the painted stone' };
     if (id === 'radio_base') return { label: 'Use base radio' };
     return null;
   }
 
-  canSleep() { return this.s.phase.startsWith('sleep'); }
+  isEvening() { const h = this.g.time.hour; return h >= 19.3 || h < 5; }
+  canSleep() { return this.s.phase.startsWith('sleep') && this.isEvening(); }
+  // When the day's work is done but it is still light: the hour that resting (bed) or the porch rocker skips to.
+  restTarget() {
+    const ph = this.s.phase;
+    const t = { evening1: 20.45, evening2: 19.9, sleep1: 19.6, sleep2: 19.6, sleep3: 20.97, sleep4: 21.85 }[ph];
+    if (!t) return null;
+    const h = this.g.time.hour;
+    if (h < 5 || h >= t - 0.05) return null;
+    if (ph.startsWith('sleep') && this.isEvening()) return null;
+    return t;
+  }
+  // Enter "the day is done" for day n: sleep is allowed once it is evening; before that the objective is free time.
+  goSleepPhase(n) {
+    this.s.phase = 'sleep' + n;
+    this.setObjective(this.isEvening() ? 'sleep' : 'rest' + Math.max(2, n));
+  }
 
   onInteract(id) {
     const g = this.g, s = this.s;
@@ -304,6 +375,7 @@ export class Story {
       return;
     }
     if (id === 'truck') { this.addNote('unsent_letter'); g.ui.showNote(NOTES.unsent_letter); return; }
+    if (this.onSideInteract(id)) return;
     if (id.startsWith('pickup_')) { this.pickup(id.replace('pickup_', '')); return; }
     if (id.startsWith('repeater_')) { this.run(() => this.repairRelay(id.slice(-1))); return; }
     if (id === 'bed') { this.trySleep(); return; }
@@ -318,6 +390,16 @@ export class Story {
 
   hasReport(id) {
     return !!REPORTS[id] && this.s.inv.radio && !this.s.reports.includes(id) && this.s.day < 5 && !(id === 'mine_entrance');
+  }
+
+  // ------------------------------------------------------------------ session log: story state changes
+  logChanges() {
+    const s = this.s, w = this.watch;
+    if (s.day !== w.day) { w.day = s.day; }
+    if (s.phase !== w.phase) { log('STORY', `phase ${w.phase || '-'} -> ${s.phase}`); w.phase = s.phase; }
+    const fk = Object.keys(s.flags);
+    if (fk.length !== w.flags) { if (fk.length > w.flags) log('FLAG', fk.slice(w.flags).join(', ')); w.flags = fk.length; }
+    if (s.notes.length !== w.notes) { if (s.notes.length > w.notes) log('NOTE', s.notes.slice(w.notes).join(', ')); w.notes = s.notes.length; }
   }
 
   onReport(id) {
@@ -424,13 +506,15 @@ export class Story {
   }
 
   async d1Home() {
-    await this.say([
-      { s: 'J', t: 'You made it back before dark. I\'m impressed. The last guy got lost twice.' },
-      { s: 'S', t: 'There was a last guy?' },
-      { s: 'J', t: '...Figure of speech. Get some sleep, Sam. Big day tomorrow. Well. Medium day.' },
-    ]);
-    this.s.phase = 'sleep1';
-    this.setObjective('sleep');
+    await this.say(DAY1_HOME);
+    this.s.phase = 'chores1';
+    this.setObjective(this.s.flags.wood ? (this.g.world.dynamic.cabinState?.stove ? 'cook' : 'lightStove') : 'chop');
+  }
+
+  async d1Sunset() {
+    this.g.audio.cue('warm');
+    await this.say(DAY1_SUNSET);
+    this.goSleepPhase(1);
   }
 
   // ------------------------------------------------------------------ day 2
@@ -481,8 +565,11 @@ export class Story {
       ] },
       { s: 'J', t: 'Head on home, Sam. You did good today.' },
     ]);
-    this.s.phase = 'returnB';
-    this.setObjective('home');
+    await sleep(0.8);
+    await this.say(DAY2_CRATE);
+    this.s.phase = 'supplies';
+    this.applyEnvironment();
+    this.setObjective('supplies');
   }
 
   async d2Home() {
@@ -497,8 +584,7 @@ export class Story {
       ] },
       { s: 'J', t: 'Goodnight, Kestrel.' },
     ]);
-    this.s.phase = 'sleep2';
-    this.setObjective('sleep');
+    this.goSleepPhase(2);
   }
 
   // ------------------------------------------------------------------ day 3
@@ -595,8 +681,7 @@ export class Story {
         { t: 'What\'s at 146.52?', then: [{ s: 'J', t: 'Channel 3. ...Don\'t listen tonight, Sam. Just sleep.' }] },
       ] },
     ]);
-    s.phase = 'sleep3';
-    this.setObjective('sleep');
+    this.goSleepPhase(3);
     g.audio.state.dread = 0.35;
   }
 
@@ -677,10 +762,7 @@ export class Story {
       { s: 'J', t: 'Go home, Sam. Get some rest. You\'ve done more than anyone had a right to ask.' },
     ]);
     s.phase = 'returnD';
-    this.setObjective('home');
-    s.phase = 'sleep4';
-    this.setObjective('sleep', false);
-    g.ui.showObjective('Head back to the cabin and get some sleep', true);
+    this.goSleepPhase(4);
   }
 
   async d4JuneLeaves() {
@@ -840,19 +922,239 @@ export class Story {
 
   trySleep() {
     const g = this.g;
+    const rest = this.restTarget();
+    if (!this.canSleep() && rest) { this.run(() => this.passTime(rest)); return; }
     if (!this.canSleep()) {
       const lines = {
         start: 'I just got here. I should look around first.', gear: 'Not now. I should get my gear together.', radioIntro: 'Not now.',
         toA: 'I should get Relay A working first.', toB: 'Relay B first. Then sleep.', toC: 'I need to get to Relay C.', toD: 'One more relay. Then sleep.',
         returnA: 'I should head back... wait, I am back.', mess3: 'Not with the cabin like this. What happened here?', toMine: 'Sleep? June is out there.', inMine: '...',
+        chores1: 'Dinner first. My stomach is louder than the creek.', supplies: 'The supply crate first. Before the bears find it.',
       };
       this.run(() => this.say([{ s: 'T', t: lines[this.s.phase] || 'I can\'t sleep now.' }]));
       return;
     }
+    log('STORY', 'going to sleep', { day: this.s.day, hour: g.time.hour });
     this.run(async () => {
       await g.goToSleep();
       await this.startDay(this.s.day + 1);
     });
+  }
+
+  // Skip ahead to `to` o'clock: a fade (bed) or a slow time-lapse while sitting in the porch rocker.
+  async passTime(to, lapse = false) {
+    const g = this.g, h0 = g.time.hour;
+    const span = ((to - h0) % 24 + 24) % 24;
+    log('STORY', `time passes ${h0.toFixed(2)} -> ${to.toFixed(2)}${lapse ? ' (porch time-lapse)' : ''}`);
+    if (lapse) {
+      await g.animate(Math.min(10, 4 + span * 0.9), (k) => { g.time.hour = (h0 + span * k) % 24; });
+    } else {
+      await g.fadeOut(1.2);
+      g.audio.state.clock = 1;
+      await sleep(1.6);
+      g.time.hour = to;
+      g.audio.state.clock = 0;
+      await g.fadeIn(1.6);
+    }
+    g.time.hour = to;
+    if (this.s.phase.startsWith('sleep') && this.s.objective.startsWith('rest')) this.setObjective('sleep');
+  }
+
+  // ------------------------------------------------------------------ side content (see side.js)
+  // Returns true when it started a sequence this frame.
+  sideUpdate(dt, near) {
+    const g = this.g, s = this.s;
+    // free time: the objective turns into "get some sleep" when evening comes
+    if (s.phase.startsWith('sleep') && s.objective && s.objective.startsWith('rest') && this.isEvening()) { this.setObjective('sleep'); }
+    // first sight of a side point of interest
+    if (s.day < 5) for (const k in POI_APPROACH) {
+      if (!s.flags['seen_' + k] && near(k, 13)) {
+        s.flags['seen_' + k] = true;
+        this.run(() => this.say([{ s: 'T', t: POI_APPROACH[k] }]));
+        return true;
+      }
+    }
+    // June's walk-and-talk
+    const list = BANTER[s.day];
+    if (list && s.inv.radio && !g.isIndoors() && this.walked > 150 && this.quietT > 40 && !near('cabin', 45) && !/^(sleep|evening|chores|start|gear|radioIntro|mess)/.test(s.phase)) {
+      const i = s.banter[s.day] || 0;
+      if (i < list.length) {
+        s.banter[s.day] = i + 1;
+        this.walked = 0;
+        log('STORY', `walk-and-talk ${s.day}.${i + 1}`);
+        this.run(() => this.say(list[i]));
+        return true;
+      }
+    }
+    return false;
+  }
+
+  onSideInteract(id) {
+    const g = this.g, s = this.s;
+    const think = (t) => this.run(() => this.say([{ s: 'T', t }]));
+    if (POI_THOUGHTS[id] && !['orecart'].includes(id)) { think(POI_THOUGHTS[id]); return true; }
+    if (id === 'orecart') { think(s.day === 5 ? POI_THOUGHTS.orecart5 : POI_THOUGHTS.orecart); return true; }
+    if (id.startsWith('lily_stone_')) { this.run(() => this.findLilyStone(+id.slice(-1))); return true; }
+    if (id === 'weather_station') { this.run(() => this.readWeather()); return true; }
+    if (id === 'skip_stone') { this.skipStone(); return true; }
+    if (id === 'apple_tree') { think(s.flags.apple ? POI_THOUGHTS.apple2 : POI_THOUGHTS.apple1); s.flags.apple = true; g.audio.play('pickup', { gain: 0.3 }); return true; }
+    if (id === 'blind_up') {
+      const u = POI.blind.up;
+      g.audio.creakWood();
+      g.player.teleport(u.x, u.z, u.yaw, u.y);
+      if (!s.flags.blindTop) { s.flags.blindTop = true; think(POI_THOUGHTS.blindTop); }
+      return true;
+    }
+    if (id === 'blind_down') { const d = POI.blind.down; g.audio.creakWood(); g.player.teleport(d.x, d.z, d.yaw); return true; }
+    if (id === 'chop_wood') {
+      if (s.objective !== 'chop') { think(s.flags.wood ? CHORE_THOUGHTS.chopLater : CHORE_THOUGHTS.chopLater); return true; }
+      s.flags.wood = true;
+      g.audio.play('creak_wood', { gain: 0.5, rate: 1.4 });
+      g.ui.toast('Firewood split');
+      think(CHORE_THOUGHTS.chop);
+      this.setObjective(g.world.dynamic.cabinState?.stove ? 'cook' : 'lightStove');
+      return true;
+    }
+    if (id === 'cook') {
+      if (s.objective !== 'cook') { think(CHORE_THOUGHTS.cookLater); return true; }
+      s.flags.cooked = true;
+      this.run(async () => {
+        await this.say([{ s: 'T', t: CHORE_THOUGHTS.cook }]);
+        if (s.inv.radio) await this.say(DAY1_COOKED);
+        s.phase = 'evening1';
+        this.setObjective('sunset');
+      });
+      return true;
+    }
+    if (id === 'supply_crate') {
+      s.inv.crate = true;
+      g.audio.play('pickup', { gain: 0.5 });
+      g.ui.toast('Carrying the supply crate');
+      this.applyEnvironment();
+      this.setObjective('stow');
+      think(CHORE_THOUGHTS.crate);
+      return true;
+    }
+    if (id === 'stow_food') {
+      s.inv.crate = false;
+      s.flags.stowed = true;
+      g.audio.play('trunk', { gain: 0.4 });
+      this.applyEnvironment();
+      this.run(async () => {
+        await this.say([{ s: 'T', t: CHORE_THOUGHTS.stow }]);
+        this.addNote('june_letter');
+        await g.ui.showNote(NOTES.june_letter);
+        if (s.day === 2 && s.phase === 'supplies') { s.phase = 'evening2'; this.setObjective(this.isEvening() ? 'sleep' : 'rest2'); }
+      });
+      return true;
+    }
+    return false;
+  }
+
+  onStove() {
+    const st = this.g.world.dynamic.cabinState;
+    if (st && st.stove && this.s.objective === 'lightStove') this.setObjective('cook');
+  }
+
+  onTrunk() {
+    if (this.s.flags.lilyMap) return;
+    this.s.flags.lilyMap = true;
+    this.run(async () => {
+      await this.say([{ s: 'T', t: 'There\'s something folded up inside the mitten.' }]);
+      this.addNote('lily_map');
+      await this.g.ui.showNote(NOTES.lily_map);
+      this.g.ui.toast('Lily\'s treasures marked on your map');
+    });
+  }
+
+  onRocker() {
+    const rest = this.restTarget();
+    if (!rest || this.busy) return;
+    this.run(async () => {
+      await this.say([{ choice: [{ t: '[Watch the day go by]' }, { t: '[Just sit for a minute]' }] }]);
+      if (this.g.dlg.lastChoice !== 0 || !this.g.player.seat) return;
+      this.say([{ s: 'T', t: CHORE_THOUGHTS.rockerSit }]);
+      await this.passTime(rest, true);
+    });
+  }
+
+  readWeather() {
+    const g = this.g, s = this.s;
+    return (async () => {
+      this.addNote('weather_card');
+      await g.ui.showNote(NOTES.weather_card);
+      if (s.flags.weather || s.day !== 2 || !s.inv.radio) { if (s.flags.weather || s.day !== 2) await this.say([{ s: 'T', t: POI_THOUGHTS.weatherLater }]); return; }
+      s.flags.weather = true;
+      await this.say(WEATHER_READ);
+      if (s.objective === 'weather') this.setObjective('relayB');
+    })();
+  }
+
+  skipStone() {
+    const s = this.s;
+    const r = Math.random();
+    const n = r < 0.15 ? 1 : r < 0.45 ? 2 + Math.floor(Math.random() * 2) : r < 0.85 ? 4 + Math.floor(Math.random() * 2) : 6 + Math.floor(Math.random() * 3);
+    const best = n > s.bestSkip;
+    s.bestSkip = Math.max(s.bestSkip, n);
+    this.g.audio.play('pour', { gain: 0.15, rate: 1.6 });
+    const t = n === 1 ? 'One skip and a sad little plunk.' : n <= 3 ? 'Two... three. Not bad.' : n <= 5 ? 'Four, five! The rings run nearly out to the weeds.' : 'Six, seven... more than I can count. Nobody saw it, of course.';
+    this.run(() => this.say([{ s: 'T', t }]));
+    this.g.ui.toast(`${n} skip${n > 1 ? 's' : ''}${best && s.bestSkip > 1 ? '  ·  personal best' : ''}`);
+  }
+
+  async findLilyStone(n) {
+    const g = this.g, s = this.s;
+    if (s.lily.includes(n)) { await this.say([{ s: 'T', t: 'The tin is empty now. I left the stone where she put it.' }]); return; }
+    s.lily.push(n);
+    g.audio.play('pickup', { gain: 0.4 });
+    this.applyEnvironment();
+    log('STORY', `Lily's treasure ${n} found (${s.lily.length}/5)`);
+    await this.say(LILY_STONES[n].lines);
+    g.ui.toast(`Lily's treasures  ·  ${s.lily.length} of 5`);
+    if (!s.flags.lilyMap && s.lily.length === 1) s.flags.lilySeen = true;
+    if (s.lily.length < 5) return;
+    this.addNote('lily_club');
+    g.audio.cue('gentle');
+    await this.say(LILY_FINALE);
+    if (s.inv.radio && s.day <= 4) {
+      await this.say([{ choice: [{ t: '[Radio] June... I found Lily\'s treasures. All five tins.', set: 'toldTreasure' }, { t: '[Keep them to yourself]' }] }]);
+      if (s.flags.toldTreasure) await this.say(s.relays.D ? LILY_TELL_AFTER : LILY_TELL_BEFORE);
+    }
+  }
+
+  // June's wildlife log: the animal (not yet logged) the player is looking at, if any.
+  animalInView() {
+    const g = this.g, s = this.s;
+    if (!s.inv.radio || s.day >= 5 || s.wildlife.length >= 4 || !g.wildlife) return null;
+    const cam = g.camera.position, fwd = g.player.forward(_f);
+    let best = null, bs = 1e9;
+    for (const a of g.wildlife.animals) {
+      if (s.wildlife.includes(a.kind)) continue;
+      _v.copy(a.pos).add({ x: 0, y: a.kind === 'deer' ? 1.0 : 0.25, z: 0 }).sub(cam);
+      const dist = _v.length();
+      if (dist > 32) continue;
+      const along = _v.dot(fwd);
+      if (along < 1) continue;
+      const perp = Math.sqrt(Math.max(0, dist * dist - along * along));
+      if (perp > 0.7 + dist * 0.08) continue;
+      if (perp < bs) { bs = perp; best = a.kind; }
+    }
+    return best;
+  }
+
+  reportAnimal() {
+    const kind = this.animalInView();
+    if (!kind) return false;
+    if (this.busy || this.g.dlg.busy) return true;
+    const s = this.s;
+    s.wildlife.push(kind);
+    log('ACT', 'R report: wildlife ' + kind, { logged: s.wildlife.length });
+    this.run(async () => {
+      const lines = [...(s.wildlife.length === 1 ? WILDLIFE.intro : []), ...WILDLIFE[kind], ...(s.wildlife.length === 4 ? WILDLIFE.done : [])];
+      await this.say(lines);
+      this.g.ui.toast(`June's wildlife log  ·  ${s.wildlife.length} of 4`);
+    });
+    return true;
   }
 }
 

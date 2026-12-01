@@ -341,6 +341,10 @@ export class UI {
     label('Kestrel Creek', 360, -330, 20);
     label('Old Burn', POI.burn.x, POI.burn.z, 20);
     label('Road closed', POI.trailhead.x - 20, POI.trailhead.z + 34, 18);
+    label('Wx Sta. 14', POI.weather.x, POI.weather.z - 14, 17);
+    label('Old dock', POI.dock.x - 16, POI.dock.z + 18, 17);
+    label('Hollis place', POI.homestead.x, POI.homestead.z + 22, 17);
+    label('Beaver ponds', POI.beaver.x + 24, POI.beaver.z + 20, 17);
     // structures
     x.fillStyle = 'rgba(40,30,20,0.9)';
     for (const k of ['cabin', 'station', 'damHouse', 'mine']) { const q = POI[k]; x.fillRect(P(q.x) - 5, P(q.z) - 5, 10, 10); }
@@ -385,7 +389,7 @@ export class UI {
     this.mapOpen = on;
   }
 
-  drawMapOverlay(px, pz, heading, target, relays) {
+  drawMapOverlay(px, pz, heading, target, relays, story) {
     if (!this.mapOpen) return;
     const ov = this.mapOverlay, x = ov.getContext('2d');
     const S = ov.width, R = this.mapR;
@@ -396,6 +400,18 @@ export class UI {
     const rp = { A: POI.repeaterA, B: POI.repeaterB, C: POI.repeaterC, D: POI.damHouse };
     for (const k of Object.keys(rp)) if (relays[k]) {
       const q = rp[k]; x.beginPath(); x.moveTo(P(q.x) - 10, P(q.z)); x.lineTo(P(q.x) - 2, P(q.z) + 9); x.lineTo(P(q.x) + 14, P(q.z) - 12); x.stroke();
+    }
+    // Lily's treasures, copied onto my map in red crayon once her map is found: an X for each, circled when found
+    if (story && (story.flags.lilyMap || story.lily.length) && POI.lilyStones) {
+      x.lineCap = 'round';
+      for (const [n, q] of Object.entries(POI.lilyStones)) {
+        const found = story.lily.includes(+n);
+        if (!found && !story.flags.lilyMap) continue;
+        const cx = P(q.x), cz = P(q.z);
+        x.strokeStyle = found ? 'rgba(170,60,140,0.55)' : 'rgba(200,40,60,0.9)'; x.lineWidth = 4;
+        x.beginPath(); x.moveTo(cx - 8, cz - 8); x.lineTo(cx + 8, cz + 8); x.moveTo(cx + 8, cz - 8); x.lineTo(cx - 8, cz + 8); x.stroke();
+        if (found) { x.lineWidth = 2.5; x.beginPath(); x.arc(cx, cz, 14, 0, Math.PI * 2); x.stroke(); }
+      }
     }
     if (target) {
       x.strokeStyle = 'rgba(232,121,74,1)'; x.lineWidth = 3;
@@ -423,6 +439,14 @@ export class UI {
     p.appendChild(el('div', 'entry', story.objective ? story.objective.t : '—'));
     p.appendChild(el('div', 'sec', 'Relays'));
     p.appendChild(el('div', 'entry', ['A', 'B', 'C', 'D'].map((k) => `${k}: ${story.s.relays[k] ? 'working' : 'offline'}`).join(' &nbsp;·&nbsp; ')));
+    const side = [];
+    if (story.s.wildlife.length || story.s.inv.radio) side.push(`June's wildlife log: ${story.s.wildlife.length} of 4${story.s.wildlife.length ? ' (' + story.s.wildlife.join(', ') + ')' : ' — point at an animal and press [R]'}`);
+    if (story.s.flags.lilyMap || story.s.lily.length) side.push(`Lily's treasures: ${story.s.lily.length} of 5${story.s.flags.lilyMap ? '' : ' — there may be a map somewhere'}`);
+    if (story.s.bestSkip) side.push(`Best stone skip at the old dock: ${story.s.bestSkip}`);
+    if (side.length) {
+      p.appendChild(el('div', 'sec', 'On the side'));
+      for (const t of side) p.appendChild(el('div', 'entry', t));
+    }
     p.appendChild(el('div', 'sec', 'Collected'));
     if (!story.s.notes.length) p.appendChild(el('div', 'entry', '<i>Nothing yet.</i>'));
     for (const id of story.s.notes) {

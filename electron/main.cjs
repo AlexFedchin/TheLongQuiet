@@ -25,6 +25,48 @@ const savesDir = () => {
 };
 const safeSlot = (slot) => String(slot).replace(/[^a-z0-9_-]/gi, '');
 
+// ---------------------------------------------------------------- session log
+// One plain-text file per run in <userData>/logs (session-YYYYMMDD-HHMMSS.log; test/capture runs: capture-*.log).
+// The renderer streams its lines here (src/log.js); this side adds app, GPU and renderer-crash events.
+// F8 in game drops a marker and saves a screenshot next to the log. Old files are pruned (keeps the newest 20).
+const LOG = (() => {
+  const dir = () => path.join(app.getPath('userData'), 'logs');
+  let file = null, base = null;
+  const pad = (n) => String(n).padStart(2, '0');
+  const open = () => {
+    if (file) return file;
+    fs.mkdirSync(dir(), { recursive: true });
+    const d = new Date();
+    base = `${CAPTURE ? 'capture' : 'session'}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    file = path.join(dir(), base + '.log');
+    try {
+      const old = fs.readdirSync(dir()).filter((f) => /\.(log|png)$/.test(f)).sort();
+      // prune per kind, so test runs never push the player's own session logs out
+      const logs = old.filter((f) => f.endsWith('.log') && f.startsWith(CAPTURE ? 'capture-' : 'session-'));
+      for (const f of logs.slice(0, Math.max(0, logs.length - (CAPTURE ? 5 : 20)))) {
+        const stem = f.replace(/\.log$/, '');
+        for (const g of old) if (g.startsWith(stem)) fs.rmSync(path.join(dir(), g), { force: true });
+      }
+    } catch { /* pruning is best effort */ }
+    return file;
+  };
+  const write = (text) => { try { fs.appendFileSync(open(), text.endsWith('\n') ? text : text + '\n'); } catch { /* never let logging crash the game */ } };
+  const main = (msg) => write(`${new Date().toISOString().slice(11, 23)} [MAIN] ${msg}`);
+  return { open, write, main, dir, get base() { open(); return base; } };
+})();
+ipcMain.on('log:append', (_e, text) => LOG.write(String(text)));
+ipcMain.handle('log:shot', async (e, tag) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (!w) return null;
+  const img = await w.webContents.capturePage();
+  const name = `${LOG.base}-${String(tag).replace(/[^a-z0-9_-]/gi, '')}.png`;
+  fs.writeFileSync(path.join(LOG.dir(), name), img.toPNG());
+  return name;
+});
+ipcMain.handle('log:info', () => ({ file: LOG.open(), version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, platform: `${process.platform} ${require('os').release()} ${process.arch}`, capture: CAPTURE }));
+app.on('child-process-gone', (_e, d) => LOG.main(`child process gone: ${d.type} reason=${d.reason} exit=${d.exitCode}`));
+process.on('uncaughtException', (err) => LOG.main('uncaught exception in main: ' + (err && err.stack ? err.stack : err)));
+
 ipcMain.handle('saves:list', () => {
   const dir = savesDir();
   return fs.readdirSync(dir)
@@ -100,6 +142,15 @@ function createWindow() {
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), {
     hash: process.env.LQ_HASH || '',
   });
+  LOG.main(`app ${app.getVersion()} start, electron ${process.versions.electron}, ${process.platform} ${require('os').release()}${CAPTURE ? ' (capture mode)' : ''}`);
+  win.webContents.on('render-process-gone', (_e, d) => LOG.main(`RENDERER GONE reason=${d.reason} exit=${d.exitCode}`));
+  win.webContents.on('unresponsive', () => LOG.main('RENDERER UNRESPONSIVE (frozen for several seconds)'));
+  win.webContents.on('responsive', () => LOG.main('renderer responsive again'));
+  win.webContents.on('did-fail-load', (_e, code, desc) => LOG.main(`load failed ${code} ${desc}`));
+  win.on('enter-full-screen', () => LOG.main('window fullscreen'));
+  win.on('leave-full-screen', () => LOG.main('window windowed'));
+  win.on('blur', () => LOG.main('window lost focus'));
+  win.on('focus', () => LOG.main('window focused'));
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type === 'keyDown' && input.key === 'F11') {
       win.setFullScreen(!win.isFullScreen());
@@ -138,3 +189,4 @@ function createWindow() {
 
 app.whenReady().then(createWindow);
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => LOG.main('app quit'));
