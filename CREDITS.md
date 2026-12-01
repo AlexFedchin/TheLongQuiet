@@ -52,6 +52,10 @@ Thank you to every recordist below.
 | `page` | [Page Turn](https://freesound.org/people/davidbain/sounds/136778/) | davidbain | CC0 1.0 |
 | `map` | [Unfold a map](https://freesound.org/people/Breviceps/sounds/447931/) | Breviceps | CC0 1.0 |
 | `creak_wood` | [Wooden Creak](https://freesound.org/people/Mafon2/sounds/377552/) | Mafon2 | CC0 1.0 |
+| `brush` | [Bushes Rustling.WAV](https://freesound.org/people/G.Lamont/sounds/117884/) | G.Lamont | CC0 1.0 |
+| `bed_creak` | [Bed creak.wav](https://freesound.org/people/MootMcnoodles/sounds/444389/) | MootMcnoodles | CC0 1.0 |
+| `sheets` | [Sheets Rustling.wav](https://freesound.org/people/MootMcnoodles/sounds/444405/) | MootMcnoodles | CC0 1.0 |
+| `clock` | [Clock ticking](https://freesound.org/people/Mortifreshman/sounds/237210/) | Mortifreshman | CC0 1.0 |
 | `valve` | [squeak_01.wav](https://freesound.org/people/joedeshon/sounds/339184/) | joedeshon | CC0 1.0 |
 | `phone` | [Phone, old wired handset, pick up hang up, cu then medium (2012).wav](https://freesound.org/people/TRP/sounds/616840/) | TRP | CC0 1.0 |
 | `flashlight` | [Small_Flashlight_Click_on_02.wav](https://freesound.org/people/Rudmer_Rotteveel/sounds/457463/) | Rudmer_Rotteveel | CC0 1.0 |

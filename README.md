@@ -57,7 +57,7 @@ Screenshot helper (renders off-screen and muted):
 node scripts/shots.mjs name "debug&poi=cabin&ox=8&oz=22&yaw=0.2&h=11&nohud"
 ```
 
-Debug hash parameters: `poi` (any key of `POI` in `src/world/layout.js`), `ox`/`oz` offsets, `x`/`z`, `yaw`, `pitch`, `h` (hour), `w` (`clear|hazy|fog|storm`), `day`, `flash`, `nohud`, `map`, `title`, `hide=grass,ferns`, `quality=low|medium|high`.
+Debug hash parameters: `poi` (any key of `POI` in `src/world/layout.js`), `ox`/`oz` offsets, `x`/`z`, `yaw`, `pitch`, `h` (hour), `w` (`clear|hazy|fog|storm`), `day`, `flash`, `nohud`, `map`, `title`, `hide=grass,ferns`, `quality=low|medium|high`, `near=rock|aspen|bush|fir` (+`nd` distance, `na` angle: stand by the biggest one nearby), `critters` (one of each animal in view), `bedpose=sit|lie` (+`lids`, `blur`), `lifestats`.
 
 ### Layout
 

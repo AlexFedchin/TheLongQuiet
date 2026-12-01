@@ -351,6 +351,39 @@
   "loop": false,
   "dur": 0.9
  },
+ "brush": {
+  "files": [
+   "brush_0.ogg",
+   "brush_1.ogg",
+   "brush_2.ogg",
+   "brush_3.ogg",
+   "brush_4.ogg",
+   "brush_5.ogg"
+  ],
+  "loop": false,
+  "dur": 0.9
+ },
+ "bed_creak": {
+  "files": [
+   "bed_creak.ogg"
+  ],
+  "loop": false,
+  "dur": 0.75
+ },
+ "sheets": {
+  "files": [
+   "sheets.ogg"
+  ],
+  "loop": false,
+  "dur": 3.2
+ },
+ "clock": {
+  "files": [
+   "clock.ogg"
+  ],
+  "loop": true,
+  "dur": 12
+ },
  "valve": {
   "files": [
    "valve.ogg"
