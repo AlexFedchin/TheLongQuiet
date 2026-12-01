@@ -648,8 +648,10 @@ export function buildCabin(ctx) {
   // free interactions
   const think = (g, text) => g.dlg.play([{ s: 'T', t: text }]);
   const readNote = (g, id) => { g.story.addNote(id); g.ui.showNote(g.notes[id]); g.audio.page(); };
+  const doorway = W(0, FY + 1.1, HD), leafMid = V(0.5, 1.05, 0), leafPt = new THREE.Vector3();
   I('door_cabin', 0.45, FY + 1.1, HD, {
-    radius: 2.0,
+    radius: 2.4, size: 0.42,
+    points: () => [doorway, doorMesh.localToWorld(leafPt.copy(leafMid))], // the doorway itself, and the swung leaf
     labelFn: () => (state.doorOpen ? 'Close the door' : 'Open the door'),
     onUse: (g) => { state.doorOpen = !state.doorOpen; doorCol.enabled = !state.doorOpen; g.audio.door(state.doorOpen); },
   });

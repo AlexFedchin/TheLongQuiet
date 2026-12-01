@@ -244,6 +244,12 @@ export async function runAutotest(game) {
     await tick(300);
     expect(S.s.phase === 'sleep4' && S.s.day === 4 && S.s.relays.D, 'story state restored after load');
     expect(Math.hypot(game.player.pos.x - data.player.x, game.player.pos.z - data.player.z) < 0.5, 'player position restored after load');
+    // the start-of-day autosave is taken before June's morning call: loading it must replay the call
+    await game.loadSlot('auto');
+    await until(() => S.s.day === 4 && S.s.phase === 'toD' && S.s.objective === 'relayD', 'loading the day-start autosave replays the morning call');
+    await idle();
+    await game.loadSlot('slot3');
+    await tick(300);
     game.time.hour = 22.0;
     await until(() => S.s.zones.includes('juneLeaves'), 'June leaves for the mine at night');
     await idle();

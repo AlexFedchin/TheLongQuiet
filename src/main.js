@@ -179,7 +179,7 @@ class Game {
     this.ui.showTitle([
       { label: 'Continue', disabled: !latest, action: () => this.loadSlot(latest.slot) },
       { label: 'New Game', action: () => this.newGame() },
-      { label: 'Load Game', action: () => this.loadMenu(() => this.showTitle()) },
+      { label: 'Load Game', action: () => this.loadMenu(() => this.ui.hidePanel()) },
       { label: 'Settings', action: () => this.ui.settingsPanel(this.settings, (s, k) => this.onSettingChange(s, k), () => this.ui.hidePanel()) },
       { label: 'Quit', action: () => (window.lqNative ? window.lqNative.quit() : window.close()) },
     ]);
@@ -355,8 +355,20 @@ class Game {
         setTimeout(() => { if (!document.pointerLockElement && this.state === 'play') this.pauseMenu(); }, 60);
       }
     });
+    // Electron re-sends Esc from the main process as a user gesture (see electron/main.cjs): dispatch it like a real key
+    // press, from the focused element so capture listeners (notes) can still stop it before it reaches the game.
+    window.__lqEsc = (repeat) => {
+      const t = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body;
+      t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, repeat, bubbles: true, cancelable: true }));
+    };
     addEventListener('keydown', (e) => {
       if (e.repeat) return;
+      if (e.code === 'Escape' && !this.ui.layers.pause.classList.contains('hidden') && (this.state === 'paused' || this.state === 'title')) {
+        // Esc steps back out of a sub-panel (settings, saves) first, then closes the pause menu
+        if (this.ui.panelBack) { this.ui.sound?.click(); this.ui.panelBack(); return; }
+        if (this.state === 'paused') this.resume();
+        return;
+      }
       if (this.state === 'paused' && e.code === 'Escape') { this.resume(); return; }
       if (this.state !== 'play' || this.ui.modal) return;
       if (e.code === 'Escape') {
@@ -428,17 +440,22 @@ class Game {
     const cam = this.camera.position;
     const fwd = this.player.forward(new THREE.Vector3());
     let best = null, bestScore = 1e9;
+    const d = new THREE.Vector3();
     for (const it of this.world.interactables) {
       if (!it.enabled) continue;
-      const d = it.pos.clone().sub(cam);
-      const dist = d.length();
-      if (dist > it.radius + 0.6) continue;
-      const along = d.dot(fwd);
-      if (along < 0.2) continue;
-      const perp = Math.sqrt(Math.max(0, dist * dist - along * along));
-      if (perp > 0.35 + dist * 0.18) continue;
-      const score = perp + dist * 0.15;
-      if (score < bestScore) { bestScore = score; best = it; }
+      // big things (doors) take a wider aim: `size` widens the cone, `points` adds extra spots to aim at
+      const size = it.size || 0;
+      for (const p of it.points ? it.points() : [it.pos]) {
+        d.copy(p).sub(cam);
+        const dist = d.length();
+        if (dist > it.radius + 0.6 + size) continue;
+        const along = d.dot(fwd);
+        if (along < 0.2) continue;
+        const perp = Math.sqrt(Math.max(0, dist * dist - along * along));
+        if (perp > 0.35 + size + dist * 0.18) continue;
+        const score = Math.max(0, perp - size * 0.8) + dist * 0.15;
+        if (score < bestScore) { bestScore = score; best = it; }
+      }
     }
     if (!best) return null;
     const prompt = best.labelFn ? { label: best.labelFn(this) } : this.story.prompt(best.id);

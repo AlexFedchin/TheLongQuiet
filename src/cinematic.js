@@ -121,9 +121,9 @@ export async function playIntro(g) {
   }
   removeEventListener('keydown', onKey);
   removeEventListener('keyup', onUp);
+  g.ui.letterbox(false); // before skipHint: the hint stays up while the letterbox is on
   g.ui.skipHint(0);
   g.ui.caption(null);
-  g.ui.letterbox(false);
   cur.shot = null;
   g.cineUpdate = null;
   setFov(g, null);

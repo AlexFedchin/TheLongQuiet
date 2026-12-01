@@ -436,7 +436,8 @@ export class UI {
   }
 
   // ------------------------------------------------------------ pause / saves / settings
-  showPanel(html, onBuild) {
+  showPanel(html, onBuild, back = null) {
+    this.panelBack = back; // what Esc does inside this panel (null: close the menu)
     const L = this.layers.pause;
     L.innerHTML = '';
     const p = el('div', 'panel');
@@ -446,7 +447,7 @@ export class UI {
     if (onBuild) onBuild(p);
     return p;
   }
-  hidePanel() { this.layers.pause.classList.add('hidden'); }
+  hidePanel() { this.layers.pause.classList.add('hidden'); this.panelBack = null; }
 
   menuPanel(title, items, footer = '') {
     return this.showPanel(`<h2>${title}</h2><div class="menu"></div>${footer}`, (p) => {
@@ -473,7 +474,7 @@ export class UI {
         box.appendChild(d);
       }
       p.querySelector('.back').onclick = onBack;
-    });
+    }, onBack);
   }
 
   settingsPanel(settings, onChange, onBack) {
@@ -505,7 +506,7 @@ export class UI {
         });
       });
       p.querySelector('.back').onclick = onBack;
-    });
+    }, onBack);
   }
 
   // ------------------------------------------------------------ cinematic

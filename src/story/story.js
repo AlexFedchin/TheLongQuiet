@@ -56,8 +56,20 @@ export class Story {
   load(state) {
     this.s = Object.assign(defaultState(), state);
     this.busy = false;
+    // A save made before the day's opening call finished (the start-of-day autosave, or older saves that got stuck
+    // there) replays that call: it is what hands out the day's objective and moves the story on.
+    const intro = this['day' + this.s.day + 'Intro'];
+    const needIntro = intro && !this.s.flags['intro' + this.s.day] && this.s.phase === 'start';
+    if (needIntro && this.s.objective === 'sleep') this.s.objective = null; // stale "Get some sleep" from the night before
     this.applyEnvironment();
     if (OBJ[this.s.objective]) this.g.ui.showObjective(OBJ[this.s.objective].t, true);
+    if (needIntro) this.run(() => this.runIntro(this.s.day));
+  }
+
+  async runIntro(day) {
+    const intro = this['day' + day + 'Intro'];
+    if (intro) await intro.call(this);
+    this.s.flags['intro' + day] = true;
   }
 
   addNote(id) {
@@ -118,6 +130,7 @@ export class Story {
     this.s.day = day;
     this.s.phase = 'start';
     this.s.zones = [];
+    this.s.objective = null; // the day's call hands out the next task
     g.time.hour = ch.hour;
     g.time.setWeather(ch.weather, true);
     const c = POI.cabin.frame;
@@ -135,8 +148,7 @@ export class Story {
     g.fadeIn(2.5);
     this.busy = false;
     g.autosave();
-    const intro = this['day' + day + 'Intro'];
-    if (intro) this.run(() => intro.call(this));
+    this.run(() => this.runIntro(day));
   }
 
   async day1Intro() {

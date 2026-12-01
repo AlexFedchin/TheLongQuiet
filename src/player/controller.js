@@ -30,6 +30,7 @@ export class PlayerController {
     this.flashOn = false;
     this.hasFlashlight = false;
     this.lastSurface = 'grass';
+    this.brush = 0; // 0..1: pushing through bushes / young trees (slows you down)
     this.wetFeet = 0;
     this.lookTarget = null; // smoothly turn the camera toward a point (cinematics)
 
@@ -126,7 +127,7 @@ export class PlayerController {
     const len = Math.hypot(fx, fz);
     if (len > 0) { fx /= len; fz /= len; }
     const sprint = (k.ShiftLeft || k.ShiftRight) && fz < 0;
-    let speed = (sprint ? 4.9 : 2.7) * this.speedMul;
+    let speed = (sprint ? 4.4 : 2.15) * this.speedMul * (1 - this.brush * 0.45);
     const surf = this.lastSurface;
     if (surf === 'water') speed *= 0.6;
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
@@ -186,17 +187,18 @@ export class PlayerController {
     const onBox = ground > heightAt(this.pos.x, this.pos.z) + 0.05 && !insideMine(this.pos.x, this.pos.z);
     this.lastSurface = this.surfaceAt(this.pos.x, this.pos.z, onBox);
     if (this.onGround && moved > 0.0005) {
-      this.bobT += moved * (sprint ? 1.9 : 2.25);
+      // one footstep per stride; the bob dips once per step (a full sway left-right takes two)
+      const stride = sprint ? 1.45 : 0.98;
+      this.bobT += moved / stride;
       this.stepAcc += moved;
-      const stride = sprint ? 1.05 : 0.78;
       if (this.stepAcc > stride) {
-        this.stepAcc = 0;
+        this.stepAcc -= stride;
         if (this.onStep) this.onStep(this.lastSurface, sprint ? 1.1 : 0.8);
       }
     }
-    const bobAmp = Math.min(1, Math.hypot(this.vel.x, this.vel.z) / 3) * 0.045 * this.headBob;
-    const bobY = Math.sin(this.bobT * Math.PI) * bobAmp;
-    const bobX = Math.cos(this.bobT * Math.PI * 0.5) * bobAmp * 0.6;
+    const bobAmp = Math.min(1, Math.hypot(this.vel.x, this.vel.z) / 3) * 0.032 * this.headBob;
+    const bobY = (Math.abs(Math.sin(this.bobT * Math.PI)) - 0.5) * bobAmp * 1.6; // lowest as each foot lands
+    const bobX = Math.cos(this.bobT * Math.PI) * bobAmp * 0.6; // weight shifts left-right over two steps
 
     // camera
     const cam = this.camera;
@@ -211,7 +213,7 @@ export class PlayerController {
       this.pitch += (tp - this.pitch) * Math.min(1, dt * 2.5);
     }
     cam.position.set(this.pos.x + bobX * cos, this.pos.y + EYE + bobY, this.pos.z - bobX * sin);
-    cam.rotation.set(this.pitch, this.yaw, Math.sin(this.bobT * Math.PI * 0.5) * bobAmp * 0.08, 'YXZ');
+    cam.rotation.set(this.pitch, this.yaw, Math.sin(this.bobT * Math.PI) * bobAmp * 0.06, 'YXZ');
     const fov = this.fovBase * (1 - this.zoom * 0.72) + (sprint && moved > 0 ? 3 : 0);
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 6); cam.updateProjectionMatrix(); }
     // flashlight sway

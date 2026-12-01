@@ -105,6 +105,13 @@ function createWindow() {
       win.setFullScreen(!win.isFullScreen());
       e.preventDefault();
     }
+    // Chromium uses Esc to release the mouse (and swallows the key while doing it), and refuses to grab it again from
+    // an Esc press. The game handles Esc itself: the key is re-sent to the page as a user gesture, so closing a note,
+    // the map or the pause menu can take the mouse back straight away.
+    if (input.key === 'Escape' && input.type === 'keyDown') {
+      e.preventDefault();
+      win.webContents.executeJavaScript(`window.__lqEsc && window.__lqEsc(${input.isAutoRepeat ? 'true' : 'false'})`, true).catch(() => {});
+    }
   });
 
   // Developer capture mode: LQ_CAPTURE=out.png LQ_HASH="debug&x=..&z=.." npm run electron
