@@ -156,7 +156,8 @@ export class PlayerController {
     }
     // deep water blocks
     const wl = waterLevelAt(next.x, next.z);
-    if (wl > -1e8 && wl - heightAt(next.x, next.z) > 0.85 && !insideMine(next.x, next.z)) {
+    // (a bridge or dock over the water is fine: what counts is the ground you'd stand on, walkable boxes included)
+    if (wl > -1e8 && wl - heightAt(next.x, next.z) > 0.85 && gNew < wl - 0.05 && !insideMine(next.x, next.z)) {
       const wlo = waterLevelAt(old.x, old.z);
       const deepOld = wlo > -1e8 && wlo - heightAt(old.x, old.z) > 0.85;
       if (!deepOld) { next.x = old.x; next.z = old.z; this.vel.x *= 0.2; this.vel.z *= 0.2; }

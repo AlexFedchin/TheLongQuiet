@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GeoBuilder, mat4, textTexture, blobGeometry } from '../engine/geo.js';
 import { makeRng } from './noise.js';
-import { POI, MINE, TOWER_FAR, RESERVOIR, heightAt, farHeight, buildWorld, PATHS, catmull } from './layout.js';
+import { POI, MINE, TOWER_FAR, RESERVOIR, heightAt, farHeight, buildWorld, PATHS, catmull, creekSurfaceAt } from './layout.js';
 import { rockGeometry } from './vegetation.js';
 import { PAL, C, V, frameAt, signBoard } from './propkit.js';
 import { buildCabin } from './cabin.js';
@@ -287,6 +287,8 @@ function buildCampsite(ctx) {
 }
 
 // ------------------------------------------------------------------ BRIDGE
+// A timber footbridge over Kestrel Creek: log abutments dug into both banks, two trestle bents standing in the creek,
+// stringers that follow the deck, planks, and railings. The deck profile starts and ends on the ground.
 function buildBridge(ctx) {
   const W = buildWorld();
   const c = W.creeks[0];
@@ -294,31 +296,93 @@ function buildBridge(ctx) {
   c.line.forEach(([x, z], i) => { const d = Math.hypot(x - POI.bridge.x, z - POI.bridge.z); if (d < bd) { bd = d; best = i; } });
   const [x0, z0] = c.line[Math.max(0, best - 2)], [x1, z1] = c.line[Math.min(c.line.length - 1, best + 2)];
   const [cx, cz] = c.line[best];
-  const ang = Math.atan2(x1 - x0, z1 - z0); // creek direction
-  const rot = ang; // bridge local x spans across the creek
-  const L = 13;
-  const ex = Math.cos(rot), ez = -Math.sin(rot);
-  const hA = heightAt(cx - ex * L / 2, cz - ez * L / 2), hB = heightAt(cx + ex * L / 2, cz + ez * L / 2);
+  const rot = Math.atan2(x1 - x0, z1 - z0); // local x spans across the creek
+  const water = creekSurfaceAt(1, c.cum[best]);
+  const bedY = c.bed[best];
   const f = frameAt(cx, cz, rot, 0);
-  const b = new GeoBuilder();
-  const segs = 13;
-  for (let i = 0; i < segs; i++) {
-    const t = (i + 0.5) / segs;
-    const lx = -L / 2 + t * L;
-    const y = Math.max(hA + (hB - hA) * t, c.bed[best] + 1.6) + 0.15 + Math.sin(t * Math.PI) * 0.3;
-    for (let k = 0; k < 3; k++) b.boxAt(0.3, 0.07, 1.6, lx - 0.33 + k * 0.33, y, 0, PAL.plank.clone().multiplyScalar(0.8 + ((i + k) % 3) * 0.1), 0, 0, 0, f.m);
-    ctx.box(f, lx, 0, L / segs / 2 + 0.02, 0.8, 0, y - 3, y + 0.035);
-    if (i % 3 === 0) {
-      for (const s of [-1, 1]) b.boxAt(0.1, 1.1, 0.1, lx, y + 0.55, s * 0.82, PAL.log, 0, 0, 0, f.m);
-    }
-    for (const s of [-1, 1]) b.boxAt(L / segs + 0.02, 0.07, 0.07, lx, y + 1.0, s * 0.82, PAL.log2, 0, 0, 0, f.m);
-    ctx.box(f, lx, 0.9, L / segs / 2, 0.06, 0, y - 1, y + 1.1, { walk: false });
-    ctx.box(f, lx, -0.9, L / segs / 2, 0.06, 0, y - 1, y + 1.1, { walk: false });
+  const ground = (lx, lz = 0) => { const p = f.toWorld(lx, 0, lz); return heightAt(p.x, p.z); };
+  const groundW = (lx) => Math.max(ground(lx, -0.8), ground(lx, 0), ground(lx, 0.8)); // highest point under the deck's width
+  // span: walk out from the middle until the bank is up near deck height
+  const clear = water + 0.9; // underside of the deck clears the water
+  let xa = -4, xb = 4;
+  while (xa > -14 && groundW(xa) < clear) xa -= 0.25;
+  while (xb < 14 && groundW(xb) < clear) xb += 0.25;
+  xa -= 1.2; xb += 1.2; // run onto the bank
+  const L = xb - xa;
+  const N = Math.max(16, Math.round(L / 0.42)); // ~0.42 m planks
+  // deck height: a gentle arch over the water, never below the bank under it, landing on the ground at both ends
+  // ends land on the ground along the walking line, so stepping on is a few cm (across the width, the bank may bury a plank edge)
+  const yA = ground(xa) + 0.05, yB = ground(xb) + 0.05;
+  const mid = Math.max(clear + 0.25, (yA + yB) / 2);
+  const prof = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, lx = xa + t * L;
+    const lin = yA + (yB - yA) * t;
+    let y = lin + (mid - (yA + yB) / 2) * Math.sin(Math.PI * Math.min(1, Math.max(0, t))) ** 0.7;
+    y = Math.max(y, ground(lx) + 0.05);
+    prof.push([lx, y]);
   }
-  // stringers
-  const yMid = Math.max((hA + hB) / 2, c.bed[best] + 1.6);
-  for (const s of [-1, 1]) b.boxAt(L, 0.25, 0.18, 0, yMid - 0.05, s * 0.7, PAL.log, 0, 0, 0, f.m);
+  for (let k = 0; k < 4; k++) for (let i = 1; i < N; i++) prof[i][1] = Math.max(ground(prof[i][0]) + 0.05, (prof[i - 1][1] + prof[i][1] * 2 + prof[i + 1][1]) / 4);
+  const yAt = (lx) => { const u = Math.max(0, Math.min(N - 1e-6, ((lx - xa) / L) * N)); const i = Math.floor(u), t = u - i; return prof[i][1] + (prof[i + 1][1] - prof[i][1]) * t; };
+  const P = (lx, dy, lz) => f.toWorld(lx, yAt(lx) + dy, lz);
+
+  const b = new GeoBuilder();
+  const wood = PAL.plank, dark = PAL.plankDark, log = PAL.log, log2 = PAL.log2;
+  const rng = ctx.rng;
+  // planks, each tilted to the local slope; walkable colliders follow them
+  for (let i = 0; i < N; i++) {
+    const [la, ya] = prof[i], [lb, yb] = prof[i + 1];
+    const lx = (la + lb) / 2, y = (ya + yb) / 2;
+    const tilt = Math.atan2(yb - ya, lb - la);
+    b.boxAt((lb - la) * 0.94, 0.06, 1.7 + (rng() - 0.5) * 0.08, lx, y - 0.03, (rng() - 0.5) * 0.04, wood.clone().multiplyScalar(0.78 + rng() * 0.28), 0, 0, tilt, f.m);
+    ctx.box(f, lx, 0, (lb - la) / 2 + 0.02, 0.85, 0, y - 3, y);
+  }
+  // stringers under the planks (three log beams following the profile)
+  for (const sz of [-0.62, 0, 0.62]) for (let i = 0; i < N; i += 2) {
+    const j = Math.min(N, i + 2);
+    b.beam(P(prof[i][0], -0.16, sz), P(prof[j][0], -0.16, sz), 0.2, log, null, 6);
+  }
+  // abutments: stacked logs crosswise at each end, sunk into the bank
+  for (const [lx, dir] of [[xa + 0.6, 1], [xb - 0.6, -1]]) {
+    const top = yAt(lx) - 0.26;
+    const g = Math.min(ground(lx, -0.9), ground(lx, 0.9), ground(lx, 0)) - 0.4;
+    for (let y = top, k = 0; y > g; y -= 0.28, k++) {
+      b.cylAt(0.15, 0.15, 2.3, 7, lx + (k % 2) * 0.08 * dir, y, 0, k % 2 ? log : log2, Math.PI / 2, 0, 0, f.m);
+    }
+    for (const sz of [-1.05, 1.05]) b.cylAt(0.13, 0.15, top - g + 0.3, 7, lx, (top + g) / 2, sz, log2, 0, 0, 0, f.m);
+  }
+  // trestle bents standing in the creek: posts down to the bed, a cap beam, X-bracing
+  const span = [xa + 1.8, xb - 1.8];
+  const nb = Math.max(2, Math.round((span[1] - span[0]) / 4.5));
+  const bents = Array.from({ length: nb }, (_, k) => span[0] + ((k + 1) * (span[1] - span[0])) / (nb + 1));
+  for (const lx of bents) {
+    const top = yAt(lx) - 0.27;
+    const foot = Math.min(bedY, ground(lx, 0)) - 0.6;
+    b.boxAt(0.24, 0.22, 2.1, lx, top, 0, log2, 0, 0, 0, f.m); // cap
+    for (const sz of [-0.8, 0.8]) b.cylAt(0.12, 0.14, top - foot, 7, lx, (top + foot) / 2, sz, log, 0.06 * Math.sign(sz), 0, 0, f.m);
+    const lo = Math.max(foot + 0.4, water - 0.3);
+    b.beam(f.toWorld(lx, top - 0.15, -0.8), f.toWorld(lx, lo, 0.8), 0.09, dark, null, 4);
+    b.beam(f.toWorld(lx, top - 0.15, 0.8), f.toWorld(lx, lo, -0.8), 0.09, dark, null, 4);
+    // a few stones piled around the feet against the current
+    for (let k = 0; k < 4; k++) b.addGeometry(blobGeometry(0.22 + rng() * 0.15, 0, rng, 0.25, 0.7), mat4(0, 0, 0).premultiply(new THREE.Matrix4().makeTranslation(f.toWorld(lx + (rng() - 0.5) * 0.6, bedY + 0.1, (k < 2 ? -0.8 : 0.8) + (rng() - 0.5) * 0.4))), PAL.stone.clone().multiplyScalar(0.75 + rng() * 0.3));
+  }
+  // railings: posts every ~1.3 m, a top rail and a mid rail that follow the deck
+  const posts = [];
+  for (let lx = xa + 0.35; lx <= xb - 0.3; lx += 1.3) posts.push(lx);
+  if (xb - 0.35 - posts[posts.length - 1] > 0.5) posts.push(xb - 0.35);
+  for (const sz of [-0.86, 0.86]) {
+    for (const lx of posts) b.boxAt(0.1, 1.15, 0.1, lx, yAt(lx) + 0.5, sz, log, 0, 0, 0, f.m);
+    for (let i = 0; i < posts.length - 1; i++) {
+      b.beam(P(posts[i], 1.05, sz), P(posts[i + 1], 1.05, sz), 0.08, log2, null, 6);
+      b.beam(P(posts[i], 0.55, sz), P(posts[i + 1], 0.55, sz), 0.06, log2, null, 6);
+    }
+    for (let i = 0; i < N; i += 2) {
+      const lx = (prof[i][0] + prof[Math.min(N, i + 2)][0]) / 2;
+      ctx.box(f, lx, sz * 1.05, 0.45, 0.06, 0, yAt(lx) - 0.5, yAt(lx) + 1.1, { walk: false });
+    }
+  }
   ctx.addMesh(b);
+  POI.bridge.ends = [f.toWorld(xa - 1.5, 0, 0), f.toWorld(xb + 1.5, 0, 0)]; // for the walk-across test
 }
 
 // ------------------------------------------------------------------ DAM

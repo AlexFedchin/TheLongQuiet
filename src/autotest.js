@@ -203,6 +203,26 @@ export async function runAutotest(game) {
     await goTo(POI.bridge.x, POI.bridge.z + 3);
     await until(() => S.s.zones.includes('bridge'), 'creek conversation');
     await idle();
+    { // walk across the footbridge, both ways, at real speed
+      const [ea, eb] = POI.bridge.ends;
+      const cross = async (from, to) => {
+        game.player.teleport(from.x, from.z);
+        const t0 = performance.now();
+        TIMING.scale = 1;
+        while ((performance.now() - t0) / 1000 < 20) {
+          const p = game.player.pos, dx = to.x - p.x, dz = to.z - p.z;
+          if (Math.hypot(dx, dz) < 0.6) break;
+          game.player.yaw = Math.atan2(-dx, -dz);
+          game.player.keys = { KeyW: true };
+          await tick(30);
+        }
+        game.player.keys = {};
+        TIMING.scale = 0.01;
+        return Math.hypot(to.x - game.player.pos.x, to.z - game.player.pos.z) < 0.8;
+      };
+      expect(await cross(ea, eb), 'walk across the creek footbridge');
+      expect(await cross(eb, ea), 'walk back over the footbridge');
+    }
     await act('station_sign', true);
     await act('logbook');
     await act('repeater_C');
