@@ -63,6 +63,8 @@ export const SOURCES = [
   { id: 'sheets', src: 'fs:444405', type: 'shot', start: 0, dur: 3.2, fadeOut: 1.0 },
   { id: 'clock', src: 'fs:237210', type: 'loop', start: 2, dur: 12, xf: 1 },
   { id: 'valve', src: 'fs:339184', type: 'shot', start: 0, dur: 3, fadeOut: 0.8 },
+  { id: 'chop', src: 'fs:452554', type: 'shot', start: 0, dur: 0.9, fadeOut: 0.2 },
+  { id: 'sizzle', src: 'fs:353124', type: 'shot', start: 3, dur: 5, fadeIn: 0.3, fadeOut: 1.5 },
   { id: 'phone', src: 'fs:616840', type: 'phrases', n: 1, min: 0.3, max: 3 },
   { id: 'flashlight', src: 'fs:457463', type: 'shot', start: 0, dur: 0.25 },
   { id: 'lamp', src: 'fs:541762', type: 'shot', start: 0, dur: 1.1 },

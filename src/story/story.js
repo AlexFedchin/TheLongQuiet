@@ -1009,7 +1009,7 @@ export class Story {
     if (id === 'chop_wood') {
       if (s.objective !== 'chop') { think(s.flags.wood ? CHORE_THOUGHTS.chopLater : CHORE_THOUGHTS.chopLater); return true; }
       s.flags.wood = true;
-      g.audio.play('creak_wood', { gain: 0.5, rate: 1.4 });
+      g.audio.play('chop', { gain: 0.6, rate: 0.85 });
       g.ui.toast('Firewood split');
       think(CHORE_THOUGHTS.chop);
       this.setObjective(g.world.dynamic.cabinState?.stove ? 'cook' : 'lightStove');
@@ -1096,7 +1096,7 @@ export class Story {
     const n = r < 0.15 ? 1 : r < 0.45 ? 2 + Math.floor(Math.random() * 2) : r < 0.85 ? 4 + Math.floor(Math.random() * 2) : 6 + Math.floor(Math.random() * 3);
     const best = n > s.bestSkip;
     s.bestSkip = Math.max(s.bestSkip, n);
-    this.g.audio.play('pour', { gain: 0.15, rate: 1.6 });
+    for (let i = 0, t = 0.35; i < n; i++, t += 0.42 * Math.pow(0.8, i)) this.g.audio.play('step_water', { gain: 0.35 * Math.pow(0.78, i), rate: 1.25 + i * 0.06, delay: t }); // one splash per skip
     const t = n === 1 ? 'One skip and a sad little plunk.' : n <= 3 ? 'Two... three. Not bad.' : n <= 5 ? 'Four, five! The rings run nearly out to the weeds.' : 'Six, seven... more than I can count. Nobody saw it, of course.';
     this.run(() => this.say([{ s: 'T', t }]));
     this.g.ui.toast(`${n} skip${n > 1 ? 's' : ''}${best && s.bestSkip > 1 ? '  ·  personal best' : ''}`);

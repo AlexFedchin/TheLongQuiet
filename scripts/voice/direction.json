@@ -19,7 +19,7 @@
     "happy": 0.1
    },
    "alpha": 0.7,
-   "pace": 1.0,
+   "pace": 1,
    "exaggeration": 0.5,
    "cfg": 0.5,
    "style": "warm, unhurried, dry humour, close to the microphone",
@@ -44,7 +44,7 @@
     "calm": 0.5
    },
    "alpha": 0.7,
-   "pace": 1.0,
+   "pace": 1,
    "exaggeration": 0.45,
    "cfg": 0.5,
    "style": "quiet, natural and understated, dry humour, close to the microphone",
@@ -1573,6 +1573,647 @@
    "text": "Empty bottles. Dozens of them, lined up neatly by the cot, like he was counting something.",
    "grade": 3,
    "style": "quietly to himself, inner thoughts, close to the microphone; quiet, sad"
+  },
+  "june_7d959e52d1": {
+   "text": "And there's a fire weather station in the meadow by the lake, right off the trail. Read me the instruments on your way. I need the numbers for my board.",
+   "grade": 1
+  },
+  "samt_0495714afd": {
+   "text": "There's something folded up inside the mitten.",
+   "grade": 2
+  },
+  "samt_6735d49c92": {
+   "text": "The tin is empty now. I left the stone where she put it.",
+   "grade": 2
+  },
+  "samt_fa9caab36b": {
+   "text": "Dinner first. My stomach is louder than the creek.",
+   "grade": 1
+  },
+  "samt_c92c85b275": {
+   "text": "The supply crate first. Before the bears find it.",
+   "grade": 1
+  },
+  "samt_25c533e74f": {
+   "text": "One skip and a sad little plunk.",
+   "grade": 1
+  },
+  "samt_cb031ae8e1": {
+   "text": "Two... three. Not bad.",
+   "grade": 1
+  },
+  "samt_40369c5010": {
+   "text": "Four, five! The rings run nearly out to the weeds.",
+   "grade": 1
+  },
+  "samt_aced0a36cf": {
+   "text": "Six, seven... more than I can count. Nobody saw it, of course.",
+   "grade": 2
+  },
+  "sam_90a5cbe641": {
+   "text": "June... I found Lily's treasures. All five tins.",
+   "grade": 3,
+   "style": "gentle, careful, hesitant"
+  },
+  "june_101726489d": {
+   "text": "You know what I can see from up here? Your cabin. Well, I could, if you'd lit the stove.",
+   "grade": 1
+  },
+  "sam_1fde5a0704": {
+   "text": "It's June. Who lights a stove in June?",
+   "grade": 1
+  },
+  "june_9943cd3cbd": {
+   "text": "Everybody, by about nine o'clock tonight. You'll see.",
+   "grade": 1
+  },
+  "june_84724c11c7": {
+   "text": "Fun fact for the walk. Those aspens on the ridge are all one tree. Same roots. Hundreds of trunks, one plant.",
+   "grade": 1
+  },
+  "june_8b1306e2d2": {
+   "text": "Most things up here are both.",
+   "grade": 1
+  },
+  "june_ad48f8e752": {
+   "text": "Ten summers and a library card.",
+   "grade": 1
+  },
+  "june_3b4fa890f0": {
+   "text": "If a big gray bird starts following you, that's a Clark's nutcracker. He's not judging you. He's just like that.",
+   "grade": 1
+  },
+  "sam_88f9e321cb": {
+   "text": "Noted.",
+   "grade": 1
+  },
+  "june_8fa91678a8": {
+   "text": "Sam, what kind of music do you listen to?",
+   "grade": 1
+  },
+  "june_a1c2af13d4": {
+   "text": "So, static and farm reports.",
+   "grade": 1
+  },
+  "june_9734172712": {
+   "text": "...Yeah. That's a good station.",
+   "grade": 3,
+   "style": "quiet, touched, a little lonely, half a smile"
+  },
+  "june_d32ab12680": {
+   "text": "Mirror Lake is forty feet deep in the middle. The old-timers say nobody ever found the bottom of the east end.",
+   "grade": 1
+  },
+  "sam_58b8f81b76": {
+   "text": "Is that true?",
+   "grade": 1
+  },
+  "june_3136e85270": {
+   "text": "No. But it's a good thing to say to a flatlander.",
+   "grade": 1
+  },
+  "june_9365e146ec": {
+   "text": "If you're near the water, the loons should be back. Listen for something that sounds like a lost person laughing.",
+   "grade": 1
+  },
+  "sam_c6a28baeb2": {
+   "text": "Great. Thanks for that.",
+   "grade": 1
+  },
+  "june_82e734ae72": {
+   "text": "You're welcome.",
+   "grade": 1
+  },
+  "june_fe182ed694": {
+   "text": "Kestrel, check-in. Still upright?",
+   "grade": 1
+  },
+  "sam_198b846765": {
+   "text": "Still upright.",
+   "grade": 1
+  },
+  "june_cc46e9eb4e": {
+   "text": "Good. Stay that way.",
+   "grade": 1
+  },
+  "june_c951f9b198": {
+   "text": "Do you ever think about going back? To wherever it is you came from.",
+   "grade": 2
+  },
+  "june_8071dad4f1": {
+   "text": "That's honest.",
+   "grade": 1
+  },
+  "june_b4e5ded9e7": {
+   "text": "Not yet is a good answer.",
+   "grade": 1
+  },
+  "june_3045adac04": {
+   "text": "The fire in seventy-nine came right down to the creek. It burned for eleven days. You could see the glow from up here all night.",
+   "grade": 3,
+   "style": "remembering, low and quiet, a little far away"
+  },
+  "june_62adecd22a": {
+   "text": "...No. Not that year.",
+   "grade": 3,
+   "style": "guarded and quiet, a door closing gently"
+  },
+  "june_77634fe594": {
+   "text": "It was. I didn't want to see it.",
+   "grade": 3,
+   "style": "quiet, haunted, looking away"
+  },
+  "june_8175491bde": {
+   "text": "Talk to me while you walk. The fog makes me nervous when I can't see you.",
+   "grade": 3,
+   "style": "anxious, trying to sound light and failing a little"
+  },
+  "sam_847e2d9f8f": {
+   "text": "You can see me?",
+   "grade": 1
+  },
+  "june_6dbe92cb74": {
+   "text": "Usually. A little orange dot on the trail. Not today.",
+   "grade": 1
+  },
+  "june_0477e6a65b": {
+   "text": "When this is all done, I'm going to sleep for a week.",
+   "grade": 1
+  },
+  "sam_bb866b63ac": {
+   "text": "You don't sleep.",
+   "grade": 1
+  },
+  "june_1657e31b1e": {
+   "text": "Then I'll start.",
+   "grade": 1
+  },
+  "june_98a4429c94": {
+   "text": "You're calling in wildlife now? Okay, I love this. I keep a list. Every animal anybody's seen in the basin since 1980.",
+   "grade": 1
+  },
+  "june_fb82eb8155": {
+   "text": "You're officially on it. Keep them coming.",
+   "grade": 1
+  },
+  "sam_0a2d748a80": {
+   "text": "June, there's a deer. Right in front of me. Huge ears.",
+   "grade": 1
+  },
+  "june_29ca88e643": {
+   "text": "Mule deer. They're not scared of much. Say hi from me.",
+   "grade": 1
+  },
+  "sam_41446d3423": {
+   "text": "There's a rabbit out here. Enormous feet.",
+   "grade": 1
+  },
+  "june_286d84ad2c": {
+   "text": "Snowshoe hare. In winter he goes white. In summer he just looks embarrassed about it.",
+   "grade": 1
+  },
+  "sam_4067ab10ae": {
+   "text": "June, there's a porcupine. It's... rattling at me.",
+   "grade": 1
+  },
+  "june_9d0525fa1a": {
+   "text": "Then back off, flatlander. He won't chase you. He doesn't have to.",
+   "grade": 1
+  },
+  "sam_31d5e7e8e9": {
+   "text": "A chipmunk just stole something off the trail.",
+   "grade": 1
+  },
+  "june_eb292d403d": {
+   "text": "Yellow-pine chipmunk. Professional thief. Check your pockets.",
+   "grade": 1
+  },
+  "june_d9e42e825f": {
+   "text": "That's four for four. Deer, hare, porcupine, chipmunk.",
+   "grade": 1
+  },
+  "june_c572ef573f": {
+   "text": "You're a better naturalist than the last three rangers put together. I'm putting a gold star on the board.",
+   "grade": 1
+  },
+  "samt_c34a909115": {
+   "text": "A river stone with a lopsided red face painted on it. Wedged behind it, a rusted tin.",
+   "grade": 1
+  },
+  "samt_e32e9e70e7": {
+   "text": "Inside: a blue glass marble, and a scrap of paper. \"Treasure number one. Alfred is the best tower.\"",
+   "grade": 1
+  },
+  "samt_8d45737a35": {
+   "text": "A painted stone on top of the stump, and a tin tucked into a springboard notch.",
+   "grade": 1
+  },
+  "samt_283d97acec": {
+   "text": "A gray jay feather. \"Number two. A giant cut this down. He was sad after.\"",
+   "grade": 1
+  },
+  "samt_1d111ca88d": {
+   "text": "A blue-faced stone by the dock post. The tin is full of sand, and one bottle cap.",
+   "grade": 1
+  },
+  "samt_9ab11b072b": {
+   "text": "\"Number three. The dock. Dad says I can jump off the end when I'm nine.\"",
+   "grade": 1
+  },
+  "samt_fcc2e5ad7d": {
+   "text": "A yellow stone on the lodge. In the tin, something wrapped in tissue paper.",
+   "grade": 1
+  },
+  "samt_9a869011e2": {
+   "text": "A baby tooth. \"Number four. Beaver castle. The king is named Gerald.\"",
+   "grade": 3,
+   "style": "quiet, caught off guard, tender"
+  },
+  "samt_92b68ca6f9": {
+   "text": "A purple stone on the hearth, and a tin pushed back into the firebox.",
+   "grade": 1
+  },
+  "samt_13457ed987": {
+   "text": "A little brass key, the kind for a diary. \"Number five. Great-grandpa Elias kept the light. Now I keep it.\"",
+   "grade": 3,
+   "style": "quiet, moved, slow"
+  },
+  "samt_1aa30cec79": {
+   "text": "Five tins. A marble, a feather, a bottle cap, a tooth, a key.",
+   "grade": 2
+  },
+  "samt_00dc29900d": {
+   "text": "Everything an eight-year-old thought was worth keeping. And she kept it all out here, where her dad worked.",
+   "grade": 3,
+   "style": "quiet, moved, close to the microphone"
+  },
+  "june_9876d0f4a4": {
+   "text": "She made that map the summer she was seven. She hid those tins all over the basin. Nobody ever found all five.",
+   "grade": 4,
+   "style": "soft, grief close to the surface, wondering, voice catching"
+  },
+  "june_c86bf2e617": {
+   "text": "Keep them safe for me, Sam. Please.",
+   "grade": 4,
+   "style": "pleading softly, almost a whisper, voice breaking slightly"
+  },
+  "june_cbf9ae8978": {
+   "text": "The club. She would have let you in. She was very strict about the club.",
+   "grade": 3,
+   "style": "tender, smiling through sadness"
+  },
+  "sam_6f87698a11": {
+   "text": "June, there's an old logging camp on the ridge trail. A whole fir, cut by hand, and just left there.",
+   "grade": 1
+  },
+  "june_6c5ca5c70e": {
+   "text": "That's from the thirties. The C.C.C. boys were going to build a lodge at the lake. Then the war came and everybody went home.",
+   "grade": 1
+  },
+  "june_37e8e9cdc1": {
+   "text": "Or didn't.",
+   "grade": 3,
+   "style": "dry, quiet, a little dark"
+  },
+  "sam_951fbb3df2": {
+   "text": "I found the old dock on the south shore.",
+   "grade": 1
+  },
+  "june_ee42da15c1": {
+   "text": "We used to swim off the end of it. You had to jump far, past the weeds.",
+   "grade": 3,
+   "style": "wistful, slipping into a memory, soft"
+  },
+  "june_80a98ebb03": {
+   "text": "People. Summer people. Don't fall in, Sam. It's colder than it looks.",
+   "grade": 1
+  },
+  "june_46be096ab4": {
+   "text": "Nothing out there is safe. It's still nice.",
+   "grade": 1
+  },
+  "sam_d971317cf6": {
+   "text": "There's a beaver dam on the creek.",
+   "grade": 1
+  },
+  "june_8048428f3e": {
+   "text": "They're back? The Forest Service trapped them all out in the seventies. Somebody forgot to tell the beavers.",
+   "grade": 1
+  },
+  "sam_4f4d1668e5": {
+   "text": "Good for them.",
+   "grade": 1
+  },
+  "june_53c6b318b3": {
+   "text": "Good for them.",
+   "grade": 1
+  },
+  "sam_fa8c7c60d0": {
+   "text": "June, I'm at an old homestead on the reservoir trail. Just a chimney left. The sign says Hollis, 1912. Hollis, like you?",
+   "grade": 1
+  },
+  "june_b8421f263b": {
+   "text": "My great-grandfather built that house. Elias. He kept the light at Orrin, on the old lake, before the dam.",
+   "grade": 3,
+   "style": "careful and quiet, surprised into honesty"
+  },
+  "june_0b57d94188": {
+   "text": "I spent every summer of my childhood in that kitchen. There was an apple tree. Is the apple tree still there?",
+   "grade": 3,
+   "style": "warm memory, hopeful, a little fragile"
+  },
+  "june_83265bd28a": {
+   "text": "...Good. Eat one for me.",
+   "grade": 3,
+   "style": "moved, quiet, gentle"
+  },
+  "june_5d15f72b66": {
+   "text": "Barely is still there.",
+   "grade": 3,
+   "style": "quiet, stubborn, tender"
+  },
+  "sam_2b784eb71d": {
+   "text": "June, there are rails out here. And an ore cart, still loaded.",
+   "grade": 1
+  },
+  "june_de4327ae77": {
+   "text": "That's the Kestrel Mine. They closed it in forty-one. Don't go in there, Sam. I mean that.",
+   "grade": 3,
+   "style": "firm and worried, serious"
+  },
+  "sam_710fb32454": {
+   "text": "I found a burned-out fire truck in the old burn.",
+   "grade": 1
+  },
+  "june_3b25266fc0": {
+   "text": "Engine twenty-two. The wind turned on them. Everybody walked out. The truck didn't.",
+   "grade": 2
+  },
+  "june_1e9c44ddbb": {
+   "text": "August, seventy-nine. The searchers had to pull out of the basin for the whole eleven days.",
+   "grade": 3,
+   "style": "grave, measured"
+  },
+  "sam_be8bb6f8fc": {
+   "text": "Searchers?",
+   "grade": 2
+  },
+  "june_7784d65c5d": {
+   "text": "...Somebody was lost that summer. It's a long story.",
+   "grade": 3,
+   "style": "evasive, heavy, changing the subject"
+  },
+  "sam_a602af5799": {
+   "text": "Halvorsen, Kestrel. Fire weather, station fourteen. Dry bulb seventy-one, wet bulb fifty-four. Wind southwest at six. Fuel stick reads eight.",
+   "grade": 1
+  },
+  "june_5f742616c1": {
+   "text": "Copy. Seventy-one, fifty-four, southwest six, fuel stick eight. That's moderate. I'll put it on the board.",
+   "grade": 1
+  },
+  "june_54b9389a51": {
+   "text": "Look at you. A real lookout's assistant.",
+   "grade": 1
+  },
+  "june_9ccf1a881c": {
+   "text": "You get my undying gratitude. The hat costs extra.",
+   "grade": 1
+  },
+  "june_04f4c2aa02": {
+   "text": "Moderate is fine. Moderate is a nice, boring word. I like boring.",
+   "grade": 1
+  },
+  "june_0ece46f7cc": {
+   "text": "Okay. On to Relay B, technician.",
+   "grade": 1
+  },
+  "june_23a4052ea3": {
+   "text": "...Figure of speech.",
+   "grade": 1
+  },
+  "june_97e5a1d4bb": {
+   "text": "Now. Dinner. There's a chopping block by the woodpile. Split a few rounds, get the stove going, and make yourself something hot.",
+   "grade": 1
+  },
+  "june_44f988e845": {
+   "text": "That's an order from your coordinator.",
+   "grade": 1
+  },
+  "june_75ce7064bd": {
+   "text": "Is that chili I smell from thirty miles away?",
+   "grade": 1
+  },
+  "sam_f5c2d13808": {
+   "text": "You cannot smell my chili.",
+   "grade": 1
+  },
+  "june_1e8e7e3d5f": {
+   "text": "A woman can dream. Go sit on the porch, Sam. The sun's about to put on a show.",
+   "grade": 1
+  },
+  "june_197387d111": {
+   "text": "Kestrel. Look east, past the rim. Watch the big peak.",
+   "grade": 2
+  },
+  "june_1739d834a6": {
+   "text": "There. See that little light? That's me, turning on my lamp.",
+   "grade": 2
+  },
+  "sam_b9aa7b5e93": {
+   "text": "I see you.",
+   "grade": 2
+  },
+  "june_4ffc5431c4": {
+   "text": "Then you're never really alone out there. Remember that.",
+   "grade": 3,
+   "style": "tender, warm, reassuring"
+  },
+  "june_8950bfc43a": {
+   "text": "Every night, right about now. Then somebody calls.",
+   "grade": 3,
+   "style": "honest, lonely, gentle"
+  },
+  "june_28f44ba3b2": {
+   "text": "Get some sleep, Sam. Big day tomorrow. Well. Medium day.",
+   "grade": 2
+  },
+  "june_7e6ac60985": {
+   "text": "Oh, before you head home. The county left a supply crate for you at the road gate, past the cabin. Groceries, batteries.",
+   "grade": 1
+  },
+  "june_fa09b449d5": {
+   "text": "I put a little something in there too. Don't open it in front of the bears.",
+   "grade": 1
+  },
+  "samt_2c9d7ed769": {
+   "text": "A two-man crosscut saw, rusted solid to the log. Somebody cut this giant down by hand and never came back for it.",
+   "grade": 2
+  },
+  "samt_7f85c219a5": {
+   "text": "The planks are soft as cake. There's still a rope on the end post, cut clean.",
+   "grade": 1
+  },
+  "samt_e3e9cf392d": {
+   "text": "A beaver dam. The creek runs slower and darker behind it, full of sky.",
+   "grade": 1
+  },
+  "samt_edb3c7d4fa": {
+   "text": "A chimney with no house left around it. The hearth is still black from somebody's fires, every winter, for decades.",
+   "grade": 2
+  },
+  "samt_2eda5b3486": {
+   "text": "HOLLIS, 1912. Carved deep, then painted. Underneath, much smaller, scratched in with a pocketknife: J.H. plus D.A.",
+   "grade": 3,
+   "style": "quiet, a slow realization"
+  },
+  "samt_f4d8ae3ff5": {
+   "text": "An ore cart on its rails, still half full of rock. Like the shift just ended.",
+   "grade": 1
+  },
+  "samt_d0ab6f8f58": {
+   "text": "Rails, running straight into the dark. \"Follow the rails home.\"",
+   "grade": 4,
+   "style": "hushed, haunted, slow, almost whispering"
+  },
+  "samt_415a2e5768": {
+   "text": "A fire engine, burned down to the frame. Engine 22. A crew helmet in the ash, melted on one side.",
+   "grade": 2
+  },
+  "samt_e0b9e0d5cc": {
+   "text": "Small, sour, and a little wormy. The best apple I've had in a year.",
+   "grade": 1
+  },
+  "samt_028587dffd": {
+   "text": "I put a couple more in my pocket for later.",
+   "grade": 1
+  },
+  "samt_ea1522cc91": {
+   "text": "From up here the whole north shore opens up. The lake, the burn, the guard station roof. A good place to wait for something to come out of the trees.",
+   "grade": 2
+  },
+  "samt_5ff6e0df10": {
+   "text": "Dry bulb, wet bulb, the fuel sticks. Nobody's reading these but me.",
+   "grade": 1
+  },
+  "samt_fc38418630": {
+   "text": "A clearing, and one tree that never made it out.",
+   "grade": 2
+  },
+  "samt_5a8cc487f4": {
+   "text": "A dock. Most of one.",
+   "grade": 1
+  },
+  "samt_cd7729dfd8": {
+   "text": "A hunting stand, up on stilts.",
+   "grade": 1
+  },
+  "samt_72f2b62e8e": {
+   "text": "Something's been building in the creek.",
+   "grade": 1
+  },
+  "samt_df2986859b": {
+   "text": "A chimney, standing in a field by itself.",
+   "grade": 1
+  },
+  "samt_a33f96a40b": {
+   "text": "Something big out in the snags, burned black.",
+   "grade": 2
+  },
+  "samt_89824323f4": {
+   "text": "Three rounds of pine, split clean on the second try. Mostly.",
+   "grade": 1
+  },
+  "samt_d11799128b": {
+   "text": "The woodbox is full. My shoulders say that's enough.",
+   "grade": 1
+  },
+  "samt_99923d77df": {
+   "text": "A can of chili, heated right in the can, eaten standing up at the stove. Fine dining.",
+   "grade": 1
+  },
+  "samt_a1ed40809e": {
+   "text": "Beans again. Hot, at least.",
+   "grade": 1
+  },
+  "samt_107b7491d9": {
+   "text": "There's a note taped to the lid. \"Kestrel. Do not let the bears have this. J.\"",
+   "grade": 1
+  },
+  "samt_96275ee830": {
+   "text": "Coffee, real coffee. Eight D batteries. A deck of cards. A paperback. And a letter.",
+   "grade": 2
+  },
+  "samt_ce64a9ff45": {
+   "text": "The woodbox is empty. I need to split some wood first.",
+   "grade": 1
+  },
+  "samt_e95f4f6f91": {
+   "text": "The rocker creaks. The whole basin turns gold, one ridge at a time.",
+   "grade": 2
+  },
+  "sam_366725d019": {
+   "text": "That's either beautiful or terrifying.",
+   "grade": 1
+  },
+  "sam_1d4289fd33": {
+   "text": "How do you know all this?",
+   "grade": 1
+  },
+  "sam_78ad9622e0": {
+   "text": "Whatever's on the truck radio.",
+   "grade": 1
+  },
+  "sam_ae861bdc85": {
+   "text": "Mostly the quiet, lately.",
+   "grade": 2
+  },
+  "sam_7a10fd7994": {
+   "text": "Every day.",
+   "grade": 2
+  },
+  "sam_fa6363d809": {
+   "text": "Not yet.",
+   "grade": 2
+  },
+  "sam_94c48a7adc": {
+   "text": "Were you up there then?",
+   "grade": 2
+  },
+  "sam_b37c55fed8": {
+   "text": "Must have been something to see.",
+   "grade": 1
+  },
+  "sam_b451dcd6a6": {
+   "text": "We?",
+   "grade": 2
+  },
+  "sam_2cacbd7006": {
+   "text": "Is it safe?",
+   "grade": 1
+  },
+  "sam_851ceaa7db": {
+   "text": "It is. It's full of apples.",
+   "grade": 2
+  },
+  "sam_10ab9949e8": {
+   "text": "Barely.",
+   "grade": 2
+  },
+  "sam_6e3e2a5ed4": {
+   "text": "Do I get a hat?",
+   "grade": 1
+  },
+  "sam_92a6e060fa": {
+   "text": "Is moderate bad?",
+   "grade": 1
+  },
+  "sam_173dd915dd": {
+   "text": "Do you ever get lonely up there?",
+   "grade": 2
+  },
+  "sam_e578cfc3ac": {
+   "text": "Goodnight, June.",
+   "grade": 2
   }
  }
 }

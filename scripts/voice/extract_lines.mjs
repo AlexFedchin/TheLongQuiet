@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
-const files = ['src/story/story.js', 'src/story/script.js', 'src/world/cabin.js', 'src/world/props.js', 'src/world/interiors.js'];
+const files = ['src/story/story.js', 'src/story/script.js', 'src/story/side.js', 'src/world/cabin.js', 'src/world/props.js', 'src/world/interiors.js'];
 const PREFIX = { J: 'june_', D: 'daniel_', S: 'sam_', T: 'samt_' };
 const seen = new Map();
 const unq = (s) => s.replace(/\\'/g, "'").replace(/\\"/g, '"');
@@ -29,6 +29,15 @@ for (const f of files) {
   const tbl = src.match(/const lines = \{([\s\S]*?)\};/);
   if (tbl) for (const m of tbl[1].matchAll(strRe)) if (m[1].includes(' ') || m[1].length > 3) add('T', unq(m[1]));
   if (f.includes('story') && src.includes("'I can\\'t sleep now.'")) add('T', "I can't sleep now.");
+  // side.js: thought tables (key: 'text') are Sam's thoughts
+  if (f.includes('side.js')) {
+    for (const name of ['POI_THOUGHTS', 'POI_APPROACH', 'CHORE_THOUGHTS']) {
+      const body = src.match(new RegExp('export const ' + name + ' = \\{([\\s\\S]*?)\\n\\};'));
+      if (body) for (const m of body[1].matchAll(new RegExp('^\\s*\\w+:\\s*' + STR, 'gm'))) add('T', unq(m[1]));
+    }
+  }
+  // story.js: thoughts picked at runtime (stone skips)
+  for (const line of src.split('\n')) if (/const t = n === 1/.test(line)) for (const m of line.matchAll(strRe)) if (m[1].includes(' ')) add('T', unq(m[1]));
   if (f.includes('story')) {
     for (const m of src.matchAll(choiceRe)) {
       let t = unq(m[1]);

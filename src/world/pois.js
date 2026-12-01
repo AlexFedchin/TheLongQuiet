@@ -30,8 +30,8 @@ function buildChores(ctx) {
   const find = (id) => ctx.interactables.find((i) => i.id === id);
   const stove = find('stove'), coffee = find('coffee');
   const c = POI.chop;
-  ctx.interact('chop_wood', V(c.x, c.y + 0.7, c.z), { label: 'Split firewood', radius: 2.0, size: 0.2 });
-  ctx.interact('cook', stove.pos.clone().add(V(0, 0.35, 0)), { label: 'Cook dinner', radius: 1.8 }).enabled = false;
+  ctx.interact('chop_wood', V(c.x, c.y + 0.7, c.z), { label: 'Split firewood', radius: 2.0, size: 0.2, holdSound: { name: 'chop', every: 0.75, gain: 0.55 } });
+  ctx.interact('cook', stove.pos.clone().add(V(0, 0.35, 0)), { label: 'Cook dinner', radius: 1.8, holdSound: { name: 'sizzle', every: 10, gain: 0.35 } }).enabled = false;
   ctx.interact('stow_food', coffee.pos.clone().add(V(0, 0.05, 0)), { label: 'Put the groceries away', radius: 1.8 }).enabled = false;
 }
 

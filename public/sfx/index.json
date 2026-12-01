@@ -391,6 +391,20 @@
   "loop": false,
   "dur": 3
  },
+ "chop": {
+  "files": [
+   "chop.ogg"
+  ],
+  "loop": false,
+  "dur": 0.6
+ },
+ "sizzle": {
+  "files": [
+   "sizzle.ogg"
+  ],
+  "loop": false,
+  "dur": 5
+ },
  "phone": {
   "files": [
    "phone.ogg"

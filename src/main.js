@@ -649,7 +649,9 @@ class Game {
         const hold = this.target?.prompt?.hold;
         if (hold && pl.keys.KeyE && !this.target.prompt.disabled) {
           this.holdT += dt;
-          if (Math.floor(this.holdT * 6) !== Math.floor((this.holdT - dt) * 6)) this.audio.play('ratchet', { gain: 0.3, rate: 0.95 + this.holdT * 0.04 });
+          const hs = this.target.it.holdSound; // per-interactable hold sound (axe strikes, sizzle), else the repair ratchet
+          if (hs) { const ev = hs.every; if (Math.floor(this.holdT / ev) !== Math.floor((this.holdT - dt) / ev) || this.holdT === dt) this.audio.play(hs.name, { gain: hs.gain, rate: 0.92 + Math.random() * 0.16 }); }
+          else if (Math.floor(this.holdT * 6) !== Math.floor((this.holdT - dt) * 6)) this.audio.play('ratchet', { gain: 0.3, rate: 0.95 + this.holdT * 0.04 });
           this.ui.setHold(this.holdT / hold);
           if (this.holdT >= hold) { this.holdT = 0; this.ui.setHold(0); log('ACT', 'hold complete on ' + this.target.it.id); if (this.target.it.onUse) this.target.it.onUse(this, this.target.it); else this.story.onInteract(this.target.it.id); }
         } else if (this.holdT > 0) { this.holdT = 0; this.ui.setHold(0); }

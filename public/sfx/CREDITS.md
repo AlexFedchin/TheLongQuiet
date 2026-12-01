@@ -57,6 +57,8 @@ Thank you to every recordist below.
 | `sheets` | [Sheets Rustling.wav](https://freesound.org/people/MootMcnoodles/sounds/444405/) | MootMcnoodles | CC0 1.0 |
 | `clock` | [Clock ticking](https://freesound.org/people/Mortifreshman/sounds/237210/) | Mortifreshman | CC0 1.0 |
 | `valve` | [squeak_01.wav](https://freesound.org/people/joedeshon/sounds/339184/) | joedeshon | CC0 1.0 |
+| `chop` | [axe chop into wood little debris.wav](https://freesound.org/people/kyles/sounds/452554/) | kyles | CC0 1.0 |
+| `sizzle` | [Frying Pan Sizzle](https://freesound.org/people/BenjaminNelan/sounds/353124/) | BenjaminNelan | CC0 1.0 |
 | `phone` | [Phone, old wired handset, pick up hang up, cu then medium (2012).wav](https://freesound.org/people/TRP/sounds/616840/) | TRP | CC0 1.0 |
 | `flashlight` | [Small_Flashlight_Click_on_02.wav](https://freesound.org/people/Rudmer_Rotteveel/sounds/457463/) | Rudmer_Rotteveel | CC0 1.0 |
 | `lamp` | [Desk Lamp - Chain Pull (Fast).wav](https://freesound.org/people/PhillipArthurSimmons/sounds/541762/) | PhillipArthurSimmons | CC0 1.0 |
