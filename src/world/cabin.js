@@ -181,6 +181,12 @@ export function buildCabin(ctx) {
   const fy = FY;
   // bed --------------------------------------------------------
   const bx = -2.79, bz = -3.3;
+  // where the camera goes when you lie down / get up (sleep sequence)
+  POI.cabin.bed = {
+    head: W(bx + 0.04, fy + 0.8, -3.74), look: W(bx + 0.1, fy + 2.7, -2.3), headDir: W(bx, fy, -4.5).sub(W(bx, fy, -3.0)).normalize(),
+    sit: W(bx + 0.52, fy + 1.22, -3.05), sitLook: W(bx + 3.2, fy + 1.1, -2.6),
+    stand: W(-1.6, fy, -2.7), standYaw: f.rot + Math.PI * 0.85,
+  };
   for (const [x, z, h] of [[bx - 0.47, -4.26, 1.05], [bx + 0.47, -4.26, 1.05], [bx - 0.47, -2.34, 0.72], [bx + 0.47, -2.34, 0.72]]) b.boxAt(0.08, h, 0.08, x, fy + h / 2, z, PAL.trim, 0, 0, 0, f.m);
   for (const s of [-1, 1]) b.boxAt(0.05, 0.14, 1.9, bx + s * 0.47, fy + 0.3, bz, PAL.plankDark, 0, 0, 0, f.m);
   b.boxAt(0.88, 0.14, 0.05, bx, fy + 0.3, -2.34, PAL.plankDark, 0, 0, 0, f.m);

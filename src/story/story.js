@@ -145,7 +145,8 @@ export class Story {
     g.renderer.post.uFade.value = 1;
     this.busy = true;
     await g.ui.chapterCard(day, ch.title, ch.date);
-    g.fadeIn(2.5);
+    if (day > 1 && POI.cabin.bed) await g.wakeUp();
+    else g.fadeIn(2.5);
     this.busy = false;
     g.autosave();
     this.run(() => this.runIntro(day));
@@ -849,9 +850,7 @@ export class Story {
       return;
     }
     this.run(async () => {
-      await g.fadeOut(2.5);
-      g.audio.stopMusic();
-      await sleep(1);
+      await g.goToSleep();
       await this.startDay(this.s.day + 1);
     });
   }

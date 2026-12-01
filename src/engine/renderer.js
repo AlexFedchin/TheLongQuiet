@@ -122,6 +122,7 @@ uniform vec3 uHighTint;
 uniform float uFlash;
 uniform float uBlur;
 uniform float uDesat;
+uniform float uLids;
 vec3 aces(vec3 x) {
   const float a = 2.51; const float b = 0.03; const float c = 2.43; const float d = 0.59; const float e = 0.14;
   return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
@@ -154,6 +155,12 @@ void main() {
   col = (col - 0.5) * uContrast + 0.5;
   col += uShadowTint * (1.0 - smoothstep(0.0, 0.55, l)) * 0.6;
   col *= mix(vec3(1.0), uHighTint, smoothstep(0.4, 1.0, l));
+  // eyelids (falling asleep / waking): dark closing in from top and bottom along a gentle curve
+  if (uLids > 0.0) {
+    float o = 1.0 - uLids;
+    float ed = abs(vUv.y - 0.5) * 2.0 + pow(abs(vUv.x - 0.5) * 1.3, 2.0) * 0.6;
+    col *= 1.0 - smoothstep(o - 0.22, o + 0.02, ed);
+  }
   // vignette
   vec2 q = vUv - 0.5;
   col *= 1.0 - uVignette * smoothstep(0.25, 0.85, length(q * vec2(1.25, 1.0)));
@@ -211,7 +218,7 @@ export class Renderer {
         uExposure: { value: 1 }, uBloom: { value: 0.12 }, uTime: ATMOS.uTime, uFade: { value: 0 },
         uVignette: { value: 0.35 }, uGrain: { value: 0.025 }, uSaturation: { value: 1.08 }, uContrast: { value: 1.04 },
         uShadowTint: { value: new THREE.Color(0.02, 0.03, 0.06) }, uHighTint: { value: new THREE.Color(1.03, 1.0, 0.95) },
-        uFlash: { value: 0 }, uBlur: { value: 0 }, uDesat: { value: 0 },
+        uFlash: { value: 0 }, uBlur: { value: 0 }, uDesat: { value: 0 }, uLids: { value: 0 },
       },
     });
     this.post = this.finalMat.uniforms;

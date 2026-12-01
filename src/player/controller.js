@@ -124,6 +124,9 @@ export class PlayerController {
       if (k.KeyA || k.ArrowLeft) fx -= 1;
       if (k.KeyD || k.ArrowRight) fx += 1;
     }
+    // pushing through bushes / saplings slows you down (eased so it doesn't snap)
+    const brushNow = this.brushFn ? this.brushFn(this.pos.x, this.pos.z) : 0;
+    this.brush += (brushNow - this.brush) * Math.min(1, dt * 6);
     const len = Math.hypot(fx, fz);
     if (len > 0) { fx /= len; fz /= len; }
     const sprint = (k.ShiftLeft || k.ShiftRight) && fz < 0;
@@ -196,6 +199,12 @@ export class PlayerController {
         this.stepAcc -= stride;
         if (this.onStep) this.onStep(this.lastSurface, sprint ? 1.1 : 0.8);
       }
+      // foliage rustles as you push through it: once on the way in, then every half stride or so
+      if (brushNow > 0.12) {
+        this.brushAcc = (this.brushAcc || 0) + moved;
+        if (!this.inBrush || this.brushAcc > stride * 0.6) { this.brushAcc = 0; if (this.onBrush) this.onBrush(brushNow, sprint); }
+        this.inBrush = true;
+      } else if (brushNow < 0.05) this.inBrush = false;
     }
     const bobAmp = Math.min(1, Math.hypot(this.vel.x, this.vel.z) / 3) * 0.032 * this.headBob;
     const bobY = (Math.abs(Math.sin(this.bobT * Math.PI)) - 0.5) * bobAmp * 1.6; // lowest as each foot lands

@@ -119,7 +119,7 @@ export class AudioEngine {
       wind: bed('wind'), leaves: bed('leaves'), creek: bed('creek'), lake: bed('lake'), rain: bed('rain'),
       crickets: bed('crickets'), frogs: bed('frogs'),
       rain_in: bed('rain_in', this.amb), room: bed('room', this.amb), mine: bed('mine', this.amb), fire: bed('fire', this.amb),
-      static: bed('static', this.voice), drone: bed('drone', this.music),
+      static: bed('static', this.voice), drone: bed('drone', this.music), clock: bed('clock', this.amb),
     };
 
     // level meters (used by the silent audio test)
@@ -236,6 +236,7 @@ export class AudioEngine {
     B.mine.set(st.mine * 0.6, 0.6);
     B.fire.set((st.fire || 0) * 0.5, 0.8);
     B.drone.set(st.dread * 0.28, 2.5);
+    B.clock.set((st.clock || 0) * 0.3, 1.2);
     for (const b of Object.values(B)) b.tick(dt);
 
     this.wetCabin.gain.setTargetAtTime(st.indoor * 0.35, t, 0.2);

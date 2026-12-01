@@ -58,6 +58,10 @@ export const SOURCES = [
   { id: 'page', src: 'fs:136778', type: 'shot', start: 0, dur: 1.2 },
   { id: 'map', src: 'fs:447931', type: 'shot', start: 0, dur: 1.4 },
   { id: 'creak_wood', src: 'fs:377552', type: 'shot', start: 0, dur: 0.9 },
+  { id: 'brush', src: 'fs:117884', type: 'phrases', n: 8, min: 0.35, max: 1.3, hp: 150 }, // pushing through bushes
+  { id: 'bed_creak', src: 'fs:444389', type: 'shot', start: 0, dur: 1.8, fadeOut: 0.4 },
+  { id: 'sheets', src: 'fs:444405', type: 'shot', start: 0, dur: 3.2, fadeOut: 1.0 },
+  { id: 'clock', src: 'fs:237210', type: 'loop', start: 2, dur: 12, xf: 1 },
   { id: 'valve', src: 'fs:339184', type: 'shot', start: 0, dur: 3, fadeOut: 0.8 },
   { id: 'phone', src: 'fs:616840', type: 'phrases', n: 1, min: 0.3, max: 3 },
   { id: 'flashlight', src: 'fs:457463', type: 'shot', start: 0, dur: 0.25 },

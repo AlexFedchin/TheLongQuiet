@@ -240,14 +240,18 @@ export function logGeometry(rng, len = 7) {
   return b.build();
 }
 
+// The player pushes through bushes and saplings: xz, radius, strength (set every frame by the game)
+export const PUSHER = { value: new THREE.Vector4(0, 0, 1.1, 0) };
+
 // ---------------------------------------------------------------- wind material
-export function vegetationMaterial({ height = 18, sway = 0.6, flutter = 0, map = null } = {}) {
+export function vegetationMaterial({ height = 18, sway = 0.6, flutter = 0, map = null, push = 0 } = {}) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = ATMOS.uTime;
     shader.uniforms.uWind = ATMOS.uWind;
+    shader.uniforms.uPusher = PUSHER;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uWind;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uWind;\nuniform vec4 uPusher;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
           vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
@@ -260,9 +264,23 @@ export function vegetationMaterial({ height = 18, sway = 0.6, flutter = 0, map =
         float sway = (sin(uTime * 1.1 + ph) * 0.6 + sin(uTime * 2.3 + ph * 1.7) * 0.25) * uWind * gust;
         transformed.x += sway * hgt * hgt * ${sway.toFixed(2)};
         transformed.z += sway * hgt * hgt * ${(sway * 0.6).toFixed(2)} * cos(ph);
-        ${flutter > 0 ? `transformed += normal * sin(uTime * 9.0 + position.x * 3.0 + position.y * 2.0 + ph) * ${flutter.toFixed(3)} * uWind * hgt;` : ''}`);
+        ${flutter > 0 ? `transformed += normal * sin(uTime * 9.0 + position.x * 3.0 + position.y * 2.0 + ph) * ${flutter.toFixed(3)} * uWind * hgt;` : ''}
+        ${push > 0 ? `
+        #ifdef USE_INSTANCING
+        {
+          // bend away from the player: offset worked out in world space, then taken back into the instance's frame
+          mat3 im = mat3(instanceMatrix);
+          vec3 wpv = im * transformed + ip;
+          vec2 away = wpv.xz - uPusher.xy;
+          float dd = length(away);
+          float k = smoothstep(uPusher.z, 0.0, dd) * uPusher.w * smoothstep(0.0, 0.5, position.y);
+          vec3 dW = vec3(away / max(dd, 0.05), 0.0).xzy * k * ${push.toFixed(2)};
+          dW.y = -k * ${(push * 0.35).toFixed(2)};
+          transformed += transpose(im) * dW / max(dot(im[0], im[0]), 1e-4);
+        }
+        #endif` : ''}`);
   };
-  mat.customProgramCacheKey = () => `veg-${height}-${sway}-${flutter}-${map ? 'map' : ''}`;
+  mat.customProgramCacheKey = () => `veg-${height}-${sway}-${flutter}-${map ? 'map' : ''}-${push}`;
   return mat;
 }
 
@@ -282,12 +300,12 @@ export function createVegetation(colliders, quality = 'high') {
   const species = {
     fir: { near: pineGeometry({ H: 18, tiers: 8, rMax: 3.6, rng, colors: firC }), far: pineGeometry({ H: 18, rMax: 3.6, rng, far: true, colors: firC }), mat: vegetationMaterial({ height: 18, sway: 0.5 }), r: 0.42 },
     spruce: { near: pineGeometry({ H: 20, tiers: 10, rMax: 2.7, seg: 9, rng, colors: spruceC }), far: pineGeometry({ H: 20, rMax: 2.7, rng, far: true, colors: spruceC }), mat: vegetationMaterial({ height: 20, sway: 0.45 }), r: 0.4 },
-    young: { near: pineGeometry({ H: 6, tiers: 5, rMax: 1.9, seg: 8, rng, colors: youngC }), far: pineGeometry({ H: 6, rMax: 1.9, rng, far: true, colors: youngC }), mat: vegetationMaterial({ height: 6, sway: 0.25 }), r: 0.18 },
+    young: { near: pineGeometry({ H: 6, tiers: 5, rMax: 1.9, seg: 8, rng, colors: youngC }), far: pineGeometry({ H: 6, rMax: 1.9, rng, far: true, colors: youngC }), mat: vegetationMaterial({ height: 6, sway: 0.25, push: 0.45 }), r: 0.18 },
     aspen: { near: aspenGeometry(rng), far: aspenGeometry(rng, true), mat: vegetationMaterial({ height: 13, sway: 0.55, flutter: 0.05, map: birchBarkTexture() }), r: 0.22 },
     snag: { near: snagGeometry(rng), far: snagGeometry(rng), mat: vegetationMaterial({ height: 15, sway: 0.08 }), r: 0.3 },
     burnt: { near: snagGeometry(rng, true), far: snagGeometry(rng, true), mat: vegetationMaterial({ height: 11, sway: 0.05 }), r: 0.3 },
-    bush: { near: bushGeometry(rng, 0), far: null, mat: vegetationMaterial({ height: 1.5, sway: 0.06 }), r: 0, nearOnly: true },
-    bush2: { near: bushGeometry(rng, 1), far: null, mat: vegetationMaterial({ height: 1.5, sway: 0.06 }), r: 0, nearOnly: true },
+    bush: { near: bushGeometry(rng, 0), far: null, mat: vegetationMaterial({ height: 1.5, sway: 0.06, push: 0.55 }), r: 0, nearOnly: true },
+    bush2: { near: bushGeometry(rng, 1), far: null, mat: vegetationMaterial({ height: 1.5, sway: 0.06, push: 0.55 }), r: 0, nearOnly: true },
   };
   // four boulder shapes, each at two levels of detail built from the same seed (same silhouette)
   const rockSeeds = [0, 1, 2, 3].map(() => Math.floor(rng() * 1e6));
@@ -305,7 +323,16 @@ export function createVegetation(colliders, quality = 'high') {
     if (!c) { c = { cx, cz, center: new THREE.Vector3((cx + 0.5) * CHUNK, 0, (cz + 0.5) * CHUNK), items: {} }; chunks.set(k, c); }
     return c;
   };
+  // foliage you can push through (bushes, young firs' low branches): spatial hash for brushAt()
+  const brushGrid = new Map();
+  const BC = 4;
+  const addBrush = (x, z, r) => {
+    const k = Math.floor(x / BC) + ',' + Math.floor(z / BC);
+    (brushGrid.get(k) || brushGrid.set(k, []).get(k)).push([x, z, r]);
+  };
   const push = (sp, x, z, s, ry, tint, yOff = -0.25) => {
+    if (sp === 'bush' || sp === 'bush2') addBrush(x, z, 0.95 * s);
+    else if (sp === 'young' && s > 0.55) addBrush(x, z, 1.35 * s);
     const y = heightAt(x, z) + yOff * s;
     const c = getChunk(x, z);
     (c.items[sp] ||= []).push({ m: mat4(x, y, z, ry, s, s * (0.9 + hash2(x | 0, z | 0) * 0.25), s), tint });
@@ -463,5 +490,15 @@ export function createVegetation(colliders, quality = 'high') {
       for (const m of e.far) m.visible = m.material === rockMat ? d >= 70 && d < 420 : !near;
     }
   }
-  return { group, update, count, setNearDist: (v) => (nearDist = v) };
+  // 0..1: how deep into foliage the point x,z is
+  function brushAt(x, z) {
+    let best = 0;
+    const i0 = Math.floor(x / BC), j0 = Math.floor(z / BC);
+    for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) {
+      const a = brushGrid.get(i + ',' + j);
+      if (a) for (const [bx, bz, r] of a) { const d = Math.hypot(x - bx, z - bz); if (d < r) best = Math.max(best, 1 - d / r); }
+    }
+    return Math.min(1, best * 1.6);
+  }
+  return { group, update, count, brushAt, setNearDist: (v) => (nearDist = v) };
 }
