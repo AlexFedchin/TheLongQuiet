@@ -21,8 +21,10 @@
     "debug-map": "node scripts/debug-map.mjs"
   },
   "dependencies": {
+    "@fontsource/caveat": "^5.3.0",
     "@fontsource/cormorant-garamond": "^5.3.0",
     "@fontsource/josefin-sans": "^5.3.0",
+    "@fontsource/reenie-beanie": "^5.3.0",
     "@fontsource/special-elite": "^5.3.0",
     "three": "^0.187.0"
   },

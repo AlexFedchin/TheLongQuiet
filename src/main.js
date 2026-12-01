@@ -5,6 +5,9 @@ import '@fontsource/special-elite/400.css';
 import '@fontsource/cormorant-garamond/400-italic.css';
 import '@fontsource/cormorant-garamond/600-italic.css';
 import '@fontsource/cormorant-garamond/700.css';
+import '@fontsource/caveat/400.css';
+import '@fontsource/caveat/600.css';
+import '@fontsource/reenie-beanie/400.css';
 import './ui/styles.css';
 import * as THREE from 'three';
 import { Renderer } from './engine/renderer.js';
@@ -49,7 +52,7 @@ class Game {
 
     // canvas-painted signs and the map use the web fonts: load them first, or the canvases fall back to Arial
     await Promise.race([
-      Promise.all(['700 40px "Josefin Sans"', '400 40px "Josefin Sans"', '400 40px "Special Elite"', 'italic 600 40px "Cormorant Garamond"', 'italic 400 40px "Cormorant Garamond"', '700 40px "Cormorant Garamond"']
+      Promise.all(['700 40px "Josefin Sans"', '400 40px "Josefin Sans"', '400 40px "Special Elite"', 'italic 600 40px "Cormorant Garamond"', 'italic 400 40px "Cormorant Garamond"', '700 40px "Cormorant Garamond"', '400 40px "Caveat"', '600 40px "Caveat"', '400 40px "Reenie Beanie"']
         .map((f) => document.fonts.load(f).catch(() => null))),
       wait(4),
     ]);

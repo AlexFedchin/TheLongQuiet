@@ -227,7 +227,59 @@ EMERGENCY: Channel 3 · 146.52 · Halvorsen Lookout monitors 24 hrs.
 
 [A yellow note, newer:] BEARS ARE ACTIVE. STORE FOOD IN THE TIN.
 
-[A polaroid, faded nearly white: two people and a very small third one, standing on a dock.]`,
+[A fishing licence stub: OREGON ANGLING, 1979, ASH, DANIEL R.]
+
+[A note in black ink:] Tech — pump sticks, prime it twice. — J.
+
+[A polaroid, faded nearly white: two people and a very small third one, standing on a dock. On the border: "the dock, 78".]`,
+    ],
+  },
+  radio_log: {
+    title: 'Station Log — Kestrel Base',
+    style: 'hand',
+    pages: [
+      `[Pencil, a cramped slanting hand. Every entry initialled D.A.]
+
+6/04/79  A–D carrier OK. Clear wx.
+6/19/79  B fried, lightning. Rebuilt. L. found a deer skull. Keeping it.
+7/02/79  C solar panel cracked. Taped.
+7/09/79  All OK. L. rode along to B, saw an osprey take a fish.
+7/16/79  D batteries low. Swapped 2.
+7/21/79  Open carrier on 3, abt 40 sec. No voice. Probably skip.`,
+      `[The next pages have been torn out. Only ragged stubs along the spine.]
+
+6/09/89  Cabin opened, aired out. Base set OK. Stove drawn. Welcome, tech. Ch 3 always. — J.H.
+
+6/13/89  Arrived. Truck made it. Checked in w/ Halvorsen — June. Loud & clear. — S.
+
+[Below my entry, a question mark. I don't remember writing it.]`,
+    ],
+  },
+  newspaper: {
+    title: 'The Bulletin — June 9, 1989',
+    style: 'typed',
+    pages: [
+      `DRY SPRING PUTS FIRE CREWS ON EARLY ALERT
+
+BASIN RELAYS TO REOPEN THIS SUMMER
+KESTREL BASIN — The four mountain radio relays, silent since 1980, will be brought back on line by a seasonal technician, the project coordinator said.
+
+[In the classifieds, an ad circled in blue ballpoint — my pen:]
+SEASONAL TECHNICIAN WANTED. Remote radio relay maintenance, Kestrel Basin. Cabin provided. Solitude guaranteed.`,
+    ],
+  },
+  door_marks: {
+    title: 'The Door Frame',
+    style: 'hand',
+    pages: [
+      `[Pencil lines on the inside of the door frame, each one dated, climbing.]
+
+LIL 5 — 6/76
+LIL 6 — 6/77
+LIL 7 — 6/78
+LIL 8 — 6/79
+
+[Nothing above that.]`,
     ],
   },
   cemetery: {

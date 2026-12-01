@@ -5,6 +5,8 @@ import { GeoBuilder, mat4, blobGeometry } from '../engine/geo.js';
 import { POI } from './layout.js';
 import { PAL, C, V, frameAt, subFrame, logWall, chair, texturedPlane, texturedBox } from './propkit.js';
 import * as T from './textures.js';
+import * as Pp from './papers.js';
+import { dressCabin } from './cabinDress.js';
 
 const FY = 0.6;
 const HW = 3.5, HD = 4.5;
@@ -31,15 +33,13 @@ export function buildCabin(ctx) {
     for (let u = 0.12; u < L; u += 0.24) { const p = a.clone().addScaledVector(dir, u); b.boxAt(0.22, FY + 0.3, 0.03, p.x, (FY - 0.3) / 2 - 0.02, p.z, PAL.plankDark.clone().multiplyScalar(0.8 + ((u * 13) % 3) * 0.08), ry, 0, 0, f.m); }
   }
   b.boxAt(HW * 2 + 0.2, 0.16, HD * 2 + 0.2, 0, FY - 0.1, 0, PAL.plankDark, 0, 0, 0, f.m);
-  // floor planks with seams (run front-to-back)
-  for (let i = 0; i < 34; i++) {
-    const x = -HW + 0.1 + i * 0.2;
-    const tone = 0.82 + ((i * 37) % 7) * 0.035;
-    const seg = (i * 3) % 5;
-    const zc = -HD + 1.3 + seg * 1.1;
-    b.boxAt(0.19, 0.03, zc + HD - 0.02, x, FY - 0.005, (-HD + zc) / 2, PAL.floor.clone().multiplyScalar(tone), 0, 0, 0, f.m);
-    b.boxAt(0.19, 0.03, HD - zc - 0.02, x, FY - 0.005, (zc + HD) / 2, PAL.floor.clone().multiplyScalar(tone * 0.96), 0, 0, 0, f.m);
-  }
+  // floor: one painted plank texture for the whole room (grain, knots, nails, a trodden path from the door, scorch by the stove)
+  const floorTex = Pp.plankFloor(HW * 2, HD * 2, {
+    wear: [[0, 3.6, 0.55, 1.1, 0.22], [0.4, 2.0, 0.9, 0.9, 0.14], [1.38, -3.0, 0.45, 0.45, 0.2], [-2.2, -1.1, 0.5, 0.6, 0.12], [2.5, 0.5, 0.3, 1.6, 0.16], [-2.05, -3.1, 0.3, 0.7, 0.12], [-1.0, 0.8, 0.9, 0.5, 0.1]],
+    stains: [[-2.2, -1.2, 0.35, 'scorch'], [2.6, 0.8, 0.28, 'water'], [-2.6, 3.85, 0.3, 'water'], [0.25, 1.9, 0.1, 'ring'], [1.2, -3.6, 0.12, 'ring']],
+  });
+  const floorPlane = texturedPlane(ctx.root, floorTex, f, 0, FY + 0.004, 0, 0, HW * 2, HD * 2, { rx: -Math.PI / 2 });
+  floorPlane.material.polygonOffsetUnits = -1;
 
   // ------------------------------------------------------------ walls
   const wy0 = FY - 0.04, WH = 2.75;
@@ -210,15 +210,15 @@ export function buildCabin(ctx) {
   b.boxAt(0.4, 0.15, 0.02, nx, fy + 0.4, nz + 0.205, PAL.plankDark, 0, 0, 0, f.m);
   b.cylAt(0.018, 0.018, 0.025, 8, nx, fy + 0.4, nz + 0.225, PAL.brass, Math.PI / 2, 0, 0, f.m);
   b.cylAt(0.05, 0.05, 0.035, 12, nx + 0.12, fy + 0.62, nz + 0.05, C('#3a5a6a'), Math.PI / 2, 0.4, 0, f.m); // alarm clock
-  b.cylAt(0.03, 0.03, 0.01, 10, nx + 0.12 + 0.006, fy + 0.62, nz + 0.07, PAL.white, Math.PI / 2, 0.4, 0, f.m);
+  { const face = new THREE.Mesh(new THREE.CircleGeometry(0.042, 24), new THREE.MeshLambertMaterial({ map: Pp.clockFace('alarm') }));
+    face.position.copy(W(nx + 0.12 + 0.0185 * Math.sin(0.4), fy + 0.62, nz + 0.05 + 0.0185 * Math.cos(0.4))); face.rotation.set(0, f.rot + 0.4, 0, 'YXZ'); ctx.root.add(face); }
   for (const s of [-1, 1]) b.cylAt(0.018, 0.018, 0.02, 8, nx + 0.12 + s * 0.035, fy + 0.67, nz + 0.05, PAL.brass, 0, 0, 0, f.m);
-  b.boxAt(0.15, 0.03, 0.22, nx - 0.1, fy + 0.575, nz + 0.06, C('#4a3a6a'), 0.3, 0, 0, f.m);
   b.boxAt(0.17, 0.13, 0.015, nx - 0.08, fy + 0.63, nz - 0.1, PAL.trim, 0.25, -0.15, 0, f.m);
   texturedPlane(ctx.root, T.photo(), f, nx - 0.078, fy + 0.632, nz - 0.091, 0.25, 0.14, 0.105, { rx: -0.15 });
 
   // cork board, calendar, posters ------------------------------
   b.boxAt(1.32, 0.9, 0.03, -0.9, fy + 1.55, -4.345, PAL.trim, 0, 0, 0, f.m);
-  texturedPlane(ctx.root, T.corkBoard(), f, -0.9, fy + 1.55, -4.325, 0, 1.25, 0.83);
+  texturedPlane(ctx.root, Pp.corkBoardDetailed((t, draw) => T.withArt('dock_polaroid', t, draw)), f, -0.9, fy + 1.55, -4.325, 0, 1.25, 0.83);
   texturedPlane(ctx.root, T.calendar(), f, 2.78, fy + 1.55, -4.33, 0.02, 0.32, 0.47);
   b.cylAt(0.006, 0.006, 0.03, 4, 2.78, fy + 1.79, -4.33, PAL.iron, Math.PI / 2, 0, 0, f.m);
   b.boxAt(0.04, 0.5, 0.64, -HW + 0.16, fy + 1.6, 2.95, PAL.trim, 0, 0, 0, f.m);
@@ -255,11 +255,7 @@ export function buildCabin(ctx) {
   for (const s of [-1, 1]) b.cylAt(0.045, 0.045, 0.035, 10, 1.78 + s * 0.08, dt + 0.02, -4.16, PAL.black, 0, 0, 0, f.m);
   b.beam(W(1.7, dt + 0.04, -4.16), W(1.78, dt + 0.13, -4.18), 0.012, PAL.metal, null, 3);
   b.beam(W(1.78, dt + 0.13, -4.18), W(1.86, dt + 0.04, -4.16), 0.012, PAL.metal, null, 3);
-  // logbook, pencils, mug
-  b.boxAt(0.2, 0.012, 0.28, 1.88, dt + 0.006, -3.84, PAL.paper, 0.12, 0, 0.04, f.m);
-  b.boxAt(0.2, 0.012, 0.28, 2.08, dt + 0.006, -3.82, PAL.paper.clone().multiplyScalar(0.96), 0.12, 0, -0.04, f.m);
-  b.boxAt(0.42, 0.006, 0.3, 1.98, dt - 0.0, -3.83, C('#5a2a22'), 0.12, 0, 0, f.m);
-  b.beam(W(1.9, dt + 0.016, -3.75), W(2.02, dt + 0.016, -3.68), 0.008, PAL.yellow, null, 4);
+  // pencil cup and coffee (the open station log is in cabinDress.js)
   b.cylAt(0.04, 0.035, 0.11, 10, 0.58, dt + 0.055, -4.18, C('#7a3a2a'), 0, 0, 0, f.m);
   for (let i = 0; i < 4; i++) b.beam(W(0.58 + (i - 1.5) * 0.012, dt + 0.05, -4.18), W(0.58 + (i - 1.5) * 0.03, dt + 0.2, -4.18 + (i % 2) * 0.02), 0.008, i % 2 ? PAL.yellow : PAL.red, null, 4);
   b.cylAt(0.042, 0.04, 0.09, 12, 2.18, dt + 0.045, -3.7, C('#e8e4dc'), 0, 0, 0, f.m);
@@ -299,28 +295,38 @@ export function buildCabin(ctx) {
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   const special = {};
+  // books stand flush with the shelf front so one painted strip per shelf carries every spine (titles, bands)
+  const front = sx - 0.17;
   for (let si = 0; si < 4; si++) {
     let z = szc - sw / 2 + 0.05;
     const y0 = fy + shelvesY[si] + 0.015;
+    const strip = [];
     while (z < szc + sw / 2 - 0.08) {
       if (si === 2 && z > szc + 0.1 && z < szc + 0.5) { z += 0.4; continue; } // gap for the tape player
       const w = 0.025 + rnd() * 0.035, h = 0.17 + rnd() * 0.11, d = 0.15 + rnd() * 0.07;
       const lean = rnd() < 0.08 ? 0.25 : 0;
       if (rnd() < 0.06) { // a flat stack
-        for (let k = 0; k < 3; k++) b.boxAt(d, 0.035, 0.18 + rnd() * 0.04, sx - 0.02, y0 + 0.018 + k * 0.036, z + 0.1, bookCols[(si * 3 + k) % bookCols.length], 0, 0, 0, f.m);
+        for (let k = 0; k < 3; k++) b.boxAt(d, 0.035, 0.18 + rnd() * 0.04, front + d / 2, y0 + 0.018 + k * 0.036, z + 0.1, bookCols[(si * 3 + k) % bookCols.length], 0, 0, 0, f.m);
         z += 0.24; continue;
       }
-      b.boxAt(d, h, w, sx - 0.02 + (0.2 - d) / 2, y0 + h / 2, z + w / 2, bookCols[Math.floor(rnd() * bookCols.length)].clone().multiplyScalar(0.85 + rnd() * 0.25), 0, lean, 0, f.m);
+      const col = bookCols[Math.floor(rnd() * bookCols.length)].clone().multiplyScalar(0.85 + rnd() * 0.25);
+      b.boxAt(d, h, w, front + d / 2 + (lean ? 0.02 : 0), y0 + h / 2, z + w / 2, col, 0, lean, 0, f.m);
+      if (!lean) strip.push({ u0: z - (szc - sw / 2), u1: z + w - (szc - sw / 2), h, color: col });
       z += w + 0.004 + (lean ? 0.06 : 0);
     }
+    const sp = texturedPlane(ctx.root, Pp.spineStrip('s' + si, strip, sw, 0.3), f, front - 0.0015, y0 + 0.15, szc, -Math.PI / 2, sw, 0.3, { transparent: true });
+    sp.material.alphaTest = 0.5; sp.material.transparent = false;
   }
   // the three readable books stand slightly proud on the lowest shelf
-  const specials = [['book_birds', '#3a5a3a', 0.06, 0.26], ['book_manual', '#5a5e5a', 0.045, 0.28], ['book_lily', '#d8a830', 0.03, 0.21]];
-  specials.forEach(([id, col, w, h], i) => {
+  const specials = [['book_birds', '#3a5a3a', 0.06, 0.26, 'Birds of the Cascades'], ['book_manual', '#5a5e5a', 0.045, 0.28, 'VHF Relay Field Manual'], ['book_lily', '#d8a830', 0.03, 0.21, 'The Little Lighthouse']];
+  const spStrip = [];
+  specials.forEach(([id, col, w, h, title], i) => {
     const z = szc - 0.4 + i * 0.32;
     b.boxAt(0.2, h, w, sx - 0.08, fy + shelvesY[4] + 0.015 + h / 2, z, C(col), 0, 0, 0, f.m);
     special[id] = W(sx - 0.2, fy + shelvesY[4] + h / 2, z);
+    spStrip.push({ u0: z - w / 2 - (szc - sw / 2), u1: z + w / 2 - (szc - sw / 2), h, color: C(col), title, style: 0 });
   });
+  { const sp = texturedPlane(ctx.root, Pp.spineStrip('special', spStrip, sw, 0.3), f, sx - 0.1815, fy + shelvesY[4] + 0.015 + 0.15, szc, -Math.PI / 2, sw, 0.3, { transparent: true }); sp.material.alphaTest = 0.5; sp.material.transparent = false; }
   // tape player on the shelf
   const tpz = szc + 0.3, tpy = fy + shelvesY[2] + 0.015;
   b.boxAt(0.18, 0.16, 0.36, sx - 0.02, tpy + 0.08, tpz, C('#2a2a2c'), 0, 0, 0, f.m);
@@ -363,22 +369,17 @@ export function buildCabin(ctx) {
   b.cylAt(0.04, 0.035, 0.08, 10, kx - 0.08, kt + 0.11, -0.02, C('#3a5a8a'), 0, 0, 0, f.m);
   // bread board
   b.boxAt(0.25, 0.02, 0.38, kx - 0.04, kt + 0.06, -0.95, C('#b88a5a'), 0.1, 0, 0, f.m);
-  b.addGeometry(blobGeometry(0.1, 1, ctx.rng, 0.08, 0.7), mat4(kx - 0.04, kt + 0.11, -0.95, 0, 1, 1, 1.7).premultiply(f.m), C('#b8783a'));
+  { const loaf = C('#b8783a'), crumb = C('#ead8b0');
+    b.addGeometry(new THREE.CylinderGeometry(0.065, 0.065, 0.2, 14), mat4(kx - 0.04, kt + 0.115, -1.0, 0, 1, 1, 0.75, Math.PI / 2).premultiply(f.m), loaf);
+    b.boxAt(0.096, 0.05, 0.2, kx - 0.04, kt + 0.095, -1.0, loaf, 0, 0, 0, f.m);
+    for (let i = 0; i < 4; i++) b.boxAt(0.1, 0.006, 0.012, kx - 0.04, kt + 0.168, -1.07 + i * 0.045, C('#8a5428'), 0, 0, 0.3, f.m); // scoring
+    b.boxAt(0.094, 0.1, 0.004, kx - 0.04, kt + 0.11, -0.898, crumb, 0, 0, 0, f.m); // cut face
+    b.boxAt(0.1, 0.012, 0.1, kx - 0.02, kt + 0.078, -0.84, crumb, 0.5, 1.45, 0, f.m); // a slice, fallen over
+  }
   // wall shelves with cans & jars
   for (const y of [fy + 1.45, fy + 1.85]) {
     b.boxAt(0.24, 0.025, 1.7, HW - 0.26, y, -1.05, PAL.plank, 0, 0, 0, f.m);
     for (const z of [-1.8, -0.3]) b.boxAt(0.2, 0.03, 0.03, HW - 0.26, y - 0.06, z, PAL.iron, 0, 0, 0.6, f.m);
-    for (let i = 0; i < 9; i++) {
-      const z = -1.8 + i * 0.18 + rnd() * 0.04;
-      const can = rnd() < 0.6;
-      if (can) {
-        b.cylAt(0.04, 0.04, 0.11, 10, HW - 0.27, y + 0.068, z, C('#a8a8a0'), 0, 0, 0, f.m);
-        b.cylAt(0.041, 0.041, 0.07, 10, HW - 0.27, y + 0.068, z, [C('#b83a2a'), C('#d8a830'), C('#3a6a3a'), C('#2a4a8a')][i % 4], 0, 0, 0, f.m);
-      } else {
-        b.cylAt(0.045, 0.045, 0.15, 10, HW - 0.27, y + 0.088, z, [C('#c88a3a'), C('#7a3a2a'), C('#d8c890')][i % 3], 0, 0, 0, f.m);
-        b.cylAt(0.047, 0.047, 0.02, 10, HW - 0.27, y + 0.17, z, PAL.brass, 0, 0, 0, f.m);
-      }
-    }
   }
   // hanging utensil rail with pot and pan
   b.cylAt(0.01, 0.01, 0.8, 6, HW - 0.2, fy + 1.62, 1.95, PAL.iron, Math.PI / 2, 0, 0, f.m);
@@ -408,9 +409,16 @@ export function buildCabin(ctx) {
   b.cylAt(0.075, 0.075, roofY(SX) - (fy + 0.78), 10, SX, (roofY(SX) + fy + 0.78) / 2, SZ, C('#1e1c1a'), 0, 0, 0, f.m);
   b.cylAt(0.085, 0.085, 0.04, 10, SX, fy + 1.4, SZ, PAL.iron, 0, 0, 0, f.m); // damper collar
   // kettle on the stove
-  b.addGeometry(blobGeometry(0.11, 1, ctx.rng, 0.02, 0.8), mat4(SX - 0.1, fy + 0.82, SZ + 0.12).premultiply(f.m), C('#4a4a46'));
-  b.beam(W(SX - 0.1, fy + 0.86, SZ + 0.23), W(SX - 0.1, fy + 0.92, SZ + 0.32), 0.02, C('#4a4a46'), null, 4);
-  b.beam(W(SX - 0.15, fy + 0.95, SZ + 0.12), W(SX - 0.05, fy + 0.95, SZ + 0.12), 0.012, PAL.black, null, 4);
+  { const kx0 = SX - 0.1, kz0 = SZ + 0.12, ky = fy + 0.74, kc = C('#2e4a6a'), kd = C('#1e2a3a');
+    b.cylAt(0.1, 0.115, 0.13, 18, kx0, ky + 0.065, kz0, kc, 0, 0, 0, f.m);
+    b.cylAt(0.075, 0.1, 0.035, 18, kx0, ky + 0.147, kz0, kc, 0, 0, 0, f.m);
+    b.cylAt(0.04, 0.045, 0.018, 14, kx0, ky + 0.173, kz0, kd, 0, 0, 0, f.m);
+    b.cylAt(0.014, 0.014, 0.018, 8, kx0, ky + 0.19, kz0, PAL.black, 0, 0, 0, f.m);
+    b.cylAt(0.116, 0.116, 0.008, 18, kx0, ky + 0.004, kz0, kd, 0, 0, 0, f.m);
+    b.beam(W(kx0, ky + 0.06, kz0 + 0.09), W(kx0, ky + 0.15, kz0 + 0.2), 0.026, kc, null, 6); // spout
+    for (let i = 0; i < 6; i++) { const a0 = Math.PI * (i / 6), a1 = Math.PI * ((i + 1) / 6); b.beam(W(kx0 + Math.cos(a0) * 0.08, ky + 0.16 + Math.sin(a0) * 0.1, kz0), W(kx0 + Math.cos(a1) * 0.08, ky + 0.16 + Math.sin(a1) * 0.1, kz0), 0.012, PAL.black, null, 4); }
+    for (let i = 0; i < 26; i++) b.cylAt(0.004, 0.004, 0.003, 4, kx0 + Math.cos(i * 2.4) * 0.105, ky + 0.02 + ((i * 0.37) % 1) * 0.1, kz0 + Math.sin(i * 2.4) * 0.105, C('#e8e4dc'), Math.PI / 2, -i * 2.4 + Math.PI / 2, 0, f.m); // enamel chips
+  }
   const stoveGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0) });
   const stoveGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.08), stoveGlowMat);
   stoveGlow.position.copy(W(SX + 0.327, fy + 0.56, SZ));
@@ -438,7 +446,6 @@ export function buildCabin(ctx) {
   b.cylAt(0.22, 0.22, 0.03, 16, -1.45 + 0.0, fy + 0.6, 0.35, PAL.plank, 0, 0, 0, f.m);
   b.cylAt(0.03, 0.04, 0.58, 8, -1.45, fy + 0.3, 0.35, PAL.trim, 0, 0, 0, f.m);
   b.cylAt(0.16, 0.18, 0.025, 12, -1.45, fy + 0.012, 0.35, PAL.trim, 0, 0, 0, f.m);
-  b.boxAt(0.14, 0.035, 0.2, -1.5, fy + 0.635, 0.32, C('#6a2a24'), 0.5, 0, 0, f.m);
   b.cylAt(0.04, 0.035, 0.09, 10, -1.36, fy + 0.66, 0.43, C('#e8e4dc'), 0, 0, 0, f.m);
 
   // braided oval rug
@@ -453,8 +460,8 @@ export function buildCabin(ctx) {
   b.boxAt(1.22, 0.05, 0.82, tx, tt - 0.025, tz, PAL.plank, 0, 0, 0, f.m);
   b.boxAt(1.1, 0.08, 0.7, tx, tt - 0.09, tz, PAL.plankDark, 0, 0, 0, f.m);
   for (const [ox, oz] of [[-0.52, -0.33], [0.52, -0.33], [-0.52, 0.33], [0.52, 0.33]]) b.cylAt(0.035, 0.028, 0.72, 8, tx + ox, fy + 0.36, tz + oz, PAL.trim, 0, 0, 0, f.m);
-  b.boxAt(0.2, 0.004, 0.13, tx + 0.15, tt + 0.002, tz - 0.25, C('#e8e0d0'), 0.4, 0, 0, f.m); // cards
-  b.cylAt(0.04, 0.035, 0.09, 10, tx - 0.35, tt + 0.045, tz - 0.25, C('#3a5a8a'), 0, 0, 0, f.m);
+  b.cylAt(0.04, 0.035, 0.09, 10, tx - 0.42, tt + 0.045, tz - 0.22, C('#3a5a8a'), 0, 0, 0, f.m);
+  b.cylAt(0.036, 0.036, 0.004, 10, tx - 0.42, tt + 0.08, tz - 0.22, C('#3a2414'), 0, 0, 0, f.m); // cold coffee
   const tableChairA = new GeoBuilder(); chair(tableChairA, f, tx - 0.85, fy, tz, Math.PI / 2);
   const tableChairB = new GeoBuilder(); chair(tableChairB, f, tx + 0.85, fy, tz + 0.05, -Math.PI / 2);
   for (const cb of [tableChairA, tableChairB]) { const m = new THREE.Mesh(cb.build(), ctx.mat); m.castShadow = true; m.receiveShadow = true; ctx.root.add(m); }
@@ -465,9 +472,15 @@ export function buildCabin(ctx) {
   b.cylAt(0.06, 0.1, 0.07, 12, tx, hlY + 0.18, tz, C('#7a2a22'), 0, 0, 0, f.m);
   for (const s of [-1, 1]) b.beam(W(tx + s * 0.1, hlY - 0.1, tz), W(tx + s * 0.08, hlY + 0.15, tz), 0.01, C('#7a2a22'), null, 3);
   const lanternGlowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.2, 0.18, 0.15), transparent: true, opacity: 0.85 });
-  const lanternGlass = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), lanternGlowMat);
-  lanternGlass.scale.set(1, 1.35, 1);
-  lanternGlass.position.copy(W(tx, hlY + 0.03, tz));
+  // globe chimney (lathe), burner + wick inside, wire guard around it
+  const globePts = [[0.05, -0.1], [0.072, -0.06], [0.085, 0.0], [0.08, 0.06], [0.06, 0.11], [0.045, 0.14]].map(([r, y]) => new THREE.Vector2(r, y));
+  const lanternGlass = new THREE.Mesh(new THREE.LatheGeometry(globePts, 18), lanternGlowMat);
+  lanternGlass.position.copy(W(tx, hlY + 0.0, tz));
+  lanternGlass.renderOrder = 3;
+  b.cylAt(0.035, 0.04, 0.03, 12, tx, hlY - 0.085, tz, PAL.brass, 0, 0, 0, f.m);
+  b.boxAt(0.02, 0.025, 0.004, tx, hlY - 0.06, tz, C('#e8dcc0'), 0, 0, 0, f.m);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; b.beam(W(tx + Math.cos(a) * 0.098, hlY - 0.1, tz + Math.sin(a) * 0.098), W(tx + Math.cos(a) * 0.07, hlY + 0.15, tz + Math.sin(a) * 0.07), 0.006, C('#5a1e18'), null, 3); }
+  b.addGeometry(new THREE.TorusGeometry(0.096, 0.004, 5, 20), mat4(tx, hlY + 0.0, tz, 0, 1, 1, 1, Math.PI / 2).premultiply(f.m), C('#5a1e18'));
   ctx.root.add(lanternGlass);
   const lanternLight = new THREE.PointLight(0xffc996, 0, 12, 1.5);
   lanternLight.position.copy(W(tx, hlY - 0.05, tz));
@@ -486,9 +499,8 @@ export function buildCabin(ctx) {
   b.cylAt(0.2, 0.12, 0.09, 16, wx + 0.02, fy + 0.865, wz - 0.08, PAL.enamel, 0, 0, 0, f.m);
   b.cylAt(0.17, 0.17, 0.01, 16, wx + 0.02, fy + 0.905, wz - 0.08, C('#3a4a5a'), 0, 0, 0, f.m);
   b.cylAt(0.06, 0.08, 0.24, 12, wx + 0.05, fy + 0.94, wz + 0.25, PAL.enamel, 0, 0, 0, f.m);
-  b.boxAt(0.02, 0.5, 0.25, wx + 0.23, fy + 0.55, wz + 0.2, C('#d8d0c0'), 0, 0, 0, f.m); // towel
   b.boxAt(0.04, 0.62, 0.48, -HW + 0.16, fy + 1.55, wz, PAL.trim, 0, 0, 0, f.m);
-  const mirror = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.54), new THREE.MeshLambertMaterial({ color: 0xa8b6be, emissive: 0x1c2428 }));
+  const mirror = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.54), new THREE.MeshLambertMaterial({ map: Pp.mirrorTex(), emissive: 0x141818 }));
   mirror.position.copy(W(-HW + 0.185, fy + 1.55, wz));
   mirror.rotation.y = f.rot + Math.PI / 2;
   ctx.root.add(mirror);
@@ -520,6 +532,7 @@ export function buildCabin(ctx) {
   b.beam(W(HW - 0.2, fy + 0.02, HD - 0.25), W(HW - 0.5, fy + 2.35, HD - 0.2), 0.012, C('#3a2a1a'), null, 4);
   b.cylAt(0.04, 0.04, 0.05, 10, HW - 0.24, fy + 0.35, HD - 0.24, PAL.metal, 0, 0, 0.13, f.m);
 
+  const dress = dressCabin(ctx, f, { FY, HW, HD, TOP, b });
   const cabinMesh = ctx.addMesh(b);
   void cabinMesh;
 
@@ -569,7 +582,7 @@ export function buildCabin(ctx) {
   // ransacked state (day 3)
   const messGroup = new THREE.Group();
   const mb = new GeoBuilder();
-  for (let i = 0; i < 12; i++) mb.boxAt(0.21, 0.004, 0.29, -1.6 + ((i * 53) % 37) / 12, fy + 0.012 + i * 0.0005, -2.6 + ((i * 29) % 31) / 7, PAL.paper.clone().multiplyScalar(0.9 + (i % 3) * 0.04), i * 0.9, 0, 0, f.m);
+  for (let i = 0; i < 12; i++) texturedPlane(messGroup, i % 4 === 3 ? Pp.legalPad() : Pp.logPage(i % 3), f, -1.6 + ((i * 53) % 37) / 12, fy + 0.012 + i * 0.0006, -2.6 + ((i * 29) % 31) / 7, i * 0.9, 0.21, 0.29, { rx: -Math.PI / 2 });
   const tf = subFrame(f, 1.5, fy + 0.22, -2.9, 0.7);
   chair(mb, { m: new THREE.Matrix4().compose(V(0, 0, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)), V(1, 1, 1)).premultiply(tf.m) }, 0, -0.22, 0, 0);
   mb.boxAt(0.44, 0.2, 0.6, dx + 0.6, fy + 0.1, dz + 0.9, PAL.plank, 0.3, 0, 0, f.m); // pulled drawer
@@ -584,7 +597,7 @@ export function buildCabin(ctx) {
   messGroup.visible = false;
   ctx.root.add(messGroup);
   ctx.dynamic.cabin_mess = messGroup;
-  ctx.dynamic.cabin_tidy = { set visible(v) { deskChair.visible = v; for (const o of blanketParts) o.visible = v; } };
+  ctx.dynamic.cabin_tidy = { set visible(v) { deskChair.visible = v; for (const o of blanketParts) o.visible = v; for (const o of dress.tidy) o.visible = v; } };
 
   // ------------------------------------------------------------ colliders
   ctx.box(f, 0, 0, HW + 0.1, HD + 0.1, 0, -2, FY, { id: 'cabinFloor' });
@@ -621,13 +634,14 @@ export function buildCabin(ctx) {
   // pickups on the table
   const pickups = [
     ['pickup_radio', 'Take radio', (g) => { g.boxAt(0.075, 0.2, 0.045, 0, 0.1, 0, PAL.black); g.cylAt(0.008, 0.008, 0.18, 4, 0.022, 0.29, 0, PAL.black); g.boxAt(0.05, 0.03, 0.01, 0, 0.15, 0.024, PAL.yellow); g.cylAt(0.01, 0.01, 0.015, 6, -0.02, 0.205, 0, PAL.black); }, tx - 0.35, tz + 0.1, 0.4],
-    ['pickup_map', 'Take map', (g) => { g.boxAt(0.42, 0.008, 0.3, 0, 0.004, 0, PAL.paper); g.boxAt(0.2, 0.01, 0.12, 0.06, 0.006, 0.03, C('#7a9a6a')); g.boxAt(0.1, 0.011, 0.06, -0.1, 0.006, -0.05, C('#86aab4')); }, tx + 0.1, tz + 0.18, -0.2],
-    ['pickup_flashlight', 'Take flashlight', (g) => { g.cylAt(0.024, 0.024, 0.2, 10, 0, 0.026, 0, C('#a83a2a'), 0, 0, Math.PI / 2); g.cylAt(0.034, 0.028, 0.05, 10, 0.12, 0.026, 0, PAL.metal, 0, 0, Math.PI / 2); g.boxAt(0.02, 0.01, 0.015, -0.02, 0.05, 0, PAL.black); }, tx + 0.42, tz - 0.12, 0.7],
+    ['pickup_map', 'Take map', (g) => { g.boxAt(0.3, 0.006, 0.3, 0, 0.003, 0, PAL.paper); g.tex = Pp.basinMap(); }, tx + 0.1, tz + 0.18, -0.2],
+    ['pickup_flashlight', 'Take flashlight', (g) => { g.cylAt(0.024, 0.024, 0.2, 10, 0, 0.026, 0, C('#a83a2a'), 0, 0, Math.PI / 2); g.cylAt(0.034, 0.028, 0.05, 10, 0.12, 0.026, 0, PAL.metal, 0, 0, Math.PI / 2); g.boxAt(0.02, 0.01, 0.015, -0.02, 0.05, 0, PAL.black); }, tx + 0.47, tz + 0.27, 0.9],
   ];
   for (const [id, label, fn, x, z, ry] of pickups) {
     const g = new GeoBuilder();
     fn(g);
     const m = new THREE.Mesh(g.build(), ctx.mat);
+    if (g.tex) { const top = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshLambertMaterial({ map: g.tex })); top.rotation.x = -Math.PI / 2; top.position.y = 0.0065; top.receiveShadow = true; m.add(top); }
     m.position.copy(W(x, tt, z));
     m.rotation.y = f.rot + ry;
     m.castShadow = true;
@@ -635,15 +649,16 @@ export function buildCabin(ctx) {
     ctx.dynamic[id] = m;
     ctx.interact(id, m.position.clone().add(V(0, 0.05, 0)), { label, radius: 1.6 });
   }
-  const noteG = new GeoBuilder(); noteG.boxAt(0.21, 0.004, 0.29, 0, 0.002, 0, PAL.paper); noteG.boxAt(0.16, 0.005, 0.02, 0, 0.003, -0.1, C('#3a5a3a'));
-  const noteM = new THREE.Mesh(noteG.build(), ctx.mat); noteM.position.copy(W(0.72, dt, -3.82)); noteM.rotation.y = f.rot - 0.2; ctx.root.add(noteM);
+  const noteM = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.29), new THREE.MeshLambertMaterial({ map: Pp.assignmentLetter(), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+  noteM.position.copy(W(0.72, dt + 0.002, -3.82)); noteM.rotation.set(-Math.PI / 2, f.rot - 0.2, 0, 'YXZ'); noteM.receiveShadow = true; ctx.root.add(noteM);
   ctx.interact('assignment_note', noteM.position.clone(), { label: 'Read note', radius: 1.6 });
   // circled map (day 3)
   const cmap = new GeoBuilder();
-  cmap.boxAt(0.5, 0.004, 0.36, 0, 0, 0, PAL.paper);
-  cmap.boxAt(0.14, 0.006, 0.14, -0.12, 0.002, -0.08, C('#b02020'));
-  cmap.cylAt(0.045, 0.04, 0.09, 10, 0.18, 0.045, 0.1, C('#e8e4dc'));
+  cmap.boxAt(0.45, 0.004, 0.45, 0, 0, 0, PAL.paper);
+  cmap.cylAt(0.045, 0.04, 0.09, 10, 0.19, 0.047, 0.17, C('#e8e4dc'));
+  cmap.cylAt(0.04, 0.04, 0.004, 10, 0.19, 0.088, 0.17, C('#3a2414'));
   const cmapMesh = new THREE.Mesh(cmap.build(), ctx.mat);
+  { const top = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.45), new THREE.MeshLambertMaterial({ map: Pp.circledMap() })); top.rotation.x = -Math.PI / 2; top.position.y = 0.0025; cmapMesh.add(top); }
   cmapMesh.position.copy(W(tx, tt + 0.003, tz));
   cmapMesh.rotation.y = f.rot - 0.4;
   cmapMesh.visible = false;
@@ -655,7 +670,7 @@ export function buildCabin(ctx) {
   const think = (g, text) => g.dlg.play([{ s: 'T', t: text }]);
   const readNote = (g, id) => { g.story.addNote(id); g.ui.showNote(g.notes[id]); g.audio.page(); };
   const doorway = W(0, FY + 1.1, HD), leafMid = V(0.5, 1.05, 0), leafPt = new THREE.Vector3();
-  I('door_cabin', 0.45, FY + 1.1, HD, {
+  I('door_cabin', 0, FY + 1.1, HD, {
     radius: 2.4, size: 0.42,
     points: () => [doorway, doorMesh.localToWorld(leafPt.copy(leafMid))], // the doorway itself, and the swung leaf
     labelFn: () => (state.doorOpen ? 'Close the door' : 'Open the door'),
@@ -736,6 +751,7 @@ export function buildCabin(ctx) {
   ctx.root.add(bounce);
   let flick = 0;
   ctx.anims.push((dt2, g) => {
+    dress.update(g);
     // door swing
     const target = state.doorOpen ? 1.75 : 0;
     state.doorAngle += (target - state.doorAngle) * Math.min(1, dt2 * 5);
@@ -748,7 +764,8 @@ export function buildCabin(ctx) {
     flick += dt2;
     const fl = 1 + Math.sin(flick * 7.3) * 0.03 + Math.sin(flick * 17.1) * 0.02;
     lantern.light.intensity = lampOn ? 7.5 * fl : 0;
-    lanternGlowMat.color.setRGB(lampOn ? 3.2 * fl : 0.22, lampOn ? 2.1 * fl : 0.2, lampOn ? 1.0 : 0.16);
+    lanternGlowMat.color.setRGB(lampOn ? 3.2 * fl : 0.42, lampOn ? 2.1 * fl : 0.44, lampOn ? 1.0 : 0.42);
+    lanternGlowMat.opacity = lampOn ? 0.85 : 0.28;
     deskLight.intensity = state.deskLamp ? 2.6 : 0;
     deskBulb.material.color.setRGB(state.deskLamp ? 4 : 0.1, state.deskLamp ? 3.2 : 0.1, state.deskLamp ? 2 : 0.08);
     deskShadeMat.color.setRGB(state.deskLamp ? 0.12 : 0.06, state.deskLamp ? 0.42 : 0.18, state.deskLamp ? 0.16 : 0.08);
