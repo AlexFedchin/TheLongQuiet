@@ -349,7 +349,9 @@ export function createVegetation(colliders, quality = 'high') {
       if (list.some((it) => it.tint) === false && !sp.startsWith('rock') && sp !== 'log') {
         // give untinted species a neutral tint so instanceColor is consistent
       }
-      entry.near.push(make(nearGeo, cast));
+      const nm = make(nearGeo, cast);
+      if (sp.startsWith('rock')) nm.userData.rock = true;
+      entry.near.push(nm);
       if (farGeo && farGeo !== nearGeo) entry.far.push(make(farGeo, false));
       else if (farGeo === nearGeo) entry.nearShared = true;
     }

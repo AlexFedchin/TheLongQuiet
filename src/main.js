@@ -647,6 +647,25 @@ class Game {
     else if (H.poi && POI[H.poi]) this.player.teleport(POI[H.poi].x + parseFloat(H.ox || 0), POI[H.poi].z + parseFloat(H.oz || 0), parseFloat(H.yaw || 0));
     else this.player.teleport(x, z, parseFloat(H.yaw || 0));
     this.player.pitch = parseFloat(H.pitch || 0);
+    if (H.nearrock) { // stand a few metres from the biggest boulder near x,z and look at it
+      const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+      let best = null, bs = -1e9;
+      this.veg.group.traverse((o) => {
+        if (!o.isInstancedMesh || !o.userData.rock) return;
+        for (let i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, m4); m4.decompose(p, q, sc);
+          const d = Math.hypot(p.x - this.player.pos.x, p.z - this.player.pos.z);
+          const score = Math.min(sc.x, 2.2) * 30 - d;
+          if (d < 80 && score > bs) { bs = score; best = { x: p.x, z: p.z, s: sc.x }; }
+        }
+      });
+      if (best) {
+        const dist = best.s * 2.2 + 2.5, a = parseFloat(H.nearrock) || 0;
+        const cx = best.x + Math.sin(a) * dist, cz = best.z + Math.cos(a) * dist;
+        this.player.teleport(cx, cz, Math.atan2(-(best.x - cx), -(best.z - cz)));
+        this.player.pitch = parseFloat(H.pitch || -0.2);
+      }
+    }
     if (H.fly) this.player.pos.y += parseFloat(H.fly);
     if (H.sitdesk) this.world.interactables.find((i) => i.id === 'sit_desk').onUse(this);
     if (H.stove) this.world.dynamic.cabinState.stove = true;
