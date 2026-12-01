@@ -89,6 +89,8 @@ export class Story {
   load(state) {
     this.s = Object.assign(defaultState(), state);
     this.s.inv = Object.assign(defaultState().inv, this.s.inv);
+    // saves from before the evening update: day 2's old "head home" phase now leads to the supply crate
+    if (this.s.day === 2 && this.s.phase === 'returnB') { this.s.phase = 'supplies'; this.s.objective = 'supplies'; log('LOAD', 'migrated old day-2 save: returnB -> supplies'); }
     this.busy = false;
     // A save made before the day's opening call finished (the start-of-day autosave, or older saves that got stuck
     // there) replays that call: it is what hands out the day's objective and moves the story on.
@@ -1083,7 +1085,7 @@ export class Story {
     return (async () => {
       this.addNote('weather_card');
       await g.ui.showNote(NOTES.weather_card);
-      if (s.flags.weather || s.day !== 2 || !s.inv.radio) { if (s.flags.weather || s.day !== 2) await this.say([{ s: 'T', t: POI_THOUGHTS.weatherLater }]); return; }
+      if (s.flags.weather || s.day !== 2 || s.relays.B || !s.inv.radio) { if (s.flags.weather || s.day !== 2 || s.relays.B) await this.say([{ s: 'T', t: POI_THOUGHTS.weatherLater }]); return; }
       s.flags.weather = true;
       await this.say(WEATHER_READ);
       if (s.objective === 'weather') this.setObjective('relayB');
