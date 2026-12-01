@@ -4,6 +4,7 @@ import { ATMOS } from '../engine/atmosphere.js';
 import { makeRng, smoothstep, hash2 } from './noise.js';
 import { GRID, PLAY_RADIUS, heightAt, normalAt, birchAt, burnAt, creekAt, pathAt, waterLevelAt, POI, meadowAt } from './layout.js';
 import { densityAt } from './terrain.js';
+import { rockGeometry, rockMaterial } from './rocks.js';
 
 const C = (h) => new THREE.Color(h);
 
@@ -225,22 +226,7 @@ function bushGeometry(rng, kind) {
   return b.build();
 }
 
-export function rockGeometry(rng, size = 1, mossy = true) {
-  const b = new GeoBuilder();
-  const g = blobGeometry(size, 1, rng, 0.32, 0.62);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) if (p.getY(i) < -size * 0.15) p.setY(i, -size * 0.15 - (p.getY(i) + size * 0.15) * 0.2);
-  g.computeVertexNormals();
-  const rock = C('#8d867a'), rock2 = C('#6e6a62'), moss = C('#5f6e34');
-  b.addGeometry(g, mat4(0, 0, 0), (x, y, z, v) => {
-    const t = (y / size) * 0.5 + 0.5;
-    const c = rock2.clone().lerp(rock, t);
-    if (mossy && y > size * 0.25 && Math.sin(x * 3.1 + z * 2.3) > -0.3) c.lerp(moss, 0.65);
-    return c;
-  });
-  g.dispose();
-  return b.build();
-}
+export { rockGeometry };
 
 export function logGeometry(rng, len = 7) {
   const b = new GeoBuilder();
@@ -303,8 +289,11 @@ export function createVegetation(colliders, quality = 'high') {
     bush: { near: bushGeometry(rng, 0), far: null, mat: vegetationMaterial({ height: 1.5, sway: 0.06 }), r: 0, nearOnly: true },
     bush2: { near: bushGeometry(rng, 1), far: null, mat: vegetationMaterial({ height: 1.5, sway: 0.06 }), r: 0, nearOnly: true },
   };
-  const rockGeos = [0, 1, 2, 3].map(() => rockGeometry(rng, 1, true));
-  const rockMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // four boulder shapes, each at two levels of detail built from the same seed (same silhouette)
+  const rockSeeds = [0, 1, 2, 3].map(() => Math.floor(rng() * 1e6));
+  const rockGeos = rockSeeds.map((sd) => rockGeometry(rng, 1, true, 4, sd));
+  const rockGeosFar = rockSeeds.map((sd) => rockGeometry(rng, 1, true, 1, sd));
+  const rockMat = rockMaterial();
   const logGeo = logGeometry(rng);
   const logMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 
@@ -433,7 +422,7 @@ export function createVegetation(colliders, quality = 'high') {
     const entry = { center: c.center, near: [], far: [] };
     for (const [sp, list] of Object.entries(c.items)) {
       let nearGeo, farGeo, mat, cast = true;
-      if (sp.startsWith('rock')) { nearGeo = rockGeos[+sp.slice(4)]; farGeo = nearGeo; mat = rockMat; }
+      if (sp.startsWith('rock')) { nearGeo = rockGeos[+sp.slice(4)]; farGeo = rockGeosFar[+sp.slice(4)]; mat = rockMat; }
       else if (sp === 'log') { nearGeo = logGeo; farGeo = null; mat = logMat; }
       else { const s = geos[sp]; nearGeo = s.near; farGeo = s.far; mat = s.mat; cast = !s.nearOnly; }
       const make = (geo, castShadow) => {
@@ -466,12 +455,12 @@ export function createVegetation(colliders, quality = 'high') {
       const d = Math.sqrt(dx * dx + dz * dz) - CHUNK * 0.7;
       const near = d < nearDist;
       for (const m of e.near) {
-        // rocks/logs share geometry in both LODs — hide only when very far
-        const isShared = m.material === rockMat || m.material === logMat;
+        // logs share geometry in both LODs (hide only when very far); detailed rocks swap to their low-poly twin early
+        const isRock = m.material === rockMat;
         const isBush = m.geometry === species.bush.near || m.geometry === species.bush2.near;
-        m.visible = isShared ? d < 420 : isBush ? d < 90 : near;
+        m.visible = isRock ? d < 70 : m.material === logMat ? d < 420 : isBush ? d < 90 : near;
       }
-      for (const m of e.far) m.visible = !near;
+      for (const m of e.far) m.visible = m.material === rockMat ? d >= 70 && d < 420 : !near;
     }
   }
   return { group, update, count, setNearDist: (v) => (nearDist = v) };
