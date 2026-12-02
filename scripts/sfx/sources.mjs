@@ -89,7 +89,7 @@ export const SOURCES = [
 
   // ---------------------------------------------------------------- music (Kevin MacLeod)
   { id: 'music_title', src: 'im:Windswept', type: 'music', level: -20 },
-  { id: 'music_intro', src: 'im:Promising Relationship', type: 'music', level: -20 },
+  { id: 'music_intro', src: 'im:Anguish', type: 'music', start: 0, dur: 125, fadeOut: 12, level: -20 }, // plucked guitar + harp, dark and somber
   { id: 'music_cassette', src: 'im:Clear Air', type: 'music', level: -20 },
   { id: 'cue_warm', src: 'im:Somewhere Sunny', type: 'music', start: 0, dur: 18, fadeOut: 5, level: -22 },
   { id: 'cue_gentle', src: 'im:Morning', type: 'music', start: 0, dur: 20, fadeOut: 6, level: -22 },
