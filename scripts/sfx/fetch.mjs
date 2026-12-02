@@ -47,6 +47,19 @@ async function download() {
       const p = pieces.find((x) => x.title === key);
       if (!p) throw new Error('incompetech: no piece ' + key);
       meta = { src: s.src, title: p.title, author: 'Kevin MacLeod', url: 'https://incompetech.com', license: 'CC BY 4.0', file: 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/' + encodeURIComponent(p.filename), ext: 'mp3' };
+    } else if (kind === 'og') {
+      // oga:<page slug>/<file name as on the page>: OpenGameArt; the page's license list must include CC-BY or CC0
+      const [slug, ...rest] = s.src.slice(4).split('/');
+      const fname = rest.join('/');
+      const html = await (await fetch(`https://opengameart.org/content/${slug}`, { headers: UA })).text();
+      const licBlock = (html.match(/field-name-field-art-licenses[\s\S]*?<\/div><\/div><\/div>/) || [''])[0];
+      const lics = [...licBlock.matchAll(/creativecommons\.org\/(licenses\/by\/[0-9.]+|publicdomain\/zero\/1\.0)\//g)].map((m) => m[1]);
+      const author = ((html.match(/field-name-author-submitter[\s\S]*?Author:[\s\S]*?<a href="\/users\/[^"]+">([^<]+)<\/a>/) || [])[1] || '').trim();
+      const album = ((html.match(/<h2>((?!User login)[^<]+)<\/h2>/) || [])[1] || '').trim();
+      if (!lics.length || !author || !html.includes('/sites/default/files/' + fname)) throw new Error(`opengameart ${slug}: license=${lics} author=${author} file found=${html.includes(fname)}`);
+      const lic = lics.find((l) => l.startsWith('publicdomain')) ? 'CC0 1.0' : 'CC BY ' + lics[0].split('/')[2];
+      const track = decodeURIComponent(fname).replace(/\.[a-z0-9]+$/i, '').replace(/^\d+\s*/, '').replace(/[_ ]+\d?(_0)?$/, '').replace(/_/g, ' ').trim();
+      meta = { src: s.src, title: s.title || track, album, author: s.author || author, url: `https://opengameart.org/content/${slug}`, license: lic, file: 'https://opengameart.org/sites/default/files/' + fname, ext: fname.split('.').pop().toLowerCase() };
     } else throw new Error('unknown source ' + s.src);
     const r = await fetch(meta.file, { headers: UA });
     if (!r.ok) throw new Error(`${s.src}: ${r.status} ${meta.file}`);
@@ -217,15 +230,16 @@ function writeCredits() {
     seen.add(s.src);
     const m = readMeta(s.src);
     const used = SOURCES.filter((x) => x.src === s.src).map((x) => '`' + x.id + '`').join(', ');
-    rows.push(`| ${used} | [${m.title.replace(/ by [^ ]+$/, '').replace(/\|/g, '/')}](${m.src.startsWith('fs') ? m.url : 'https://incompetech.com/music/royalty-free/'}) | ${m.author} | ${m.license} |`);
+    rows.push(`| ${used} | [${m.title.replace(/ by [^ ]+$/, '').replace(/\|/g, '/')}](${m.src.startsWith('im') ? 'https://incompetech.com/music/royalty-free/' : m.url}) | ${m.author} | ${m.license} |`);
   }
   const md = `# Sound & music credits
 
 All sound effects, ambience and music in *The Long Quiet* are real recordings. They were downloaded from
-[Freesound](https://freesound.org) and [incompetech](https://incompetech.com), then trimmed, looped and level-matched
+[Freesound](https://freesound.org), [OpenGameArt](https://opengameart.org) and [incompetech](https://incompetech.com), then trimmed, looped and level-matched
 (\`scripts/sfx/\`). Voices are recorded separately (see \`public/voice\`).
 
-Music by **Kevin MacLeod** (incompetech.com), licensed under
+Music by **bbatv** ("PEACE is king here.", CC BY 3.0), **migfus20** and **SpringySpringo** (CC BY 4.0) from OpenGameArt,
+and **Kevin MacLeod** (incompetech.com), licensed under
 [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 Freesound recordings are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) unless marked otherwise.
 Thank you to every recordist below.

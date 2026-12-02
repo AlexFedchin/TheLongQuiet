@@ -1,4 +1,4 @@
-// Music: recorded pieces by Kevin MacLeod (incompetech.com, CC BY 4.0 — see CREDITS.md), streamed from
+// Music: recorded pieces from OpenGameArt (bbatv, migfus20, SpringySpringo) and Kevin MacLeod (CC BY — see CREDITS.md), streamed from
 // public/sfx through Web Audio so they share the music bus, reverb, voice ducking and the cassette's radio chain.
 const TRACKS = { title: 'music_title', intro: 'music_intro', cassette: 'music_cassette' };
 

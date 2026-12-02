@@ -1,10 +1,11 @@
 # Sound & music credits
 
 All sound effects, ambience and music in *The Long Quiet* are real recordings. They were downloaded from
-[Freesound](https://freesound.org) and [incompetech](https://incompetech.com), then trimmed, looped and level-matched
+[Freesound](https://freesound.org), [OpenGameArt](https://opengameart.org) and [incompetech](https://incompetech.com), then trimmed, looped and level-matched
 (`scripts/sfx/`). Voices are recorded separately (see `public/voice`).
 
-Music by **Kevin MacLeod** (incompetech.com), licensed under
+Music by **bbatv** ("PEACE is king here.", CC BY 3.0), **migfus20** and **SpringySpringo** (CC BY 4.0) from OpenGameArt,
+and **Kevin MacLeod** (incompetech.com), licensed under
 [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 Freesound recordings are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) unless marked otherwise.
 Thank you to every recordist below.
@@ -78,12 +79,12 @@ Thank you to every recordist below.
 | `ir_cabin` | [Bedroom Impulse Response](https://freesound.org/people/Fission9/sounds/465296/) | Fission9 | CC0 1.0 |
 | `ir_mine` | [Doerener Tunnel 02.wav](https://freesound.org/people/BeatsBasteln/sounds/345344/) | BeatsBasteln | CC0 1.0 |
 | `ir_forest` | [Winter Forest 01.wav](https://freesound.org/people/greybrother01/sounds/463610/) | greybrother01 | CC0 1.0 |
-| `music_title` | [Windswept](https://incompetech.com/music/royalty-free/) | Kevin MacLeod | CC BY 4.0 |
-| `music_intro` | [Anguish](https://incompetech.com/music/royalty-free/) | Kevin MacLeod | CC BY 4.0 |
-| `music_cassette` | [Clear Air](https://incompetech.com/music/royalty-free/) | Kevin MacLeod | CC BY 4.0 |
-| `cue_warm` | [Somewhere Sunny](https://incompetech.com/music/royalty-free/) | Kevin MacLeod | CC BY 4.0 |
-| `cue_gentle` | [Morning](https://incompetech.com/music/royalty-free/) | Kevin MacLeod | CC BY 4.0 |
+| `music_title` | [...isn't the rain nice today?](https://opengameart.org/content/peace-is-king-here) | bbatv1 | CC BY 3.0 |
+| `music_intro` | [a long night,](https://opengameart.org/content/peace-is-king-here) | bbatv1 | CC BY 3.0 |
+| `music_cassette` | [Emotional Guitar Music](https://opengameart.org/content/emotional-guitar-music) | migfus20 | CC BY 4.0 |
+| `cue_warm` | [Ambient Solo Guitar Interlude 3](https://opengameart.org/content/ambient-solo-guitar-interludes) | SpringySpringo | CC BY 4.0 |
+| `cue_gentle` | [Ambient Solo Guitar Interlude 4](https://opengameart.org/content/ambient-solo-guitar-interludes) | SpringySpringo | CC BY 4.0 |
 | `cue_uneasy` | [Measured Paces](https://incompetech.com/music/royalty-free/) | Kevin MacLeod | CC BY 4.0 |
 | `cue_dark` | [Dark Times](https://incompetech.com/music/royalty-free/) | Kevin MacLeod | CC BY 4.0 |
 | `cue_sting` | [Trepidation](https://incompetech.com/music/royalty-free/) | Kevin MacLeod | CC BY 4.0 |
-| `cue_ending` | [On the Passing of Time](https://incompetech.com/music/royalty-free/) | Kevin MacLeod | CC BY 4.0 |
+| `cue_ending` | [That feeling you give me.](https://opengameart.org/content/peace-is-king-here) | bbatv1 | CC BY 3.0 |

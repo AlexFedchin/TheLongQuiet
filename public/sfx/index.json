@@ -567,7 +567,7 @@
    "music_title.ogg"
   ],
   "loop": false,
-  "dur": 208.34
+  "dur": 301.5
  },
  "music_intro": {
   "files": [
@@ -581,7 +581,7 @@
    "music_cassette.ogg"
   ],
   "loop": false,
-  "dur": 183.8
+  "dur": 135.65
  },
  "cue_warm": {
   "files": [
@@ -623,6 +623,6 @@
    "cue_ending.ogg"
   ],
   "loop": false,
-  "dur": 26
+  "dur": 110
  }
 }

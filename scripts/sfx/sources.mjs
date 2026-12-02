@@ -87,14 +87,17 @@ export const SOURCES = [
   { id: 'ir_mine', src: 'fs:345344', type: 'ir', dur: 2.5 },
   { id: 'ir_forest', src: 'fs:463610', type: 'ir', dur: 3 },
 
-  // ---------------------------------------------------------------- music (Kevin MacLeod)
-  { id: 'music_title', src: 'im:Windswept', type: 'music', level: -20 },
-  { id: 'music_intro', src: 'im:Anguish', type: 'music', start: 0, dur: 125, fadeOut: 12, level: -20 }, // plucked guitar + harp, dark and somber
-  { id: 'music_cassette', src: 'im:Clear Air', type: 'music', level: -20 },
-  { id: 'cue_warm', src: 'im:Somewhere Sunny', type: 'music', start: 0, dur: 18, fadeOut: 5, level: -22 },
-  { id: 'cue_gentle', src: 'im:Morning', type: 'music', start: 0, dur: 20, fadeOut: 6, level: -22 },
+  // ---------------------------------------------------------------- music (OpenGameArt + Kevin MacLeod)
+  // Music in the mood of Alcest's "Protection (Acoustic)": slow, layered guitars, quiet openings that swell, few drums.
+  // bbatv, "PEACE is king here." (post-rock inspired, CC BY 3.0); SpringySpringo's ambient solo guitar interludes and
+  // migfus20's emotional guitar (CC BY 4.0), all from OpenGameArt.
+  { id: 'music_title', src: "oga:peace-is-king-here/08%20%2C%20isn%27t%20the%20rain%20nice%20today_%201_0.mp3", title: "...isn't the rain nice today?", type: 'music', level: -20 },
+  { id: 'music_intro', src: 'oga:peace-is-king-here/04%20a%20long%20night%2C%201.mp3', title: 'a long night,', type: 'music', start: 0, dur: 125, fadeOut: 12, level: -20 }, // quiet for 70 s, swells under the last shots and title card
+  { id: 'music_cassette', src: 'oga:emotional-guitar-music/658151_migfus20_emotional-guitar-music_0.mp3', title: 'Emotional Guitar Music', type: 'music', level: -20 },
+  { id: 'cue_warm', src: 'oga:ambient-solo-guitar-interludes/music3_2.mp3', title: 'Ambient Solo Guitar Interlude 3', type: 'music', start: 0, dur: 18, fadeOut: 5, level: -22 },
+  { id: 'cue_gentle', src: 'oga:ambient-solo-guitar-interludes/music4_2.mp3', title: 'Ambient Solo Guitar Interlude 4', type: 'music', start: 0, dur: 20, fadeOut: 6, level: -22 },
   { id: 'cue_uneasy', src: 'im:Measured Paces', type: 'music', start: 0, dur: 20, fadeOut: 6, level: -22 },
   { id: 'cue_dark', src: 'im:Dark Times', type: 'music', start: 1, dur: 22, fadeOut: 7, level: -22 },
   { id: 'cue_sting', src: 'im:Trepidation', type: 'music', start: 2.4, dur: 7, fadeOut: 3, level: -20 },
-  { id: 'cue_ending', src: 'im:On the Passing of Time', type: 'music', start: 0, dur: 26, fadeOut: 8, level: -22 },
+  { id: 'cue_ending', src: 'oga:peace-is-king-here/03%20That%20feeling%20you%20give%20me.%201.mp3', title: 'That feeling you give me.', type: 'music', start: 0, dur: 110, fadeOut: 12, level: -22 }, // soft under June's goodbye and the epilogue, swelling at ~50 s
 ];
