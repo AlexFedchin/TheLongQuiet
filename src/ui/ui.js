@@ -12,9 +12,10 @@ export class UI {
     this.layers = {};
     const mk = (id, cls = 'layer') => { const e = el('div', cls); e.id = id; root.appendChild(e); this.layers[id] = e; return e; };
     // loading
-    const ld = mk('loading');
-    { const img = new Image(); img.onload = () => { ld.style.backgroundImage = 'url(./art/keyart.jpg)'; }; img.src = './art/keyart.jpg'; }
-    ld.innerHTML = '<div class="t">The Long Quiet</div><div class="bar"><i></i></div><div class="s">Preparing the basin</div>';
+    // the loading screen is already in index.html (so it paints full-size before the scripts load); adopt it
+    let ld = document.getElementById('loading');
+    if (ld) this.layers.loading = ld;
+    else { ld = mk('loading'); ld.innerHTML = '<div class="t">The Long Quiet</div><div class="bar"><i></i></div><div class="s">Preparing the basin</div>'; }
     // hud
     const hud = mk('hud');
     hud.innerHTML = `

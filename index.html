@@ -6,10 +6,16 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: data:;" />
   <title>The Long Quiet</title>
   <link rel="icon" href="./icon.png" />
+  <!-- the loading screen is plain HTML so it fills the window on the very first frame, before any script runs -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #0d0b10; overflow: hidden; }
+    #loading { position: fixed; inset: 0; background: #0d0b10; }
+    #loading > img.art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  </style>
 </head>
 <body>
   <canvas id="game"></canvas>
-  <div id="ui"></div>
+  <div id="ui"><div id="loading" class="layer"><img class="art" src="/art/keyart.jpg" alt="" /><div class="t">The Long Quiet</div><div class="bar"><i></i></div><div class="s">Preparing the basin</div></div></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

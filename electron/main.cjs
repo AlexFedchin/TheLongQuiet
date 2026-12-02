@@ -1,5 +1,5 @@
 // Electron shell for The Long Quiet.
-const { app, BrowserWindow, ipcMain, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -113,9 +113,13 @@ ipcMain.on('app:fullscreen', (e, on) => {
 
 function createWindow() {
   Menu.setApplicationMenu(null);
+  // Play: open fullscreen at the monitor's size from the very first frame. (Opening at 1600x900 and going fullscreen
+  // after show left the first frames, rendered while the world builds, in the top-left corner of a big monitor.)
+  // Capture: 1600x900, or LQ_SIZE=WxH (e.g. 2560x1440 for key art).
+  const disp = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).bounds;
+  const [cw, ch] = (process.env.LQ_SIZE || '1600x900').split('x').map(Number);
   const win = new BrowserWindow({
-    width: 1600,
-    height: 900,
+    ...(CAPTURE ? { width: cw, height: ch } : { x: disp.x, y: disp.y, width: disp.width, height: disp.height, fullscreen: true }),
     minWidth: 960,
     minHeight: 540,
     backgroundColor: '#0d0b10',
@@ -123,7 +127,7 @@ function createWindow() {
     icon: path.join(__dirname, '..', 'build', 'icon.png'),
     show: false,
     autoHideMenuBar: true,
-    ...(CAPTURE ? { x: -20000, y: -20000, skipTaskbar: true, focusable: false, frame: false, useContentSize: true } : {}),
+    ...(CAPTURE ? { x: -20000, y: -20000, skipTaskbar: true, focusable: false, frame: false, useContentSize: true, enableLargerThanScreen: true } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -135,9 +139,9 @@ function createWindow() {
     },
   });
   win.once('ready-to-show', () => {
-    if (CAPTURE) { win.webContents.setAudioMuted(true); if (OFFSCREEN) { win.webContents.setFrameRate(60); return; } win.showInactive(); win.setPosition(-20000, -20000); return; }
+    if (CAPTURE) { win.webContents.setAudioMuted(true); if (OFFSCREEN) { win.webContents.setFrameRate(60); return; } win.showInactive(); win.setPosition(-20000, -20000); if (process.env.LQ_SIZE) win.setContentSize(cw, ch); return; }
     win.show();
-    win.setFullScreen(true);
+    if (!win.isFullScreen()) win.setFullScreen(true);
   });
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), {
     hash: process.env.LQ_HASH || '',
