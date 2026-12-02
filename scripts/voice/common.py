@@ -106,6 +106,9 @@ def plain(text):
 # Casting rule (see README "Casting"): calm lines -> Chatterbox classic, emotional lines -> VoxCPM2.
 # grade = the line's emotional intensity 1-5 in direction.json. Qwen3-TTS is retired.
 CAST = {1: 'chatterbox-classic', 2: 'chatterbox-classic', 3: 'voxcpm', 4: 'voxcpm', 5: 'voxcpm'}
+# Sam (S = spoken, T = thoughts) is VoxCPM2 at every grade: Chatterbox made his calm lines sound robotic.
+# Grade 1-2 lines get a light style ("dry, a little tired") so the read stays understated.
+CAST_WHO = {'S': 'voxcpm', 'T': 'voxcpm'}
 
 
 def engine_for(line, direction):
@@ -115,7 +118,7 @@ def engine_for(line, direction):
         return e['engine']
     if 'grade' not in e:
         sys.exit(f"{line['id']} has no grade in direction.json: grade it 1-5 (see README, Casting)")
-    return CAST[int(e['grade'])]
+    return CAST_WHO.get(line['who']) or CAST[int(e['grade'])]
 
 
 def run_engine(engine, generate, argv=None, setup=None):

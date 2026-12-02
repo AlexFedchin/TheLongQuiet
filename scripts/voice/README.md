@@ -13,6 +13,7 @@ Decided after the bake-off (Nov 2026): **Qwen3-TTS and IndexTTS lose on every li
 2. **Engine by grade** (`CAST` / `engine_for` in `common.py`):
    - **1–2 → Chatterbox classic** (`engines/chatterbox.py --classic`; per-line `exaggeration`, default 0.5)
    - **3–5 → VoxCPM2** (`engines/voxcpm.py`); every one of these lines needs a `style` (a plain-English acting direction, e.g. "whispering, dazed, peaceful and broken")
+   - **Exception: Sam (`S` and `T`) is VoxCPM2 at every grade** (`CAST_WHO` in `common.py`; Dec 2026, the user found his Chatterbox lines robotic). His grade 1–2 lines still need a `style`, kept light so the read stays understated: small words ("dry, a little tired", "curious, friendly", thoughts prefixed "quietly to himself, inner thoughts, close to the microphone; "), never strong emotions.
    - `"engine": "<name>"` on a line overrides the rule. Use it rarely, and only after listening.
 3. **Never use Qwen3-TTS or IndexTTS for game lines.** `record.py` stays only because it designed the reference voices in `.cache/refs/`, which both engines clone.
 4. **When in doubt between 2 and 3, ask whether the line has a subtext the player should hear.** If yes, it's a 3 (VoxCPM2). If a dry, flat delivery is fine, it's a 2 (Chatterbox).

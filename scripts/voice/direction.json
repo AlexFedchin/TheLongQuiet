@@ -839,8 +839,7 @@
   "samt_a63cdbf3eb": {
    "text": "So this is Kestrel Cabin. Smaller than the picture. Most things are.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; mildly amused, a little tired from the drive, understated"
   },
   "samt_a87fb29ebb": {
    "text": "The base radio. Someone's on it.",
@@ -906,7 +905,8 @@
   },
   "sam_6907bf4746": {
    "text": "Uh. Hi. Sam here.",
-   "grade": 1
+   "grade": 1,
+   "style": "a little awkward, friendly, caught off guard, natural"
   },
   "samt_4524990fc8": {
    "text": "There's a maintenance tag inside the cabinet door. \"Serviced — D.A. — 9/80.\"",
@@ -916,7 +916,8 @@
   },
   "sam_b536c43008": {
    "text": "There was a last guy?",
-   "grade": 1
+   "grade": 1,
+   "style": "curious, a little surprised"
   },
   "samt_f7438d6a27": {
    "text": "There's a rusted tin wedged under the rock. Something inside, wrapped in plastic.",
@@ -937,8 +938,7 @@
   "samt_ede20b0127": {
    "text": "I fold it carefully and put it in my pocket. It doesn't feel like mine to talk about.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; gentle and a little moved, soft, understated"
   },
   "sam_5f87c9b5b2": {
    "text": "A man's voice. Counting. Talking to someone called Lil.",
@@ -957,13 +957,13 @@
   },
   "sam_da5bc92a2b": {
    "text": "There's a logbook in the guard station. 1979. He talks about his daughter, Lily. And a wife named June.",
-   "grade": 1
+   "grade": 1,
+   "style": "matter-of-fact, slightly careful, relaying what he read"
   },
   "samt_204ecca41c": {
    "text": "She said that a little too fast.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; quietly noticing, a little suspicious, dry"
   },
   "samt_27858e8c7f": {
    "text": "The door's wide open.",
@@ -998,7 +998,8 @@
   },
   "sam_00c51d9cf0": {
    "text": "June. There's a church in the middle of the reservoir.",
-   "grade": 1
+   "grade": 1,
+   "style": "a little amazed, low-key, natural"
   },
   "sam_ca5bec7735": {
    "text": "...Lily?",
@@ -1090,7 +1091,8 @@
   },
   "sam_adb7ad5ed7": {
    "text": "June, you up?",
-   "grade": 2
+   "grade": 2,
+   "style": "soft, friendly, a little hopeful, on the radio at night"
   },
   "sam_3897e6a26b": {
    "text": "June? That voice today. Did you really not hear anything?",
@@ -1099,59 +1101,53 @@
   },
   "sam_529dbfd992": {
    "text": "June? Are you still there?",
-   "grade": 2
+   "grade": 2,
+   "style": "a little uncertain, quiet, on the radio"
   },
   "sam_c85c382ae7": {
    "text": "Kestrel to Halvorsen, checking in.",
-   "grade": 1
+   "grade": 1,
+   "style": "routine radio call, relaxed and plain"
   },
   "samt_ea41d922f5": {
    "text": "I just got here. I should look around first.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; easygoing, practical, natural"
   },
   "samt_7b2aec2c9c": {
    "text": "Not now. I should get my gear together.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; easygoing, practical, natural"
   },
   "samt_298bffdc5b": {
    "text": "Not now.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; casual, a little distracted"
   },
   "samt_f5906a8486": {
    "text": "I should get Relay A working first.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; practical, mildly focused"
   },
   "samt_450c01ea72": {
    "text": "Relay B first. Then sleep.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; a little tired, practical"
   },
   "samt_76ddfad26a": {
    "text": "I need to get to Relay C.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; practical, mildly focused"
   },
   "samt_c2dea3923a": {
    "text": "One more relay. Then sleep.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; tired but steady, a small sigh in it"
   },
   "samt_203f069786": {
    "text": "I should head back... wait, I am back.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; catching himself, mildly amused at his own mistake"
   },
   "samt_fa0b231d2b": {
    "text": "Not with the cabin like this. What happened here?",
@@ -1166,32 +1162,37 @@
   "samt_72c06610b7": {
    "text": "I can't sleep now.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; a little restless, quiet"
   },
   "sam_33ce9d7c53": {
    "text": "Slept like the dead.",
-   "grade": 1
+   "grade": 1,
+   "style": "relaxed, a little groggy, dry"
   },
   "sam_19605fc192": {
    "text": "Something was scratching at the walls all night.",
-   "grade": 2
+   "grade": 2,
+   "style": "a little uneasy, tired, understated"
   },
   "sam_84e1231cac": {
    "text": "I dreamed about water.",
-   "grade": 2
+   "grade": 2,
+   "style": "quiet, a little distant, still half in the dream"
   },
   "sam_3c44f221f8": {
    "text": "Wouldn't dream of it.",
-   "grade": 1
+   "grade": 1,
+   "style": "dry, light teasing, relaxed"
   },
   "sam_d3757ff9ba": {
    "text": "What happened to it?",
-   "grade": 2
+   "grade": 2,
+   "style": "curious, gentle, a little careful"
   },
   "sam_f0d1245898": {
    "text": "I'm here. I barely slept.",
-   "grade": 2
+   "grade": 2,
+   "style": "tired, a little rough, understated"
   },
   "sam_e4fcbc46d2": {
    "text": "Who was in my cabin, June?",
@@ -1210,47 +1211,58 @@
   },
   "sam_61a5716e13": {
    "text": "This is Sam. I made it.",
-   "grade": 1
+   "grade": 1,
+   "style": "relieved, friendly, a little tired"
   },
   "sam_f8a3287c0b": {
    "text": "Who's asking?",
-   "grade": 1
+   "grade": 1,
+   "style": "light, playful, dry"
   },
   "sam_81985904fe": {
    "text": "That's... really far away.",
-   "grade": 1
+   "grade": 1,
+   "style": "mildly surprised, thoughtful"
   },
   "sam_4357db58f2": {
    "text": "You live up there? Alone?",
-   "grade": 1
+   "grade": 1,
+   "style": "curious, a little surprised, friendly"
   },
   "sam_ec107d19e3": {
    "text": "Beautiful. The aspens are already going gold.",
-   "grade": 1
+   "grade": 1,
+   "style": "quietly appreciative, warm, relaxed"
   },
   "sam_c692c986a1": {
    "text": "Steep. My lungs are somewhere back by the cabin.",
-   "grade": 1
+   "grade": 1,
+   "style": "a little out of breath, wry humour"
   },
   "sam_c29a65931e": {
    "text": "I've seen trees before.",
-   "grade": 1
+   "grade": 1,
+   "style": "dry, deadpan, light humour"
   },
   "sam_844be9105c": {
    "text": "Maybe later.",
-   "grade": 2
+   "grade": 2,
+   "style": "polite, a little evasive, soft"
   },
   "sam_8ed644422d": {
    "text": "I'm not running. I'm... pausing.",
-   "grade": 2
+   "grade": 2,
+   "style": "a little defensive, wry, half joking"
   },
   "sam_7b4dc4984a": {
    "text": "What are you running from?",
-   "grade": 1
+   "grade": 1,
+   "style": "curious, gentle, lightly teasing"
   },
   "sam_5822a10ed5": {
    "text": "June, I found something at the campsite.",
-   "grade": 2
+   "grade": 2,
+   "style": "a little uneasy, serious but calm, on the radio"
   },
   "sam_bc171e9b35": {
    "text": "June? Did you just hear that?",
@@ -1269,31 +1281,38 @@
   },
   "sam_9a0f654cc9": {
    "text": "Okay. Weird, though.",
-   "grade": 2
+   "grade": 2,
+   "style": "easygoing, a little puzzled"
   },
   "sam_f1c669b3d5": {
    "text": "Always.",
-   "grade": 1
+   "grade": 1,
+   "style": "dry, lightly teasing"
   },
   "sam_63c17f0d29": {
    "text": "Is it about the voice?",
-   "grade": 2
+   "grade": 2,
+   "style": "careful, quiet, a little curious"
   },
   "sam_6f72443b8e": {
    "text": "Ten years? Why do you stay?",
-   "grade": 2
+   "grade": 2,
+   "style": "curious, gentle, a little surprised"
   },
   "sam_7a6df62da8": {
    "text": "I talk to my truck, if that helps.",
-   "grade": 1
+   "grade": 1,
+   "style": "light dry humour, warm"
   },
   "sam_63a92f225a": {
    "text": "Do you fish?",
-   "grade": 1
+   "grade": 1,
+   "style": "casual, friendly, curious"
   },
   "sam_469ebef32a": {
    "text": "I'm more of a canned-tuna person.",
-   "grade": 1
+   "grade": 1,
+   "style": "light dry humour, relaxed"
   },
   "sam_5027855980": {
    "text": "June... who's Daniel Ash?",
@@ -1302,15 +1321,18 @@
   },
   "sam_8fa4af507b": {
    "text": "Is it?",
-   "grade": 2
+   "grade": 2,
+   "style": "gently questioning, quiet"
   },
   "sam_aafb543ac2": {
    "text": "Okay. Sorry.",
-   "grade": 2
+   "grade": 2,
+   "style": "a little sheepish, soft, apologetic"
   },
   "sam_3a99933af6": {
    "text": "Found some old maintenance records at the station. Nothing interesting.",
-   "grade": 1
+   "grade": 1,
+   "style": "casual, a little too casual, hiding something"
   },
   "sam_a23f2730b7": {
    "text": "June, who is that?",
@@ -1329,7 +1351,8 @@
   },
   "sam_effd222444": {
    "text": "What's at 146.52?",
-   "grade": 2
+   "grade": 2,
+   "style": "curious, careful, a little uneasy"
   },
   "sam_1983fa2e1d": {
    "text": "You lied to me, June. It's Ash, not Hollis.",
@@ -1393,27 +1416,33 @@
   },
   "sam_28b8d719b8": {
    "text": "Nothing. Just... it's really dark out here.",
-   "grade": 2
+   "grade": 2,
+   "style": "brushing it off, a little uneasy, quiet"
   },
   "sam_5a854cd465": {
    "text": "Just checking the base set works.",
-   "grade": 1
+   "grade": 1,
+   "style": "casual, a little sheepish"
   },
   "sam_c881e73d75": {
    "text": "June, there's a carving on one of the aspens up here. \"D.A. plus L.A., '79.\"",
-   "grade": 1
+   "grade": 1,
+   "style": "curious, matter-of-fact, reading it out"
   },
   "sam_760a2fa7d1": {
    "text": "Ten years ago.",
-   "grade": 2
+   "grade": 2,
+   "style": "quiet, thoughtful, a little sad"
   },
   "sam_c375527e32": {
    "text": "There's an old campsite on the lake trail. The tent's rotted right through. Looks like whoever camped here left in a hurry.",
-   "grade": 1
+   "grade": 1,
+   "style": "matter-of-fact, a little curious"
   },
   "sam_5a463b950f": {
    "text": "A long time ago, by the look of it.",
-   "grade": 1
+   "grade": 1,
+   "style": "thoughtful, plain"
   },
   "sam_60ee55c1f3": {
    "text": "June, there's a kid's rain boot out here. Yellow. Tiny.",
@@ -1422,19 +1451,23 @@
   },
   "sam_6cbfed1f76": {
    "text": "I'm at the guard station. \"Established 1931.\" Place has seen better decades.",
-   "grade": 1
+   "grade": 1,
+   "style": "matter-of-fact, light dry humour"
   },
   "sam_967037ca5c": {
    "text": "You've been here?",
-   "grade": 1
+   "grade": 1,
+   "style": "mildly surprised, curious"
   },
   "sam_638c0aa333": {
    "text": "The road out of the basin's washed out past the gate.",
-   "grade": 1
+   "grade": 1,
+   "style": "matter-of-fact, a little concerned"
   },
   "sam_1412e8a4b7": {
    "text": "Comforting.",
-   "grade": 1
+   "grade": 1,
+   "style": "dry, deadpan"
   },
   "sam_23885fded3": {
    "text": "June... I'm at the mine.",
@@ -1449,16 +1482,17 @@
   "samt_bccc975db9": {
    "text": "Good old truck. Two hundred and eleven thousand miles and one working speaker.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; fond, lightly amused"
   },
   "sam_0c0fb2ce32": {
    "text": "Okay. I won't touch it.",
-   "grade": 1
+   "grade": 1,
+   "style": "easygoing, agreeable"
   },
   "sam_69c809358a": {
    "text": "Why? What is this place?",
-   "grade": 2
+   "grade": 2,
+   "style": "curious, a little uneasy"
   },
   "samt_17b27cd990": {
    "text": "Newspaper, kindling, two splits of pine. The stove ticks as it warms up.",
@@ -1492,14 +1526,12 @@
   "samt_422de3f33a": {
    "text": "Still me.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; quiet, a little wry, looking in the mirror"
   },
   "samt_4b0935584a": {
    "text": "I look like somebody who drove for two days to get away from a phone.",
    "grade": 2,
-   "style": "quietly to himself, inner thoughts, close to the microphone; natural and understated",
-   "exaggeration": 0.4
+   "style": "quietly to himself, inner thoughts, close to the microphone; dry, a little rueful, looking in the mirror"
   },
   "samt_2d621279f7": {
    "text": "Spare wool blankets, a coffee can of fishing lures, and a child's mitten at the very bottom. Just one.",
@@ -1588,27 +1620,33 @@
   },
   "samt_fa9caab36b": {
    "text": "Dinner first. My stomach is louder than the creek.",
-   "grade": 1
+   "grade": 1,
+   "style": "quietly to himself, inner thoughts, close to the microphone; light dry humour, relaxed"
   },
   "samt_c92c85b275": {
    "text": "The supply crate first. Before the bears find it.",
-   "grade": 1
+   "grade": 1,
+   "style": "quietly to himself, inner thoughts, close to the microphone; light dry humour, relaxed"
   },
   "samt_25c533e74f": {
    "text": "One skip and a sad little plunk.",
-   "grade": 1
+   "grade": 1,
+   "style": "quietly to himself, inner thoughts, close to the microphone; mildly disappointed, wry"
   },
   "samt_cb031ae8e1": {
    "text": "Two... three. Not bad.",
-   "grade": 1
+   "grade": 1,
+   "style": "quietly to himself, inner thoughts, close to the microphone; quietly pleased, counting"
   },
   "samt_40369c5010": {
    "text": "Four, five! The rings run nearly out to the weeds.",
-   "grade": 1
+   "grade": 1,
+   "style": "quietly to himself, inner thoughts, close to the microphone; a little delighted, quietly proud"
   },
   "samt_aced0a36cf": {
    "text": "Six, seven... more than I can count. Nobody saw it, of course.",
-   "grade": 2
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; quietly pleased, then a wry smile"
   },
   "sam_90a5cbe641": {
    "text": "June... I found Lily's treasures. All five tins.",
@@ -1621,7 +1659,8 @@
   },
   "sam_1fde5a0704": {
    "text": "It's June. Who lights a stove in June?",
-   "grade": 1
+   "grade": 1,
+   "style": "puzzled, light humour"
   },
   "june_9943cd3cbd": {
    "text": "Everybody, by about nine o'clock tonight. You'll see.",
@@ -1645,7 +1684,8 @@
   },
   "sam_88f9e321cb": {
    "text": "Noted.",
-   "grade": 1
+   "grade": 1,
+   "style": "dry, deadpan"
   },
   "june_8fa91678a8": {
    "text": "Sam, what kind of music do you listen to?",
@@ -1666,7 +1706,8 @@
   },
   "sam_58b8f81b76": {
    "text": "Is that true?",
-   "grade": 1
+   "grade": 1,
+   "style": "curious, a little skeptical"
   },
   "june_3136e85270": {
    "text": "No. But it's a good thing to say to a flatlander.",
@@ -1678,7 +1719,8 @@
   },
   "sam_c6a28baeb2": {
    "text": "Great. Thanks for that.",
-   "grade": 1
+   "grade": 1,
+   "style": "dry, sarcastic, light"
   },
   "june_82e734ae72": {
    "text": "You're welcome.",
@@ -1690,7 +1732,8 @@
   },
   "sam_198b846765": {
    "text": "Still upright.",
-   "grade": 1
+   "grade": 1,
+   "style": "dry, a little tired, wry"
   },
   "june_cc46e9eb4e": {
    "text": "Good. Stay that way.",
@@ -1730,7 +1773,8 @@
   },
   "sam_847e2d9f8f": {
    "text": "You can see me?",
-   "grade": 1
+   "grade": 1,
+   "style": "surprised, a little amused"
   },
   "june_6dbe92cb74": {
    "text": "Usually. A little orange dot on the trail. Not today.",
@@ -1742,7 +1786,8 @@
   },
   "sam_bb866b63ac": {
    "text": "You don't sleep.",
-   "grade": 1
+   "grade": 1,
+   "style": "lightly teasing, warm"
   },
   "june_1657e31b1e": {
    "text": "Then I'll start.",
@@ -1758,7 +1803,8 @@
   },
   "sam_0a2d748a80": {
    "text": "June, there's a deer. Right in front of me. Huge ears.",
-   "grade": 1
+   "grade": 1,
+   "style": "hushed, a little delighted, quiet so as not to scare it"
   },
   "june_29ca88e643": {
    "text": "Mule deer. They're not scared of much. Say hi from me.",
@@ -1766,7 +1812,8 @@
   },
   "sam_41446d3423": {
    "text": "There's a rabbit out here. Enormous feet.",
-   "grade": 1
+   "grade": 1,
+   "style": "quietly amused, a little delighted"
   },
   "june_286d84ad2c": {
    "text": "Snowshoe hare. In winter he goes white. In summer he just looks embarrassed about it.",
@@ -1774,7 +1821,8 @@
   },
   "sam_4067ab10ae": {
    "text": "June, there's a porcupine. It's... rattling at me.",
-   "grade": 1
+   "grade": 1,
+   "style": "a little alarmed, amused"
   },
   "june_9d0525fa1a": {
    "text": "Then back off, flatlander. He won't chase you. He doesn't have to.",
@@ -1782,7 +1830,8 @@
   },
   "sam_31d5e7e8e9": {
    "text": "A chipmunk just stole something off the trail.",
-   "grade": 1
+   "grade": 1,
+   "style": "amused, light"
   },
   "june_eb292d403d": {
    "text": "Yellow-pine chipmunk. Professional thief. Check your pockets.",
@@ -1864,7 +1913,8 @@
   },
   "sam_6f87698a11": {
    "text": "June, there's an old logging camp on the ridge trail. A whole fir, cut by hand, and just left there.",
-   "grade": 1
+   "grade": 1,
+   "style": "curious, matter-of-fact, a little impressed"
   },
   "june_6c5ca5c70e": {
    "text": "That's from the thirties. The C.C.C. boys were going to build a lodge at the lake. Then the war came and everybody went home.",
@@ -1877,7 +1927,8 @@
   },
   "sam_951fbb3df2": {
    "text": "I found the old dock on the south shore.",
-   "grade": 1
+   "grade": 1,
+   "style": "matter-of-fact, friendly"
   },
   "june_ee42da15c1": {
    "text": "We used to swim off the end of it. You had to jump far, past the weeds.",
@@ -1894,7 +1945,8 @@
   },
   "sam_d971317cf6": {
    "text": "There's a beaver dam on the creek.",
-   "grade": 1
+   "grade": 1,
+   "style": "mildly pleased, casual"
   },
   "june_8048428f3e": {
    "text": "They're back? The Forest Service trapped them all out in the seventies. Somebody forgot to tell the beavers.",
@@ -1902,7 +1954,8 @@
   },
   "sam_4f4d1668e5": {
    "text": "Good for them.",
-   "grade": 1
+   "grade": 1,
+   "style": "dry, lightly amused"
   },
   "june_53c6b318b3": {
    "text": "Good for them.",
@@ -1910,7 +1963,8 @@
   },
   "sam_fa8c7c60d0": {
    "text": "June, I'm at an old homestead on the reservoir trail. Just a chimney left. The sign says Hollis, 1912. Hollis, like you?",
-   "grade": 1
+   "grade": 1,
+   "style": "matter-of-fact, quietly thoughtful"
   },
   "june_b8421f263b": {
    "text": "My great-grandfather built that house. Elias. He kept the light at Orrin, on the old lake, before the dam.",
@@ -1934,7 +1988,8 @@
   },
   "sam_2b784eb71d": {
    "text": "June, there are rails out here. And an ore cart, still loaded.",
-   "grade": 1
+   "grade": 1,
+   "style": "curious, a little impressed"
   },
   "june_de4327ae77": {
    "text": "That's the Kestrel Mine. They closed it in forty-one. Don't go in there, Sam. I mean that.",
@@ -1943,7 +1998,8 @@
   },
   "sam_710fb32454": {
    "text": "I found a burned-out fire truck in the old burn.",
-   "grade": 1
+   "grade": 1,
+   "style": "matter-of-fact, a little sobered"
   },
   "june_3b25266fc0": {
    "text": "Engine twenty-two. The wind turned on them. Everybody walked out. The truck didn't.",
@@ -1956,7 +2012,8 @@
   },
   "sam_be8bb6f8fc": {
    "text": "Searchers?",
-   "grade": 2
+   "grade": 2,
+   "style": "a little surprised, careful"
   },
   "june_7784d65c5d": {
    "text": "...Somebody was lost that summer. It's a long story.",
@@ -1965,7 +2022,8 @@
   },
   "sam_a602af5799": {
    "text": "Halvorsen, Kestrel. Fire weather, station fourteen. Dry bulb seventy-one, wet bulb fifty-four. Wind southwest at six. Fuel stick reads eight.",
-   "grade": 1
+   "grade": 1,
+   "style": "routine radio report, plain and steady, reading numbers"
   },
   "june_5f742616c1": {
    "text": "Copy. Seventy-one, fifty-four, southwest six, fuel stick eight. That's moderate. I'll put it on the board.",
@@ -2005,7 +2063,8 @@
   },
   "sam_f5c2d13808": {
    "text": "You cannot smell my chili.",
-   "grade": 1
+   "grade": 1,
+   "style": "lightly teasing, warm"
   },
   "june_1e8e7e3d5f": {
    "text": "A woman can dream. Go sit on the porch, Sam. The sun's about to put on a show.",
@@ -2021,7 +2080,8 @@
   },
   "sam_b9aa7b5e93": {
    "text": "I see you.",
-   "grade": 2
+   "grade": 2,
+   "style": "soft, warm, a little moved"
   },
   "june_4ffc5431c4": {
    "text": "Then you're never really alone out there. Remember that.",
@@ -2081,7 +2141,8 @@
   },
   "samt_e0b9e0d5cc": {
    "text": "Small, sour, and a little wormy. The best apple I've had in a year.",
-   "grade": 1
+   "grade": 1,
+   "style": "quietly to himself, inner thoughts, close to the microphone; contented, lightly amused"
   },
   "samt_028587dffd": {
    "text": "I put a couple more in my pocket for later.",
@@ -2153,67 +2214,83 @@
   },
   "sam_366725d019": {
    "text": "That's either beautiful or terrifying.",
-   "grade": 1
+   "grade": 1,
+   "style": "quietly awed, wry"
   },
   "sam_1d4289fd33": {
    "text": "How do you know all this?",
-   "grade": 1
+   "grade": 1,
+   "style": "curious, friendly"
   },
   "sam_78ad9622e0": {
    "text": "Whatever's on the truck radio.",
-   "grade": 1
+   "grade": 1,
+   "style": "casual, a little self-deprecating"
   },
   "sam_ae861bdc85": {
    "text": "Mostly the quiet, lately.",
-   "grade": 2
+   "grade": 2,
+   "style": "quiet, a little wistful"
   },
   "sam_7a10fd7994": {
    "text": "Every day.",
-   "grade": 2
+   "grade": 2,
+   "style": "quiet, honest, a little tired"
   },
   "sam_fa6363d809": {
    "text": "Not yet.",
-   "grade": 2
+   "grade": 2,
+   "style": "soft, honest, a little wistful"
   },
   "sam_94c48a7adc": {
    "text": "Were you up there then?",
-   "grade": 2
+   "grade": 2,
+   "style": "careful, gentle"
   },
   "sam_b37c55fed8": {
    "text": "Must have been something to see.",
-   "grade": 1
+   "grade": 1,
+   "style": "thoughtful, quietly impressed"
   },
   "sam_b451dcd6a6": {
    "text": "We?",
-   "grade": 2
+   "grade": 2,
+   "style": "gently curious, noticing the word"
   },
   "sam_2cacbd7006": {
    "text": "Is it safe?",
-   "grade": 1
+   "grade": 1,
+   "style": "a little cautious, curious"
   },
   "sam_851ceaa7db": {
    "text": "It is. It's full of apples.",
-   "grade": 2
+   "grade": 2,
+   "style": "warm, a small smile"
   },
   "sam_10ab9949e8": {
    "text": "Barely.",
-   "grade": 2
+   "grade": 2,
+   "style": "dry, a little tired"
   },
   "sam_6e3e2a5ed4": {
    "text": "Do I get a hat?",
-   "grade": 1
+   "grade": 1,
+   "style": "lightly joking, warm"
   },
   "sam_92a6e060fa": {
    "text": "Is moderate bad?",
-   "grade": 1
+   "grade": 1,
+   "style": "curious, lightly joking"
   },
   "sam_173dd915dd": {
    "text": "Do you ever get lonely up there?",
-   "grade": 2
+   "grade": 2,
+   "style": "gentle, a little careful, warm"
   },
   "sam_e578cfc3ac": {
    "text": "Goodnight, June.",
-   "grade": 2
+   "grade": 2,
+   "style": "soft, warm, a little tired"
   }
  }
 }

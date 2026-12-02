@@ -36,6 +36,12 @@ if '--cast' in args:
             choice[l['id']] = os.path.join(folder, ranked[0])
         else:
             print('NO TAKE for', l['id'], 'from', e)
+    # takes picked by ear (bake-off page -> .cache/picks.json) beat the WER ranking, if still from the cast engine
+    p = os.path.join(CACHE, 'picks.json')
+    for line_id, v in (json.load(open(p, encoding='utf8')) if os.path.exists(p) else {}).items():
+        src = os.path.join(ENGINES, *v.split('/'))
+        if line_id in choice and v.split('/')[0] == os.path.basename(os.path.dirname(choice[line_id])) and os.path.exists(src):
+            choice[line_id] = src
 elif '--picks' in args:
     p = os.path.join(CACHE, 'picks.json')
     if not os.path.exists(p):
