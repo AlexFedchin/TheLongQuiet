@@ -21,6 +21,55 @@ export function frameAt(x, z, rot, y) {
   return { m, rot, x, z, y: yy, toWorld: (lx, ly, lz) => V(lx, ly, lz).applyMatrix4(m) };
 }
 
+// Ground height under a local point of an upright frame, relative to the frame's origin.
+export function groundY(f, lx, lz) { const p = f.toWorld(lx, 0, lz); return heightAt(p.x, p.z) - f.y; }
+
+// A frame that rests on the terrain: pitched and rolled to the plane through a (2hw x 2hl) footprint, then lowered so
+// that no point of the footprint's rim floats above the ground (plus `sink`), without burying it deeper than `maxBury`.
+export function settleFrame(x, z, rot, hw, hl, { sink = 0.04, maxBury = 0.35, maxTilt = 0.3 } = {}) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  const G = (lx, lz) => heightAt(x + lx * c + lz * s, z - lx * s + lz * c);
+  const front = (G(-hw, hl) + G(hw, hl)) / 2, back = (G(-hw, -hl) + G(hw, -hl)) / 2;
+  const right = (G(hw, -hl) + G(hw, hl)) / 2, left = (G(-hw, -hl) + G(-hw, hl)) / 2;
+  const cl = (v) => Math.max(-maxTilt, Math.min(maxTilt, v));
+  const pitch = cl(Math.atan((front - back) / (2 * hl))), roll = cl(Math.atan((right - left) / (2 * hw)));
+  const y0 = (front + back + right + left) / 4;
+  const plane = (lx, lz) => y0 + Math.tan(pitch) * lz + Math.tan(roll) * lx;
+  let minRes = 1e9, mean = 0, n = 0;
+  for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) {
+    if (i > 0 && i < 8 && j > 0 && j < 8) continue; // rim only
+    const lx = -hw + (2 * hw * i) / 8, lz = -hl + (2 * hl * j) / 8;
+    const r = G(lx, lz) - plane(lx, lz);
+    minRes = Math.min(minRes, r); mean += r; n++;
+  }
+  mean /= n;
+  const y = y0 + Math.max(minRes, mean - maxBury) - sink;
+  const m = new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-pitch, rot, roll, 'YXZ')), V(1, 1, 1));
+  return { m, rot, x, z, y, pitch, roll, toWorld: (lx, ly, lz) => V(lx, ly, lz).applyMatrix4(m) };
+}
+
+const _UP = new THREE.Vector3(0, 1, 0);
+// A flat board from a to c (world points): w wide across, t thick (thin side faces up when the board lies flat).
+export function slab(b, a, c, w, t, color, spin = 0) {
+  const y = c.clone().sub(a); const len = y.length(); y.normalize();
+  const x = new THREE.Vector3().crossVectors(y, _UP);
+  if (x.lengthSq() < 1e-6) x.set(1, 0, 0);
+  x.normalize();
+  if (spin) x.applyAxisAngle(y, spin);
+  const zz = new THREE.Vector3().crossVectors(x, y);
+  const m = new THREE.Matrix4().makeBasis(x, y, zz).setPosition(a.clone().add(c).multiplyScalar(0.5));
+  b.box(w, len, t, m, color);
+}
+
+// A tapered round limb from a (radius r0) to c (radius r1), world points. color may be a function (see GeoBuilder).
+export function limb(b, a, c, r0, r1, color, seg = 7) {
+  const d = c.clone().sub(a); const len = d.length();
+  const g = new THREE.CylinderGeometry(r1, r0, len, seg, 1, false);
+  const m = new THREE.Matrix4().compose(a.clone().add(c).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(_UP, d.normalize()), V(1, 1, 1));
+  b.addGeometry(g, m, color);
+  g.dispose();
+}
+
 // child frame inside a parent frame (position + extra yaw)
 export function subFrame(f, lx, ly, lz, ry = 0) {
   const m = new THREE.Matrix4().compose(V(lx, ly, lz), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), V(1, 1, 1)).premultiply(f.m);

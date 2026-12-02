@@ -2,15 +2,33 @@
 // hidden treasures. Story hooks (thoughts, reports, side quests) live in src/story/side.js; this file only builds
 // the geometry, colliders and interactables.
 import * as THREE from 'three';
-import { GeoBuilder, mat4, textTexture, blobGeometry } from '../engine/geo.js';
-import { POI, LAKE, MINE, heightAt, buildWorld, waterShapeD } from './layout.js';
-import { rockGeometry } from './rocks.js';
-import { PAL, C, V, frameAt, signBoard } from './propkit.js';
+import { GeoBuilder } from '../engine/geo.js';
+import { POI, pathAt, waterShapeD } from './layout.js';
+import { PAL, C, V, frameAt } from './propkit.js';
 import { axe, logRound, halfRound } from './firewood.js';
-
-const charred = C('#2a2522'), char2 = C('#3a3230'), ash = C('#6a625a');
+import { lilyStone, buildWoodcamp, buildWeatherStation, buildDock, buildBlind, buildBeaverDam, buildHomestead, buildOreCart, buildBurnTruck } from './sites.js';
 
 export function buildPOIs(ctx) {
+  // every solid collider the side content adds must stay off the trails: warn (shows in the capture log) if one doesn't
+  const col = ctx.colliders, addC = col.addCircle, addB = col.addBox;
+  const near = (x, z) => pathAt(x, z).d < 1.0;
+  col.addCircle = function (x, z, r, ...rest) { if (near(x, z) || pathAt(x, z).d < r + 0.9) console.warn(`[POI] collider circle on a trail at ${x.toFixed(1)}, ${z.toFixed(1)} (r ${r.toFixed(2)}, trail ${pathAt(x, z).d.toFixed(2)} m)`); return addC.call(this, x, z, r, ...rest); };
+  col.addBox = function (cx, cz, hw, hd, ry, y0, y1, opts = {}) {
+    if (opts.walk === false) {
+      const c = Math.cos(ry), s = Math.sin(ry);
+      for (const [u, v] of [[0, 0], [-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) {
+        const x = cx + u * hw * c + v * hd * s, z = cz - u * hw * s + v * hd * c;
+        if (near(x, z)) { console.warn(`[POI] collider box on a trail at ${x.toFixed(1)}, ${z.toFixed(1)} (trail ${pathAt(x, z).d.toFixed(2)} m)`); break; }
+      }
+    }
+    return addB.call(this, cx, cz, hw, hd, ry, y0, y1, opts);
+  };
+  try { buildSites(ctx); } finally { col.addCircle = addC; col.addBox = addB; }
+  buildSupplyCrate(ctx);
+  buildChores(ctx);
+}
+
+function buildSites(ctx) {
   buildWoodcamp(ctx);
   buildWeatherStation(ctx);
   buildDock(ctx);
@@ -19,8 +37,6 @@ export function buildPOIs(ctx) {
   buildHomestead(ctx);
   buildOreCart(ctx);
   buildBurnTruck(ctx);
-  buildSupplyCrate(ctx);
-  buildChores(ctx);
   const A = POI.repeaterA;
   lilyStone(ctx, 1, { x: A.x + 3.4, z: A.z + 2.4 }, 0.6);
 }
@@ -169,419 +185,6 @@ function buildChores(ctx) {
 }
 
 function makeRngLocal(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-
-// facing: a frame at a POI turned so local +z points at (tx, tz)
-const facing = (P, tx, tz, y) => frameAt(P.x, P.z, Math.atan2(tx - P.x, tz - P.z), y);
-
-// Lily's painted stones: a fist-sized river stone with a faded painted face, a rusted tin wedged beside it.
-// n = 1..5 (see LILY_STONES in src/story/side.js for what each tin holds).
-function lilyStone(ctx, n, p, ry = 0) {
-  const y = p.y ?? heightAt(p.x, p.z);
-  const b = new GeoBuilder();
-  const paint = [C('#c84a3a'), C('#3a7ac8'), C('#e0b030'), C('#4aa060'), C('#b05ac0')][n - 1];
-  const g = rockGeometry(ctx.rng, 0.17, false, 2, 900 + n);
-  b.addGeometry(g, mat4(p.x, y + 0.08, p.z, ry, 1, 0.6, 1), paint.clone().lerp(C('#8a8478'), 0.35));
-  g.dispose();
-  const f = frameAt(p.x, p.z, ry, y);
-  // two eyes and a smile, faded
-  b.boxAt(0.035, 0.012, 0.035, -0.05, 0.17, 0.06, C('#f0ead8'), 0, 0, 0, f.m);
-  b.boxAt(0.035, 0.012, 0.035, 0.05, 0.17, 0.06, C('#f0ead8'), 0, 0, 0, f.m);
-  b.boxAt(0.012, 0.012, 0.012, -0.05, 0.178, 0.06, PAL.black, 0, 0, 0, f.m);
-  b.boxAt(0.012, 0.012, 0.012, 0.05, 0.178, 0.06, PAL.black, 0, 0, 0, f.m);
-  for (let i = 0; i < 5; i++) b.boxAt(0.022, 0.01, 0.016, -0.045 + i * 0.0225, 0.165, 0.12 - Math.sin((i / 4) * Math.PI) * 0.02, C('#f0ead8'), 0, 0, 0, f.m);
-  const stone = ctx.addMesh(b);
-  stone.castShadow = false;
-  const t = new GeoBuilder();
-  t.boxAt(0.16, 0.07, 0.11, 0.2, 0.035, -0.04, PAL.rust, 0.4, 0, 0, f.m);
-  t.boxAt(0.165, 0.012, 0.115, 0.2, 0.074, -0.04, C('#8a5a38'), 0.4, 0, 0.05, f.m);
-  const tin = ctx.addMesh(t, { cast: false });
-  ctx.dynamic['lily_tin_' + n] = tin;
-  ctx.interact('lily_stone_' + n, f.toWorld(0.08, 0.15, 0), { label: 'Look at the painted stone', radius: 1.7 });
-  (POI.lilyStones ||= {})[n] = { x: p.x, z: p.z, y };
-}
-
-// ------------------------------------------------------------------ LOGGING CAMP (ridge trail, day 1)
-// A giant fir felled with a crosscut saw decades ago and never hauled out: springboard notches in the stump,
-// the saw still lying across the log, a sawbuck and a collapsed lean-to.
-function buildWoodcamp(ctx) {
-  const P = POI.woodcamp;
-  const f = facing(P, -236, 166);
-  const b = new GeoBuilder();
-  // the felled log, lying across the clearing, its cut end toward the trail
-  const L = 13, R = 0.72;
-  const a = f.toWorld(-1.5, R * 0.92, 1.2), e = f.toWorld(-1.5 + L * 0.94, R * 0.8 + 0.2, 1.2 - L * 0.34);
-  b.beam(a, e, R * 2, PAL.log2, null, 12);
-  { // pale saw-cut end grain facing the trail
-    const dir = e.clone().sub(a).normalize();
-    const m = new THREE.Matrix4().compose(a.clone().addScaledVector(dir, -0.03), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir), V(1, 1, 1));
-    b.addGeometry(new THREE.CylinderGeometry(R * 0.97, R * 0.97, 0.06, 14), m, PAL.logEnd);
-  }
-  for (let i = 0; i < 4; i++) b.boxAt(0.5, 0.06, 0.7, -1.5 + 3 + i * 2.6, R * 1.75 + 0.15 * (i / 4), 1.2 - (3 + i * 2.6) * 0.36, C('#4a6a38').lerp(PAL.log2, 0.4), 0.36, 0, 0.2, f.m); // moss
-  // the stump it came from, with two springboard notches
-  const sx = 3.4, sz = -2.4;
-  b.cylAt(0.86, 1.0, 1.15, 14, sx, 0.55, sz, PAL.log, 0, 0, 0, f.m);
-  b.cylAt(0.84, 0.84, 0.04, 14, sx, 1.13, sz, PAL.logEnd, 0, 0, 0, f.m);
-  b.boxAt(0.14, 0.1, 0.12, sx - 0.95, 0.75, sz, PAL.black, 0, 0, 0, f.m);
-  b.boxAt(0.12, 0.1, 0.14, sx + 0.2, 0.62, sz + 0.98, PAL.black, 0.4, 0, 0, f.m);
-  // springboard still jammed in one notch
-  b.boxAt(1.4, 0.05, 0.18, sx - 1.6, 0.76, sz, PAL.plankDark, 0, 0, -0.05, f.m);
-  // crosscut saw across the log
-  const saw = f.toWorld(1.6, R * 1.9, 0.62);
-  const sm = mat4(saw.x, saw.y, saw.z, f.rot + 0.36 + 1.2, 1, 1, 1, 0, 0.05);
-  b.box(1.9, 0.015, 0.16, sm, C('#6a5a4e'));
-  for (const s of [-1, 1]) b.addGeometry(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 6), mat4(s * 1.02, 0.1, 0, 0).premultiply(sm), PAL.plankDark);
-  // sawbuck (X-frame) with a short bolt of wood
-  for (const z of [-0.35, 0.35]) {
-    b.beam(f.toWorld(-3.4, 0, -2.2 + z), f.toWorld(-2.6, 1.0, -2.2 + z), 0.08, PAL.plankDark);
-    b.beam(f.toWorld(-2.6, 0, -2.2 + z), f.toWorld(-3.4, 1.0, -2.2 + z), 0.08, PAL.plankDark);
-  }
-  b.beam(f.toWorld(-3.0, 0.62, -2.9), f.toWorld(-3.0, 0.62, -1.5), 0.3, PAL.log, null, 8);
-  // collapsed lean-to: two poles and a sagging roof of split shakes
-  b.beam(f.toWorld(-1.2, 0, -4.4), f.toWorld(-1.0, 1.6, -4.0), 0.1, PAL.plankDark);
-  b.beam(f.toWorld(1.4, 0, -4.6), f.toWorld(1.2, 1.1, -4.2), 0.1, PAL.plankDark);
-  for (let i = 0; i < 7; i++) b.boxAt(0.28, 0.03, 1.5, -1.0 + i * 0.36, 0.95 - i * 0.08, -4.6, C('#6a5038').multiplyScalar(0.8 + (i % 3) * 0.1), 0, -0.9 + i * 0.03, 0.1, f.m);
-  // rusted axe head and wedge in the chips
-  b.boxAt(0.18, 0.04, 0.1, 2.6, 0.03, -1.1, PAL.rust, 0.7, 0, 0, f.m);
-  b.boxAt(0.06, 0.04, 0.16, 2.9, 0.03, -0.8, PAL.rust, 0.2, 0, 0, f.m);
-  // wood chips
-  for (let i = 0; i < 40; i++) { const r = ctx.rng(), q = ctx.rng() * 6.28; b.boxAt(0.08, 0.015, 0.05, sx + Math.cos(q) * (1.2 + r * 1.8), 0.01, sz + Math.sin(q) * (1.2 + r * 1.8), PAL.logEnd.clone().multiplyScalar(0.7 + ctx.rng() * 0.3), q, 0, 0, f.m); }
-  ctx.addMesh(b);
-  // colliders: the log as a chain of circles, the stump, the sawbuck
-  for (let t = 0; t <= 1.0001; t += 0.08) { const p = a.clone().lerp(e, t); ctx.colliders.addCircle(p.x, p.z, R, -1e9, p.y + R); }
-  ctx.colliders.addCircle(f.toWorld(sx, 0, sz).x, f.toWorld(sx, 0, sz).z, 1.0, -1e9, f.y + 1.15);
-  ctx.box(f, -3.0, -2.2, 0.5, 0.75, 0, -1, 1.0, { walk: false });
-  ctx.interact('woodcamp', f.toWorld(1.6, R * 1.9, 0.62), { label: 'Look at the saw', radius: 2.4, report: true, alsoE: true });
-  lilyStone(ctx, 2, { x: f.toWorld(sx, 0, sz).x, z: f.toWorld(sx, 0, sz).z, y: f.y + 1.15 }, f.rot + 0.5);
-}
-
-// ------------------------------------------------------------------ FIRE WEATHER STATION (lake meadow, day 2)
-function buildWeatherStation(ctx) {
-  const P = POI.weather;
-  const f = facing(P, -76, 98);
-  const b = new GeoBuilder();
-  const white = C('#e6e2d6'), whiteD = C('#c8c2b2');
-  // fenced square
-  for (const [x, z] of [[-2.6, -2.6], [2.6, -2.6], [2.6, 2.6], [-2.6, 2.6]]) b.boxAt(0.12, 1.1, 0.12, x, 0.55, z, PAL.plankDark, 0, 0, 0, f.m);
-  for (const [x0, z0, x1, z1] of [[-2.6, -2.6, 2.6, -2.6], [2.6, -2.6, 2.6, 2.6], [-2.6, -2.6, -2.6, 2.6]]) for (const y of [0.45, 0.95]) b.beam(f.toWorld(x0, y, z0), f.toWorld(x1, y, z1), 0.06, PAL.plank);
-  // front rail with a gap for the gate (the gate hangs open)
-  for (const y of [0.45, 0.95]) { b.beam(f.toWorld(-2.6, y, 2.6), f.toWorld(-0.7, y, 2.6), 0.06, PAL.plank); b.beam(f.toWorld(0.7, y, 2.6), f.toWorld(2.6, y, 2.6), 0.06, PAL.plank); }
-  b.boxAt(1.3, 0.7, 0.05, 1.1, 0.6, 3.2, PAL.plank, -1.2, 0, 0, f.m);
-  // Stevenson screen: louvered box on four legs, door facing north (away from the sun)
-  const sx = -0.8, sz = -0.6;
-  for (const [x, z] of [[-0.35, -0.3], [0.35, -0.3], [0.35, 0.3], [-0.35, 0.3]]) b.boxAt(0.06, 1.1, 0.06, sx + x, 0.55, sz + z, whiteD, 0, 0, 0, f.m);
-  b.boxAt(0.9, 0.62, 0.72, sx, 1.42, sz, white, 0, 0, 0, f.m);
-  b.boxAt(1.0, 0.06, 0.82, sx, 1.78, sz, white, 0, 0, 0, f.m);
-  for (let i = 0; i < 6; i++) { b.boxAt(0.92, 0.025, 0.04, sx, 1.18 + i * 0.1, sz + 0.37, whiteD, 0, -0.5, 0, f.m); b.boxAt(0.92, 0.025, 0.04, sx, 1.18 + i * 0.1, sz - 0.37, whiteD, 0, 0.5, 0, f.m); }
-  // rain gauge
-  b.cylAt(0.1, 0.1, 0.55, 12, 1.3, 0.55, -1.0, C('#9aa0a0'), 0, 0, 0, f.m);
-  b.cylAt(0.12, 0.1, 0.06, 12, 1.3, 0.85, -1.0, C('#b8bcbc'), 0, 0, 0, f.m);
-  b.boxAt(0.4, 0.3, 0.4, 1.3, 0.15, -1.0, PAL.plankDark, 0, 0, 0, f.m);
-  // mast
-  b.cylAt(0.05, 0.07, 4.6, 8, 1.4, 2.3, 1.2, C('#8a8e8a'), 0, 0, 0, f.m);
-  // fuel stick rack (fire-danger fuel moisture sticks)
-  b.boxAt(0.9, 0.05, 0.05, -1.4, 0.6, 1.4, PAL.plankDark, 0, 0, 0, f.m);
-  for (let i = 0; i < 4; i++) b.boxAt(0.04, 0.04, 0.5, -1.7 + i * 0.2, 0.62, 1.4, PAL.logEnd, 0, 0, 0, f.m);
-  ctx.addMesh(b);
-  // spinning anemometer and wind vane on the mast
-  const top = f.toWorld(1.4, 4.65, 1.2);
-  const cups = new GeoBuilder();
-  for (let i = 0; i < 3; i++) { const q = (i / 3) * Math.PI * 2; cups.beam(V(0, 0, 0), V(Math.cos(q) * 0.32, 0, Math.sin(q) * 0.32), 0.015, PAL.metal); cups.addGeometry(new THREE.SphereGeometry(0.06, 8, 6, 0, Math.PI), mat4(Math.cos(q) * 0.32, 0, Math.sin(q) * 0.32, -q), PAL.metal); }
-  const cupM = new THREE.Mesh(cups.build(), ctx.mat);
-  cupM.position.copy(top);
-  cupM.castShadow = true;
-  ctx.root.add(cupM);
-  const vane = new GeoBuilder();
-  vane.boxAt(0.04, 0.04, 0.9, 0, 0, 0, PAL.black);
-  vane.boxAt(0.02, 0.24, 0.26, 0, 0, -0.4, PAL.black);
-  vane.addGeometry(new THREE.ConeGeometry(0.05, 0.14, 6), mat4(0, 0, 0.5, 0, 1, 1, 1, Math.PI / 2), PAL.black);
-  const vaneM = new THREE.Mesh(vane.build(), ctx.mat);
-  vaneM.position.copy(top).add(V(0, -0.35, 0));
-  ctx.root.add(vaneM);
-  let spin = 0, dir = 0;
-  ctx.anims.push((dt, g) => {
-    if (!g.time) return;
-    const w = g.time.w.wind;
-    spin += dt * (1.5 + w * 14);
-    cupM.rotation.y = spin;
-    dir += (Math.sin(g.clock ? g.clock.elapsedTime * 0.13 : 0) * 0.8 + 0.6 - dir) * Math.min(1, dt * 0.8);
-    vaneM.rotation.y = dir;
-  });
-  const sign = textTexture([{ t: 'U.S. FOREST SERVICE', size: 26 }, { t: 'FIRE WEATHER STA. 14', size: 38 }, { t: 'Read daily · 1400 hrs', size: 22 }], { w: 512, h: 200, bg: '#e8e0c8', fg: '#2a3a2a', border: '#3a5a3a' });
-  signBoard(ctx.root, sign, f, -1.9, 1.05, 2.66, 0, 1.0, 0.4, { d: 0.03, back: true, edge: '#d8d0b8' });
-  // fence colliders (the gate gap stays open)
-  ctx.box(f, 0, -2.6, 2.7, 0.08, 0, -1, 1.1, { walk: false });
-  ctx.box(f, -2.6, 0, 0.08, 2.7, 0, -1, 1.1, { walk: false });
-  ctx.box(f, 2.6, 0, 0.08, 2.7, 0, -1, 1.1, { walk: false });
-  ctx.box(f, -1.65, 2.6, 0.95, 0.08, 0, -1, 1.1, { walk: false });
-  ctx.box(f, 1.65, 2.6, 0.95, 0.08, 0, -1, 1.1, { walk: false });
-  ctx.box(f, sx, sz, 0.48, 0.4, 0, -1, 1.8, { walk: false });
-  ctx.colliders.addCircle(f.toWorld(1.3, 0, -1.0).x, f.toWorld(1.3, 0, -1.0).z, 0.25);
-  ctx.colliders.addCircle(top.x, top.z, 0.1);
-  ctx.interact('weather_station', f.toWorld(sx, 1.4, sz + 0.4), { label: 'Read the instruments', radius: 2.0 });
-}
-
-// ------------------------------------------------------------------ OLD DOCK + ROWBOAT (Mirror Lake south shore)
-function buildDock(ctx) {
-  const P = POI.dock;
-  const ang = Math.atan2(LAKE.x - P.x, LAKE.z - P.z); // +z points out over the water
-  const f = frameAt(P.x, P.z, ang, 0);
-  const deckY = LAKE.level + 0.72, L = 10, Wd = 1.7;
-  // start the deck a couple of metres inland, where the bank is about deck height
-  let z0 = -4;
-  for (let z = -6; z < 2; z += 0.25) { const p = f.toWorld(0, 0, z); if (heightAt(p.x, p.z) < deckY - 0.12) { z0 = z - 0.6; break; } }
-  POI.dock.z0 = z0;
-  const b = new GeoBuilder();
-  const plankC = (i) => C('#7a6248').multiplyScalar(0.72 + ((i * 37) % 11) * 0.03);
-  const missing = new Set([9, 14, 15, 22]);
-  let i = 0;
-  for (let z = z0; z < z0 + L; z += 0.24, i++) {
-    if (missing.has(i)) continue;
-    const sag = Math.max(0, z - z0 - 6) * -0.025;
-    b.boxAt(Wd, 0.05, 0.22, 0, deckY + sag + ((i * 13) % 5) * 0.004, z, plankC(i), ((i * 7) % 5 - 2) * 0.008, 0, ((i * 3) % 5 - 2) * 0.006, f.m);
-  }
-  // stringers and pilings
-  for (const x of [-0.7, 0.7]) b.boxAt(0.12, 0.16, L, x, deckY - 0.1, z0 + L / 2, PAL.plankDark, 0, 0, 0, f.m);
-  for (let z = z0 + 1.5; z < z0 + L; z += 2.6) for (const x of [-0.8, 0.8]) {
-    const p = f.toWorld(x, 0, z), gy = Math.min(heightAt(p.x, p.z), LAKE.level) - 1.5;
-    b.cylAt(0.11, 0.13, deckY + 0.3 - gy, 7, x, (deckY + 0.3 + gy) / 2, z, PAL.log2, 0, 0, 0, f.m);
-  }
-  // mooring post with a frayed rope end
-  b.cylAt(0.09, 0.1, 0.9, 7, 0.75, deckY + 0.4, z0 + L - 0.3, PAL.log2, 0, 0, 0, f.m);
-  b.beam(f.toWorld(0.75, deckY + 0.7, z0 + L - 0.3), f.toWorld(1.1, LAKE.level + 0.05, z0 + L + 0.4), 0.025, PAL.rope);
-  ctx.addMesh(b);
-  // overturned rowboat on the bank beside the dock
-  const bf = frameAt(f.toWorld(-3.4, 0, z0 - 0.6).x, f.toWorld(-3.4, 0, z0 - 0.6).z, ang + 0.35);
-  const hull = new GeoBuilder();
-  const hullC = C('#4a6a7a'), keelC = C('#e0d8c4');
-  for (let k = 0; k < 9; k++) {
-    const t = k / 8, zz = -1.7 + t * 3.4;
-    const w = 0.62 * Math.sin(Math.PI * (0.12 + t * 0.76));
-    hull.boxAt(w * 2, 0.06, 0.42, 0, 0.5 - Math.abs(t - 0.5) * 0.12, zz, hullC.clone().multiplyScalar(0.85 + (k % 2) * 0.1), 0, 0, 0, bf.m);
-    for (const s of [-1, 1]) hull.boxAt(0.05, 0.42, 0.42, s * w, 0.28, zz, hullC.clone().multiplyScalar(0.75), 0, 0, s * 0.35, bf.m);
-  }
-  hull.boxAt(0.08, 0.06, 3.5, 0, 0.55, 0, keelC, 0, 0, 0, bf.m);
-  hull.boxAt(0.06, 0.05, 1.6, 0.9, 0.03, 0.6, PAL.plank, 0.3, 0, 0, bf.m); // oar
-  hull.boxAt(0.16, 0.03, 0.4, 0.95, 0.03, 1.45, PAL.plank, 0.3, 0, 0, bf.m);
-  ctx.addMesh(hull);
-  ctx.box(bf, 0, 0, 0.65, 1.75, 0, -1, 0.6, { walk: false });
-  // walkable deck over the water, railings-free; posts block only at the far end
-  const mid = f.toWorld(0, 0, z0 + L / 2);
-  ctx.colliders.addBox(mid.x, mid.z, Wd / 2, L / 2, ang, -3, deckY + 0.03, { id: 'dock' });
-  const post = f.toWorld(0.75, 0, z0 + L - 0.3);
-  ctx.colliders.addCircle(post.x, post.z, 0.12, deckY - 1, deckY + 0.9);
-  ctx.interact('dock', f.toWorld(0, deckY + 1.0, z0 + 1.5), { label: 'Look at the dock', radius: 2.6, report: true, alsoE: true, size: 0.3 });
-  ctx.interact('skip_stone', f.toWorld(0, deckY + 0.6, z0 + L - 0.9), { label: 'Skip a stone', radius: 2.2 });
-  const pz = f.toWorld(-1.4, 0, z0 - 0.2);
-  lilyStone(ctx, 3, { x: pz.x, z: pz.z }, ang);
-}
-
-// ------------------------------------------------------------------ HUNTING STAND (station trail, day 3)
-function buildBlind(ctx) {
-  const P = POI.blind;
-  const f = facing(P, 118, -158);
-  const b = new GeoBuilder();
-  const H = 3.6;
-  for (const [x, z] of [[-0.9, -0.9], [0.9, -0.9], [0.9, 0.9], [-0.9, 0.9]]) b.beam(f.toWorld(x * 1.15, 0, z * 1.15), f.toWorld(x, H + 1.1, z), 0.14, PAL.log2, null, 6);
-  // cross bracing
-  for (const [ax, az, bx, bz] of [[-0.9, -0.9, 0.9, -0.9], [0.9, -0.9, 0.9, 0.9], [0.9, 0.9, -0.9, 0.9], [-0.9, 0.9, -0.9, -0.9]]) {
-    b.beam(f.toWorld(ax * 1.1, 0.4, az * 1.1), f.toWorld(bx * 1.03, H - 0.2, bz * 1.03), 0.06, PAL.plankDark);
-  }
-  // platform, low walls, roof of corrugated tin
-  for (let k = 0; k < 9; k++) b.boxAt(2.0, 0.05, 0.2, 0, H, -0.85 + k * 0.215, PAL.plank.clone().multiplyScalar(0.85 + (k % 3) * 0.06), 0, 0, 0, f.m);
-  for (const s of [-1, 1]) { b.boxAt(2.0, 0.7, 0.04, 0, H + 0.4, s * 0.98, PAL.plankDark, 0, 0, 0, f.m); b.boxAt(0.04, 0.7, 2.0, s * 0.98, H + 0.4, 0, PAL.plankDark, 0, 0, 0, f.m); }
-  b.boxAt(2.4, 0.04, 2.4, 0, H + 1.6, 0, C('#7a7a72'), 0, 0.12, 0, f.m);
-  b.boxAt(0.5, 0.04, 0.5, 0.2, H + 0.45, -0.4, PAL.rust, 0, 0, 0, f.m); // folding seat
-  // ladder on the trail side (+z), a gap cut in the front wall
-  for (const x of [-0.25, 0.25]) b.beam(f.toWorld(x, 0, 1.9), f.toWorld(x, H + 0.6, 1.02), 0.06, PAL.log2);
-  for (let k = 1; k < 11; k++) { const t = k / 11; b.beam(f.toWorld(-0.25, t * (H + 0.6), 1.9 - t * 0.88), f.toWorld(0.25, t * (H + 0.6), 1.9 - t * 0.88), 0.035, PAL.plankDark); }
-  ctx.addMesh(b);
-  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = f.toWorld(x * 1.05, 0, z * 1.05); ctx.colliders.addCircle(p.x, p.z, 0.14); }
-  // the platform floor and walls (walkable from up there)
-  ctx.box(f, 0, 0, 1.0, 1.0, 0, H - 0.4, H + 0.03, { id: 'blindFloor' });
-  for (const s of [-1, 1]) { ctx.box(f, 0, -0.98, 1.0, 0.04, 0, H, H + 0.8, { walk: false }); ctx.box(f, s * 0.98, 0, 0.04, 1.0, 0, H, H + 0.8, { walk: false }); }
-  ctx.box(f, -0.65, 0.98, 0.35, 0.04, 0, H, H + 0.8, { walk: false });
-  ctx.box(f, 0.65, 0.98, 0.35, 0.04, 0, H, H + 0.8, { walk: false });
-  const up = { x: f.toWorld(0, 0, 0.35).x, z: f.toWorld(0, 0, 0.35).z, y: f.y + H + 0.03, yaw: f.rot };
-  const down = { x: f.toWorld(0, 0, 2.6).x, z: f.toWorld(0, 0, 2.6).z, yaw: f.rot + Math.PI };
-  POI.blind.up = up; POI.blind.down = down;
-  ctx.interact('blind_up', f.toWorld(0, 1.4, 1.75), { label: 'Climb the ladder', radius: 1.8 });
-  ctx.interact('blind_down', f.toWorld(0, H + 0.5, 0.95), { label: 'Climb down', radius: 1.2 });
-}
-
-// ------------------------------------------------------------------ BEAVER DAM (Kestrel Creek, day 3)
-function buildBeaverDam(ctx) {
-  const W = buildWorld();
-  const c = W.creeks[0];
-  // nearest creek point and its direction
-  let bi = 0, bd = 1e9;
-  c.line.forEach(([x, z], i) => { const d = Math.hypot(x - POI.beaver.x, z - POI.beaver.z); if (d < bd) { bd = d; bi = i; } });
-  const [cx, cz] = c.line[bi], [nx, nz] = c.line[Math.min(c.line.length - 1, bi + 1)];
-  const along = Math.atan2(nx - cx, nz - cz);
-  const f = frameAt(cx, cz, along, c.bed[bi] + 0.3);
-  const b = new GeoBuilder();
-  const stick = (i) => (i % 3 ? C('#6a5440') : C('#8a7458')).clone().multiplyScalar(0.7 + ((i * 17) % 7) * 0.05);
-  // the dam: a curved bank of sticks and mud across the channel
-  for (let i = 0; i < 120; i++) {
-    const u = (ctx.rng() - 0.5) * 9, h = ctx.rng() * 0.9 * (1 - Math.abs(u) / 6);
-    const zz = Math.cos(u * 0.25) * 0.8 - 0.5 + (ctx.rng() - 0.5) * 0.8;
-    const a = f.toWorld(u, h, zz), q = ctx.rng() * 6.28, len = 0.6 + ctx.rng() * 1.3;
-    b.beam(a, a.clone().add(V(Math.cos(q) * len, (ctx.rng() - 0.5) * 0.4, Math.sin(q) * len)), 0.04 + ctx.rng() * 0.05, stick(i), null, 4);
-  }
-  b.addGeometry(blobGeometry(1, 1, ctx.rng, 0.2, 0.35), mat4(0, 0, 0, 0, 4.6, 1, 1.1).premultiply(f.m), C('#4a3c2c'));
-  // the lodge: a dome of sticks on the near bank
-  const lx = 3.6, lz = 2.2;
-  b.addGeometry(blobGeometry(1, 1, ctx.rng, 0.25, 0.6), mat4(lx, 0.3, lz, 0, 1.8, 1.6, 1.6).premultiply(f.m), C('#4e3e2e'));
-  for (let i = 0; i < 70; i++) {
-    const q = ctx.rng() * 6.28, r = ctx.rng() * 1.6, hgt = Math.sqrt(Math.max(0, 1 - (r / 1.7) ** 2)) * 1.2;
-    const a = f.toWorld(lx + Math.cos(q) * r, 0.3 + hgt, lz + Math.sin(q) * r);
-    b.beam(a, a.clone().add(V(Math.cos(q + 1.4) * 0.9, -0.3, Math.sin(q + 1.4) * 0.9)), 0.04, stick(i + 7), null, 4);
-  }
-  // gnawed stumps (pencil points)
-  for (const [x, z] of [[-4.5, 3.4], [5.8, -2.6], [6.4, 3.8]]) {
-    const p = f.toWorld(x, 0, z), gy = heightAt(p.x, p.z);
-    b.cylAt(0.13, 0.15, 0.35, 8, p.x, gy + 0.17, p.z, PAL.log);
-    b.addGeometry(new THREE.ConeGeometry(0.13, 0.22, 8), mat4(p.x, gy + 0.45, p.z), PAL.logEnd);
-  }
-  ctx.addMesh(b);
-  const lp = f.toWorld(lx, 0, lz);
-  ctx.colliders.addCircle(lp.x, lp.z, 1.7, -1e9, f.y + 1.6);
-  POI.beaver.y = f.y;
-  ctx.interact('beaver', f.toWorld(0, 0.8, 0), { label: 'Look at the dam', radius: 3.0, report: true, alsoE: true, size: 0.5 });
-  const sp = f.toWorld(lx - 1.4, 0, lz + 1.1);
-  lilyStone(ctx, 4, { x: sp.x, z: sp.z }, along);
-}
-
-// ------------------------------------------------------------------ HOLLIS HOMESTEAD (reservoir trail, day 4)
-// A stone chimney standing alone over a foundation, an iron bedstead, an old apple tree, a fallen sign.
-function buildHomestead(ctx) {
-  const P = POI.homestead;
-  const f = facing(P, -70, 276);
-  const b = new GeoBuilder();
-  const stone = (k) => PAL.stone.clone().multiplyScalar(0.72 + ((k * 31) % 9) * 0.04);
-  // foundation outline
-  const fw = 3.4, fd = 2.8;
-  let k = 0;
-  for (const [x0, z0, x1, z1] of [[-fw, -fd, fw, -fd], [fw, -fd, fw, fd], [fw, fd, -fw, fd], [-fw, fd, -fw, -fd]]) {
-    const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.5);
-    for (let i = 0; i < n; i++) { const t = i / n; b.boxAt(0.46, 0.3 + ((k * 7) % 3) * 0.08, 0.4, x0 + (x1 - x0) * t, 0.12, z0 + (z1 - z0) * t, stone(k++), Math.atan2(x1 - x0, z1 - z0) + ((k % 3) - 1) * 0.1, 0, 0, f.m); }
-  }
-  // chimney at the back wall: hearth, tapering stack
-  const cxz = [0, -fd - 0.1];
-  for (let row = 0; row < 18; row++) {
-    const y = 0.15 + row * 0.3, w = row < 5 ? 1.7 : row < 7 ? 1.7 - (row - 5) * 0.35 : 1.0, d = row < 5 ? 1.0 : 0.8;
-    for (let i = 0; i < 3; i++) b.boxAt(w / 3 - 0.02, 0.28, d, cxz[0] - w / 3 + i * (w / 3), y, cxz[1], stone(row * 3 + i), ((row + i) % 3 - 1) * 0.03, 0, 0, f.m);
-  }
-  b.boxAt(0.9, 0.75, 0.4, 0, 0.5, cxz[1] + 0.32, PAL.black, 0, 0, 0, f.m); // hearth opening
-  b.boxAt(1.9, 0.12, 0.5, 0, 1.0, cxz[1] + 0.45, C('#7a5a3c'), 0, 0, 0, f.m); // mantel
-  b.boxAt(1.2, 0.08, 0.7, 0, 0.04, cxz[1] + 0.75, stone(99), 0, 0, 0, f.m); // hearthstone
-  // iron bedstead, rusted, in the weeds
-  const bx = 1.8, bz = 0.6;
-  for (const [x, z] of [[-0.45, -0.95], [0.45, -0.95], [0.45, 0.95], [-0.45, 0.95]]) b.cylAt(0.025, 0.025, z < 0 ? 1.0 : 0.7, 6, bx + x, z < 0 ? 0.5 : 0.35, bz + z, PAL.rust, 0, 0, 0, f.m);
-  for (const z of [-0.95, 0.95]) for (const y of [0.3, z < 0 ? 0.95 : 0.65]) b.beam(f.toWorld(bx - 0.45, y, bz + z), f.toWorld(bx + 0.45, y, bz + z), 0.03, PAL.rust);
-  for (const x of [-0.45, 0.45]) b.beam(f.toWorld(bx + x, 0.3, bz - 0.95), f.toWorld(bx + x, 0.3, bz + 0.95), 0.03, PAL.rust);
-  for (let i = 0; i < 7; i++) b.beam(f.toWorld(bx - 0.45, 0.3, bz - 0.8 + i * 0.27), f.toWorld(bx + 0.45, 0.3, bz - 0.8 + i * 0.27), 0.01, PAL.rust);
-  // enamel basin, cracked crock
-  b.cylAt(0.22, 0.14, 0.12, 12, -1.8, 0.06, 1.2, PAL.enamel, 0, 0, 0.2, f.m);
-  b.cylAt(0.13, 0.15, 0.32, 10, -2.3, 0.16, -0.8, C('#a89878'), 0, 0, 0, f.m);
-  // old apple tree beyond the foundation
-  const at = f.toWorld(-5.6, 0, 3.6), ay = heightAt(at.x, at.z);
-  b.beam(V(at.x, ay, at.z), V(at.x + 0.4, ay + 1.6, at.z + 0.2), 0.42, PAL.log2, null, 7);
-  b.beam(V(at.x + 0.4, ay + 1.5, at.z + 0.2), V(at.x + 1.6, ay + 2.6, at.z + 0.6), 0.24, PAL.log2, null, 6);
-  b.beam(V(at.x + 0.4, ay + 1.5, at.z + 0.2), V(at.x - 0.9, ay + 2.8, at.z - 0.4), 0.22, PAL.log2, null, 6);
-  for (const [dx, dy, dz, r] of [[0.9, 3.1, 0.5, 1.6], [-0.6, 3.3, -0.3, 1.5], [0.2, 3.9, 0.1, 1.3]]) b.addGeometry(blobGeometry(r, 1, ctx.rng, 0.3, 0.75), mat4(at.x + dx, ay + dy, at.z + dz), C('#5a7a3a'));
-  for (let i = 0; i < 26; i++) { const q = ctx.rng() * 6.28, r = 1.2 + ctx.rng() * 0.8, h = 2.7 + ctx.rng() * 1.5; b.addGeometry(new THREE.SphereGeometry(0.07, 5, 4), mat4(at.x + 0.2 + Math.cos(q) * r, ay + h, at.z + Math.sin(q) * r), C('#b8402a')); }
-  for (let i = 0; i < 6; i++) { const q = ctx.rng() * 6.28, r = 0.8 + ctx.rng() * 2; b.addGeometry(new THREE.SphereGeometry(0.06, 5, 4), mat4(at.x + Math.cos(q) * r, ay + 0.05, at.z + Math.sin(q) * r), C('#8a3a20')); }
-  // broken fence line toward the trail
-  for (let i = 0; i < 6; i++) { const lean = ((i * 5) % 3 - 1) * 0.2; b.boxAt(0.12, 1.0 - (i % 3) * 0.2, 0.12, -5 + i * 1.9, 0.45, 5.6, PAL.log2, 0, lean, lean * 0.5, f.m); }
-  b.beam(f.toWorld(-5, 0.75, 5.6), f.toWorld(-1.2, 0.6, 5.6), 0.06, PAL.plankDark);
-  ctx.addMesh(b);
-  // the fallen hand-carved sign
-  const st = textTexture([{ t: 'HOLLIS', size: 70 }, { t: '1912', size: 40 }], { w: 512, h: 220, bg: '#6a5038', fg: '#e8d8b0', border: '#4a3020' });
-  signBoard(ctx.root, st, f, 2.8, 0.12, 4.6, 0.3, 1.3, 0.55, { d: 0.06 });
-  ctx.root.children[ctx.root.children.length - 1].rotation.x = -1.35;
-  // colliders
-  ctx.box(f, 0, cxz[1], 0.9, 0.55, 0, -1, 5.6, { walk: false });
-  ctx.box(f, bx, bz, 0.5, 1.0, 0, -1, 1.0, { walk: false });
-  ctx.colliders.addCircle(at.x + 0.2, at.z + 0.1, 0.35);
-  ctx.interact('homestead', f.toWorld(0, 1.4, cxz[1] + 0.8), { label: 'Look at the chimney', radius: 3.0, report: true, alsoE: true, size: 0.4 });
-  ctx.interact('homestead_sign', f.toWorld(2.8, 0.3, 4.6), { label: 'Read the sign', radius: 2.0 });
-  ctx.interact('apple_tree', V(at.x + 0.3, ay + 1.6, at.z + 0.2), { label: 'Pick an apple', radius: 2.6, size: 0.4 });
-  const sp = f.toWorld(0.35, 0, cxz[1] + 0.85);
-  lilyStone(ctx, 5, { x: sp.x, z: sp.z, y: f.y + 0.08 }, f.rot + Math.PI);
-}
-
-// ------------------------------------------------------------------ ORE CART + RAILS (into the mine, day 5)
-function buildOreCart(ctx) {
-  const W = buildWorld();
-  const path = W.paths.find((p) => p.id === 'mine');
-  const b = new GeoBuilder();
-  const rail = C('#5a4a40'), tie = C('#4a3a2c');
-  // rails along the last stretch of the mine trail, then straight into the tunnel mouth
-  const pts = path.line.filter(([x]) => x < -196).map(([x, z]) => V(x, 0, z));
-  pts.push(V(MINE.mouth.x, 0, MINE.mouth.z + 6), V(MINE.mouth.x, 0, MINE.mouth.z - 2));
-  const pos = (p) => V(p.x, p.z > MINE.mouth.z - 3 && Math.hypot(p.x - MINE.mouth.x, p.z - MINE.mouth.z) < 9 ? POI.mine.floor + 0.04 : heightAt(p.x, p.z) + 0.04, p.z);
-  let acc = 0;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pos(pts[i]), e = pos(pts[i + 1]);
-    const d = e.clone().sub(a); const len = Math.hypot(d.x, d.z);
-    const nx = -d.z / len, nz = d.x / len;
-    for (const s of [-0.46, 0.46]) b.beam(V(a.x + nx * s, a.y + 0.07, a.z + nz * s), V(e.x + nx * s, e.y + 0.07, e.z + nz * s), 0.06, rail);
-    for (let t = (0.7 - acc) / len; t < 1; t += 0.7 / len) {
-      const p = a.clone().lerp(e, t);
-      b.boxAt(1.3, 0.06, 0.18, p.x, p.y, p.z, tie.clone().multiplyScalar(0.8 + ((i * 7 + Math.round(t * 10)) % 5) * 0.06), Math.atan2(d.x, d.z));
-    }
-    acc = (acc + len) % 0.7;
-  }
-  ctx.addMesh(b, { cast: false });
-  // the cart, parked on the rails, half full of rock
-  const P = POI.orecart;
-  let bi = 0, bd = 1e9;
-  pts.forEach((p, i) => { const d = Math.hypot(p.x - P.x, p.z - P.z); if (d < bd) { bd = d; bi = i; } });
-  const a = pts[Math.min(bi, pts.length - 2)], e = pts[Math.min(bi, pts.length - 2) + 1];
-  const f = frameAt(P.x, P.z, Math.atan2(e.x - a.x, e.z - a.z), heightAt(P.x, P.z) + 0.1);
-  const c = new GeoBuilder();
-  const iron = C('#5e4a3e');
-  for (const [x, z] of [[-0.46, -0.5], [0.46, -0.5], [-0.46, 0.5], [0.46, 0.5]]) c.cylAt(0.2, 0.2, 0.06, 12, x, 0.2, z, PAL.iron, 0, 0, Math.PI / 2, f.m);
-  c.boxAt(0.8, 0.12, 1.3, 0, 0.36, 0, PAL.iron, 0, 0, 0, f.m);
-  c.boxAt(1.0, 0.06, 1.5, 0, 0.45, 0, iron, 0, 0, 0, f.m);
-  for (const s of [-1, 1]) { c.boxAt(0.06, 0.6, 1.5, s * 0.6, 0.76, 0, iron, 0, 0, s * -0.2, f.m); c.boxAt(1.2, 0.6, 0.06, 0, 0.76, s * 0.75, iron.clone().multiplyScalar(0.9), 0, s * 0.15, 0, f.m); }
-  c.addGeometry(blobGeometry(0.55, 1, ctx.rng, 0.35, 0.5), mat4(0, 0.95, 0).premultiply(f.m), PAL.stoneDark);
-  c.boxAt(0.6, 0.04, 0.04, 0, 0.42, 0.95, PAL.iron, 0, 0, 0, f.m);
-  ctx.addMesh(c);
-  ctx.box(f, 0, 0, 0.65, 0.8, 0, -1, 1.1, { walk: false });
-  ctx.interact('orecart', f.toWorld(0, 1.0, 0.8), { label: 'Look at the ore cart', radius: 2.2, report: true, alsoE: true });
-}
-
-// ------------------------------------------------------------------ BURNED FIRE TRUCK (in the '79 burn)
-function buildBurnTruck(ctx) {
-  const P = POI.burntruck;
-  const f = facing(P, 134.3, -351.7);
-  const t = frameAt(P.x, P.z, f.rot + 1.1);
-  const b = new GeoBuilder();
-  // chassis on bare rims, settled into the ash at a tilt
-  const tilt = new THREE.Matrix4().makeRotationZ(0.06).premultiply(t.m);
-  b.boxAt(2.0, 0.25, 5.6, 0, 0.55, 0, charred, 0, 0, 0, tilt);
-  b.boxAt(2.0, 1.1, 1.7, 0, 1.25, 1.9, char2, 0, 0, 0, tilt); // cab
-  b.boxAt(1.9, 0.7, 0.05, 0, 1.45, 2.76, PAL.black, 0, -0.25, 0, tilt); // empty windscreen
-  b.boxAt(1.96, 0.75, 1.0, 0, 1.4, 1.95, PAL.black, 0, 0, 0, tilt);
-  b.boxAt(2.05, 0.6, 1.2, 0, 0.85, 2.95, charred, 0, 0, 0, tilt); // hood
-  b.boxAt(2.1, 1.1, 3.4, 0, 1.15, -1.0, C('#4a2a22'), 0, 0, 0, tilt); // pump body, the red long gone to rust-black
-  b.boxAt(1.9, 0.08, 3.2, 0, 1.74, -1.0, charred, 0, 0, 0.04, tilt);
-  for (let i = 0; i < 5; i++) b.boxAt(0.05, 0.8, 0.5, 1.06, 1.1, -2.3 + i * 0.65, i % 2 ? char2 : C('#5a3428'), 0, 0, 0, tilt); // compartment doors
-  b.cylAt(0.35, 0.35, 1.3, 10, -0.4, 1.95, -1.2, ash, 0, 0, Math.PI / 2, tilt); // hose reel
-  for (const [x, z] of [[-1.0, 2.0], [1.0, 2.0], [-1.0, -1.6], [1.0, -1.6], [-1.0, -2.4], [1.0, -2.4]]) b.cylAt(0.32, 0.32, 0.22, 10, x, 0.32, z, PAL.iron, 0, 0, Math.PI / 2, tilt);
-  b.boxAt(1.0, 0.08, 0.3, 0, 1.35, 2.82, C('#8a7a62'), 0, 0, 0, tilt); // stencil plate
-  // a crew helmet half buried, shovel handle burned to a stub
-  b.addGeometry(new THREE.SphereGeometry(0.17, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat4(2.2, 0.02, 1.6, 0, 1, 1, 1, 0.3).premultiply(t.m), C('#b89a40'));
-  b.boxAt(0.4, 0.02, 0.24, 2.2, 0.01, 1.6, C('#9a8030'), 0, 0, 0, t.m);
-  b.boxAt(0.25, 0.03, 0.3, -2.0, 0.02, -2.4, PAL.rust, 0.5, 0, 0, t.m);
-  b.beam(t.toWorld(-2.0, 0.03, -2.2), t.toWorld(-2.1, 0.12, -1.5), 0.04, charred);
-  ctx.addMesh(b);
-  const plate = textTexture([{ t: 'U S F S', size: 60 }, { t: 'ENGINE 22', size: 34 }], { w: 512, h: 160, bg: '#4a4238', fg: '#a89a80' });
-  signBoard(ctx.root, plate, t, 0, 1.36, 2.86, 0, 0.9, 0.26, { d: 0.02 });
-  ctx.box(t, 0, 0, 1.1, 3.0, 0, -1, 2.0, { walk: false });
-  ctx.interact('burntruck', t.toWorld(1.3, 1.2, 1.0), { label: 'Look at the truck', radius: 2.6, report: true, alsoE: true, size: 0.4 });
-}
 
 // ------------------------------------------------------------------ SUPPLY CRATE at the road gate (day 2)
 function buildSupplyCrate(ctx) {

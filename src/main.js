@@ -1070,6 +1070,12 @@ class Game {
       this.renderer.post.uBlur.value = parseFloat(H.blur || 0);
     }
     if (H.fly) this.player.pos.y += parseFloat(H.fly);
+    if (H.ocam && H.lookat && POI[H.lookat]) { // debug: hold the camera at ocam=dx,dy,dz from the lookat POI (dy above its ground), looking at it
+      const q = POI[H.lookat], [dx, dy, dz] = H.ocam.split(',').map(Number), gy = heightAt(q.x, q.z);
+      const eye = new THREE.Vector3(q.x + dx, 0, q.z + dz), at = new THREE.Vector3(q.x + parseFloat(H.ax || 0), gy + parseFloat(H.ay || 0.8), q.z + parseFloat(H.az || 0));
+      eye.y = Math.max(gy + dy, heightAt(eye.x, eye.z) + 1.2);
+      this.holdCamera(eye, this.poseQuat(eye, at));
+    }
     if (H.sitdesk) this.world.interactables.find((i) => i.id === 'sit_desk').onUse(this);
     if (H.stove) this.world.dynamic.cabinState.stove = true;
     if (H.desklamp) this.world.dynamic.cabinState.deskLamp = true;

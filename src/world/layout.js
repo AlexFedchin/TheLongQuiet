@@ -44,6 +44,43 @@ export const POI = {
 // Clear ground (no trees, bushes or boulders) around structures: radius in metres.
 export const CLEARINGS = { woodcamp: 9, weather: 7, dock: 8, blind: 4, beaver: 7, homestead: 13, orecart: 5, burntruck: 7 };
 
+// Worn ground at the side POIs: tints the terrain and thins the grass so the set pieces sit in trodden dirt, wood
+// chips, ash or mud instead of standing in untouched meadow. `face` is the point the POI's frame looks at (same as
+// facing() in pois.js), `at` an offset in that frame, r the radius in metres, s the strength.
+export const GROUND_PATCHES = [
+  { k: 'woodcamp', face: [-236, 166], at: [3.4, -2.4], r: 3.4, kind: 'chips' },
+  { k: 'woodcamp', face: [-236, 166], at: [-2.6, -2.2], r: 2.8, kind: 'dirt', s: 0.7 },
+  { k: 'woodcamp', face: [-236, 166], at: [-4.6, 1.2], r: 1.9, kind: 'ash' },
+  { k: 'weather', face: [-76, 98], at: [0, 0], r: 3.1, kind: 'dirt', s: 0.75 },
+  { k: 'weather', face: [-76, 98], at: [0, 3.4], r: 1.8, kind: 'dirt', s: 0.6 },
+  { k: 'homestead', face: [-70, 276], at: [0, -2.4], r: 2.6, kind: 'dirt', s: 0.75 },
+  { k: 'homestead', face: [-70, 276], at: [-4.6, -1.2], r: 1.6, kind: 'dirt', s: 0.6 },
+  { k: 'blind', face: [118, -158], at: [0, 1.2], r: 2.3, kind: 'dirt', s: 0.6 },
+  { k: 'burntruck', face: [134.3, -351.7], at: [0, 0], r: 6.5, kind: 'ash' },
+  { k: 'orecart', face: null, at: [0, 0], r: 4.2, kind: 'gravel', s: 0.7 },
+];
+export const PATCH_COLORS = { dirt: '#6b5a40', chips: '#a07c50', ash: '#3c3834', mud: '#4a3e30', gravel: '#77716a' };
+export function patchFrame(k, face) {
+  const P = POI[k];
+  const rot = face ? Math.atan2(face[0] - P.x, face[1] - P.z) : 0;
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return (lx, lz) => [P.x + lx * c + lz * s, P.z - lx * s + lz * c];
+}
+let patchCache = null;
+// strongest patch at a point: { m: 0..1, kind }
+export function groundPatchAt(x, z) {
+  patchCache ||= GROUND_PATCHES.map((g) => { const [px, pz] = patchFrame(g.k, g.face)(g.at[0], g.at[1]); return { ...g, px, pz, s: g.s ?? 1 }; });
+  let m = 0, kind = null;
+  for (const g of patchCache) {
+    const dx = x - g.px, dz = z - g.pz;
+    if (Math.abs(dx) > g.r * 1.4 || Math.abs(dz) > g.r * 1.4) continue;
+    const wob = 1 + 0.22 * Math.sin(Math.atan2(dz, dx) * 3 + g.px) + 0.12 * Math.sin(Math.atan2(dz, dx) * 7 + g.pz);
+    const k = smoothstep(g.r, g.r * 0.45, Math.hypot(dx, dz) * wob) * g.s;
+    if (k > m) { m = k; kind = g.kind; }
+  }
+  return { m, kind };
+}
+
 // Trails. Control points get Catmull-Rom smoothed.
 export const PATHS = [
   { id: 'road', width: 4.2, kind: 'road', pts: [[-420, 500], [-385, 445], [-330, 380], [-275, 335], [-215, 285], [-172, 248], [-150, 232], [-146, 230]] },

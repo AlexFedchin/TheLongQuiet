@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   GRID, buildWorld, heightAt, farHeight, pathAt, creekAt, meadowAt, burnAt, birchAt, forestDensity,
-  waterLevelAt, LAKE, RESERVOIR, waterShapeD, MINE, POI, nB, nC, nE,
+  waterLevelAt, LAKE, RESERVOIR, waterShapeD, MINE, POI, nB, nC, nE, groundPatchAt, PATCH_COLORS,
 } from './layout.js';
 import { smoothstep, clamp, fbm } from './noise.js';
 
@@ -13,6 +13,7 @@ const PAL = {
   burn: C('#3b332d'), burnAsh: C('#5c524a'), aspen: C('#9e9a48'), snow: C('#e6eaee'), alpine: C('#7c7a5a'),
   mud: C('#6a5a44'),
 };
+const PATCH = Object.fromEntries(Object.entries(PATCH_COLORS).map(([k, v]) => [k, C(v)]));
 
 // Coarse density raster for vegetation & ground painting (4 m)
 export const DENS = { cell: 4, n: 0, data: null };
@@ -74,6 +75,9 @@ function groundColor(x, z, h, ny, out) {
   }
   const cd = creekAt(x, z);
   if (cd < 6) out.lerp(PAL.rockDark, smoothstep(6, 2, cd) * 0.75);
+  // worn ground at the side POIs (dirt, chips, ash, mud)
+  const gp = groundPatchAt(x, z);
+  if (gp.m > 0) out.lerp(PATCH[gp.kind], gp.m * 0.85);
   // paths last
   if (p.mask > 0) out.lerp(p.kind === 2 ? PAL.road : PAL.path, p.mask * 0.92);
   // subtle per-vertex value noise
@@ -318,6 +322,8 @@ export function createGroundTextures() {
     const dry = clamp(0.5 + fbm(nB, x * 0.02, z * 0.02, 2) * 0.8 + birchAt(x, z) * 0.3 - meadow * 0.1, 0, 1);
     let fern = clamp(fd * 1.2 - 0.2, 0, 1) * (1 - p.mask) * (1 - burn) * smoothstep(0.8, 0.4, slope) * smoothstep(2, 6, creekAt(x, z) + 2);
     if (wl > -1e9 && h < wl + 0.5) { f = 0; fern = 0; }
+    const gp = groundPatchAt(x, z);
+    if (gp.m > 0) { g *= 1 - gp.m * 0.85; f *= 1 - gp.m; fern *= 1 - gp.m; }
     if (Math.abs(x - POI.cabin.x) < 40 || Math.abs(x - POI.station.x) < 20 || Math.abs(x - POI.damHouse.x) < 20) {
       if (inFoot(x, z)) { g = 0; f = 0; fern = 0; }
     }
