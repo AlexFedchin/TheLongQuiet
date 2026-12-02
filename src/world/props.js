@@ -5,6 +5,7 @@ import { makeRng } from './noise.js';
 import { POI, MINE, TOWER_FAR, RESERVOIR, heightAt, farHeight, buildWorld, PATHS, catmull, creekSurfaceAt } from './layout.js';
 import { rockGeometry } from './vegetation.js';
 import { PAL, C, V, frameAt, signBoard } from './propkit.js';
+import { woodHeap, logRound, chips } from './firewood.js';
 import { buildCabin } from './cabin.js';
 import { buildDamHouse, buildMine } from './interiors.js';
 import { buildPOIs } from './pois.js';
@@ -82,15 +83,22 @@ function buildTruckAndYard(ctx) {
   // woodpile, chopping block, fire ring, outhouse
   const cf = POI.cabin.frame;
   const y = new GeoBuilder();
-  for (let r = 0; r < 4; r++) for (let i = 0; i < 9 - r; i++) {
-    const p0 = cf.toWorld(-5.3 + 0.08 * r, 0.15 + r * 0.26, -3 + i * 0.27 + r * 0.13);
-    const p1 = p0.clone().add(V(Math.cos(cf.rot), 0, -Math.sin(cf.rot)).multiplyScalar(-0.7));
-    y.beam(p0, p1, 0.24, (i + r) % 2 ? PAL.log : PAL.logEnd, null, 6);
+  const rng = makeRng(4417);
+  const M = (x, yy, z, rx, ry, rz) => new THREE.Matrix4().compose(V(x, yy, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(1, 1, 1));
+  // a loose heap of split firewood against the west wall, a few unsplit rounds waiting beside it
+  const hc = cf.toWorld(-5.75, 0, -1.7);
+  woodHeap(y, rng, hc.x, hc.z, heightAt, 1.05, 0.8, 95);
+  ctx.colliders.addCircle(hc.x, hc.z, 0.95);
+  for (let i = 0; i < 4; i++) {
+    const p = cf.toWorld(-6.6 + (i % 2) * 0.5, 0, 0.2 + i * 0.32);
+    logRound(y, M(p.x, heightAt(p.x, p.z) + (i === 3 ? 0.42 : 0.19), p.z, i === 3 ? 0.3 : -Math.PI / 2, rng() * 6, 0), rng, 0.4, 0.13 + rng() * 0.05, 9);
   }
-  const cb = cf.toWorld(-6, 0, 1.5);
-  y.cylAt(0.32, 0.36, 0.55, 10, cb.x, heightAt(cb.x, cb.z) + 0.27, cb.z, PAL.log);
-  POI.chop = { x: cb.x, z: cb.z, y: heightAt(cb.x, cb.z) };
-  y.beam(V(cb.x, cb.y + 0.6, cb.z), V(cb.x + 0.3, cb.y + 1.15, cb.z + 0.2), 0.04, PAL.plank);
+  // chopping block: a big weathered round, sunk a little into the ground, its top scored by old cuts
+  const cb = cf.toWorld(-6, 0, 1.5), gy = heightAt(cb.x, cb.z);
+  logRound(y, M(cb.x, gy + 0.2, cb.z, -Math.PI / 2, 0.3, 0), rng, 0.5, 0.34, 11);
+  for (let i = 0; i < 7; i++) y.boxAt(0.16 + rng() * 0.12, 0.006, 0.008, cb.x + (rng() - 0.5) * 0.25, gy + 0.453, cb.z + (rng() - 0.5) * 0.25, C('#5a4028'), rng() * 3.14);
+  POI.chop = { x: cb.x, z: cb.z, y: gy, top: gy + 0.45 };
+  chips(y, rng, cb.x, cb.z, heightAt, 1.5, 70);
   ctx.colliders.addCircle(cb.x, cb.z, 0.4);
   // fire ring
   const fr = cf.toWorld(3.5, 0, 12);
@@ -579,20 +587,27 @@ function buildRoadGate(ctx) {
   const P = POI.trailhead;
   const f = frameAt(P.x - 18, P.z + 20, 0.75);
   const b = new GeoBuilder();
-  b.boxAt(0.25, 1.2, 0.25, -3, 0.6, 0, PAL.metal, 0, 0, 0, f.m);
-  b.boxAt(0.25, 1.2, 0.25, 3, 0.6, 0, PAL.metal, 0, 0, 0, f.m);
-  b.boxAt(6.2, 0.12, 0.12, 0, 1.0, 0, C('#c8b030'), 0, 0, 0, f.m);
-  for (let i = 0; i < 6; i++) b.boxAt(0.4, 0.13, 0.13, -2.5 + i, 1.0, 0.01, i % 2 ? PAL.black : C('#c8b030'), 0, 0, 0, f.m);
-  // washed-out road debris
-  for (let i = 0; i < 6; i++) b.beam(f.toWorld(-4 + i * 1.6, 0.3, 3 + (i % 2)), f.toWorld(-3 + i * 1.6, 0.4, 6 + (i % 3)), 0.5, PAL.log, null, 7);
+  // the road slopes across the gate: each post stands on its own ground (sunk 0.5 m into it) and the bar runs between them
+  const gy = (lx, lz = 0) => { const w = f.toWorld(lx, 0, lz); return heightAt(w.x, w.z) - f.y; };
+  const gL = gy(-3), gR = gy(3), yellow = C('#c8b030');
+  for (const [x, g] of [[-3, gL], [3, gR]]) b.boxAt(0.25, 1.75, 0.25, x, g + 0.375, 0, PAL.metal, 0, 0, 0, f.m);
+  const bar = (u) => V(-3 + u * 6.1, gL + (gR - gL) * u + 1.0, 0); // u 0..1 along the bar (local)
+  b.beam(f.toWorld(...bar(0).toArray()), f.toWorld(...bar(1).toArray()), 0.07, yellow, null, 4);
+  for (let i = 0; i < 6; i++) if (i % 2) b.beam(f.toWorld(...bar((0.5 + i) / 6.1 - 0.033).toArray()), f.toWorld(...bar((0.5 + i) / 6.1 + 0.033).toArray()), 0.075, PAL.black, null, 4);
+  // washed-out road debris, resting on the ground
+  for (let i = 0; i < 6; i++) {
+    const a = [-4 + i * 1.6, 3 + (i % 2)], c = [-3 + i * 1.6, 6 + (i % 3)];
+    b.beam(f.toWorld(a[0], gy(a[0], a[1]) + 0.22, a[1]), f.toWorld(c[0], gy(c[0], c[1]) + 0.22, c[1]), 0.5, PAL.log, null, 7);
+  }
   ctx.addMesh(b);
+  const mid = (gL + gR) / 2;
   const tex = textTexture([{ t: 'ROAD CLOSED', size: 52 }, { t: 'WASHOUT AHEAD', size: 30 }], { w: 512, h: 200, bg: '#e8e0c8', fg: '#1a1a1a', border: '#d0302a' });
-  signBoard(ctx.root, tex, f, 0, 1.5, 0, 0, 1.4, 0.55, { d: 0.035, back: true, edge: '#d8d0b8' });
+  signBoard(ctx.root, tex, f, 0, mid + 1.5, 0, 0, 1.4, 0.55, { d: 0.035, back: true, edge: '#d8d0b8' });
   const gb = new GeoBuilder();
-  for (const x of [-0.45, 0.45]) gb.boxAt(0.05, 0.22, 0.03, x, 1.13, 0, PAL.metal, 0, 0, 0, f.m);
+  for (const x of [-0.45, 0.45]) gb.boxAt(0.05, 0.22, 0.03, x, gL + (gR - gL) * ((x + 3) / 6.1) + 1.13, 0, PAL.metal, 0, 0, 0, f.m);
   ctx.addMesh(gb);
-  ctx.box(f, 0, 0, 3.2, 0.2, 0, -1, 1.2, { walk: false });
-  ctx.interact('road_gate', f.toWorld(0, 1.2, -0.8), { label: 'Read sign', radius: 2.5, report: true });
+  ctx.box(f, 0, 0, 3.2, 0.2, 0, Math.min(gL, gR) - 1, Math.max(gL, gR) + 1.2, { walk: false });
+  ctx.interact('road_gate', f.toWorld(0, mid + 1.2, -0.8), { label: 'Read sign', radius: 2.5, report: true });
   // kiosk board
   const kf = frameAt(P.x + 6, P.z - 4, 0.75 + Math.PI);
   const k = new GeoBuilder();

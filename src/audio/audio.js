@@ -283,7 +283,11 @@ export class AudioEngine {
   footstep(surface, strength = 1) {
     const name = this.index['step_' + surface] ? 'step_' + surface : 'step_dirt';
     this.play(name, { gain: 0.24 * strength * rand(0.8, 1.05), jitter: 0.05, send: 0.4 });
+    // the jacket brushing with each stride (quiet, not every step)
+    if (Math.random() < 0.7) this.play('cloth_walk', { gain: 0.06 * strength * rand(0.7, 1.1), jitter: 0.06, send: 0.1, delay: rand(0.02, 0.12) });
   }
+  // clothes moving: sitting down, getting up, lying back
+  rustle(gain = 1) { this.play('cloth', { gain: 0.4 * gain, jitter: 0.05, send: 0.15 }); }
 
   door(open = true) { this.play(open ? 'door_open' : 'door_close', { gain: open ? 0.45 : 0.6 }); }
   match() { this.play('match', { gain: 0.45 }); }

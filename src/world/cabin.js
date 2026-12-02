@@ -7,6 +7,7 @@ import { PAL, C, V, frameAt, subFrame, logWall, chair, texturedPlane, texturedBo
 import * as T from './textures.js';
 import * as Pp from './papers.js';
 import { dressCabin } from './cabinDress.js';
+import { splitPiece } from './firewood.js';
 
 const FY = 0.6;
 const HW = 3.5, HD = 4.5;
@@ -18,7 +19,7 @@ const roofY = (x) => TOP + RH * (1 - Math.abs(x) / HW);
 export function buildCabin(ctx) {
   const P = POI.cabin;
   const f = frameAt(P.x, P.z, P.rot, P.y);
-  const state = { doorOpen: true, doorAngle: 1.75, lamp: null, deskLamp: false, stove: false, tape: false, coffee: false };
+  const state = { doorOpen: false, doorAngle: 0, lamp: null, deskLamp: false, stove: false, tape: false, coffee: false };
   ctx.dynamic.cabinState = state;
   const b = new GeoBuilder();
   const W = (x, y, z) => f.toWorld(x, y, z);
@@ -150,9 +151,13 @@ export function buildCabin(ctx) {
     b.boxAt(1.6, FY - 0.22 - i * 0.2 + 0.25, 0.3, 0, (FY - 0.25 - i * 0.2 - 0.25) / 2, pz1 + 0.18 + i * 0.32, PAL.plankDark.clone().multiplyScalar(0.8), 0, 0, 0, f.m);
   }
   // porch dressing: firewood stack, mat, broom, lantern bracket
-  for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) {
-    const x = 1.75 + i * 0.17 + (r % 2) * 0.08;
-    b.cylAt(0.08, 0.08, 0.45, 6, x, FY + 0.09 + r * 0.155, HD + 0.42, (i + r) % 3 ? PAL.log : PAL.logEnd.clone().multiplyScalar(0.9), Math.PI / 2, 0, 0, f.m);
+  { // split firewood stacked against the wall: rows of uneven wedges, ends ragged, the top row half used up
+    const M = (x, y, z, rx, ry, rz) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(1, 1, 1)).premultiply(f.m);
+    const rng = ctx.rng;
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 9 - (r === 3 ? 4 : 0); i++) {
+      const x = 1.78 + i * 0.165 + (r % 2) * 0.07 + (rng() - 0.5) * 0.04;
+      splitPiece(b, M(x, FY + 0.085 + r * 0.15 + (rng() - 0.5) * 0.02, HD + 0.42 + (rng() - 0.5) * 0.06, (rng() - 0.5) * 0.1, (rng() - 0.5) * 0.18, rng() * 6.28), rng, 0.4 + rng() * 0.1, 0.085 + rng() * 0.025);
+    }
   }
   b.boxAt(0.9, 0.015, 0.55, 0, FY + 0.01, HD + 0.5, C('#6a5a3a'), 0, 0, 0, f.m);
   b.beam(W(-1.1, FY + 0.02, HD + 0.25), W(-1.0, FY + 1.35, HD + 0.2), 0.03, PAL.plank);
@@ -429,7 +434,13 @@ export function buildCabin(ctx) {
   ctx.root.add(stoveLight);
   // firewood box + poker stand
   b.boxAt(0.52, 0.32, 0.4, SX + 0.0, fy + 0.16, SZ + 0.95, PAL.plankDark, 0, 0, 0, f.m);
-  for (let i = 0; i < 7; i++) b.cylAt(0.055, 0.06, 0.48, 6, SX - 0.18 + (i % 4) * 0.12, fy + 0.34 + Math.floor(i / 4) * 0.09, SZ + 0.95, i % 3 ? PAL.log : PAL.logEnd, Math.PI / 2, 0.05 * i, 0, f.m);
+  { // a jumble of split pine in the box (local axis z of a piece runs along the box: turn it a quarter)
+    const rng = ctx.rng;
+    for (let i = 0; i < 9; i++) {
+      const m = new THREE.Matrix4().compose(V(SX + (rng() - 0.5) * 0.04, fy + 0.3 + Math.floor(i / 4) * 0.075 + rng() * 0.02, SZ + 0.8 + (i % 4) * 0.1 + (rng() - 0.5) * 0.02), new THREE.Quaternion().setFromEuler(new THREE.Euler((rng() - 0.5) * 0.25, Math.PI / 2 + (rng() - 0.5) * 0.3, rng() * 6.28, 'YXZ')), V(1, 1, 1)).premultiply(f.m);
+      splitPiece(b, m, rng, 0.42 + rng() * 0.06, 0.065 + rng() * 0.02);
+    }
+  }
   b.cylAt(0.07, 0.08, 0.02, 10, SX + 0.05, fy + 0.01, SZ - 0.62, PAL.iron, 0, 0, 0, f.m);
   b.cylAt(0.01, 0.01, 0.75, 6, SX + 0.05, fy + 0.38, SZ - 0.62, PAL.iron, 0, 0, 0, f.m);
   for (let i = 0; i < 3; i++) b.beam(W(SX + 0.05, fy + 0.72, SZ - 0.62), W(SX + 0.02 + i * 0.03, fy + 0.05, SZ - 0.62 + (i - 1) * 0.05), 0.012, PAL.iron, null, 4);
@@ -610,7 +621,6 @@ export function buildCabin(ctx) {
   ctx.box(f, -(HW + 0.3 + 0.58) / 2, HD, (HW + 0.3 - 0.58) / 2, wt, 0, FY - 0.1, wtop, { walk: false });
   ctx.box(f, (HW + 0.3 + 0.58) / 2, HD, (HW + 0.3 - 0.58) / 2, wt, 0, FY - 0.1, wtop, { walk: false });
   const doorCol = ctx.box(f, 0, HD - 0.05, 0.56, 0.07, 0, FY - 0.1, FY + 2.1, { walk: false });
-  doorCol.enabled = false;
   for (const s of [-1, 1]) {
     ctx.box(f, s * (1.4 + HW + 0.6) / 2, pz1 - 0.12, (HW + 0.6 - 1.4) / 2, 0.07, 0, FY, FY + 1.0, { walk: false });
     ctx.box(f, s * (HW + 0.6), (pz0 + pz1) / 2, 0.07, (pz1 - pz0) / 2, 0, FY, FY + 1.0, { walk: false });
@@ -667,14 +677,19 @@ export function buildCabin(ctx) {
   ctx.interact('circled_map', cmapMesh.position.clone(), { label: 'Look at the map', radius: 1.6 }).enabled = false;
 
   // free interactions
-  const think = (g, text) => g.dlg.play([{ s: 'T', t: text }]);
+  const think = (g, text) => g.dlg.play([{ s: 'T', t: text }], { interruptible: true });
   const readNote = (g, id) => { g.story.addNote(id); g.ui.showNote(g.notes[id]); g.audio.page(); };
   const doorway = W(0, FY + 1.1, HD), leafMid = V(0.5, 1.05, 0), leafPt = new THREE.Vector3();
   I('door_cabin', 0, FY + 1.1, HD, {
     radius: 2.4, size: 0.42,
     points: () => [doorway, doorMesh.localToWorld(leafPt.copy(leafMid))], // the doorway itself, and the swung leaf
-    labelFn: () => (state.doorOpen ? 'Close the door' : 'Open the door'),
-    onUse: (g) => { state.doorOpen = !state.doorOpen; doorCol.enabled = !state.doorOpen; g.audio.door(state.doorOpen); },
+    // the door stays shut: using it walks you through (open, step through, pull it closed behind you)
+    labelFn: (g) => (state.doorOpen ? 'Close the door' : g.isIndoors() || g.player.pos.distanceTo(W(0, FY, HD - 1)) < g.player.pos.distanceTo(W(0, FY, HD + 1)) ? 'Go outside' : 'Go inside'),
+    onUse: (g) => {
+      if (state.doorOpen) { state.doorOpen = false; g.audio.door(false); if (g.story.s.day === 3) g.story.s.flags.doorShut3 = true; return; }
+      if (g.story.s.day === 3) g.story.s.flags.doorShut3 = true;
+      g.passDoor();
+    },
   });
   I('lantern_cabin', tx, hlY, tz, {
     radius: 2.2,
@@ -752,19 +767,19 @@ export function buildCabin(ctx) {
   let flick = 0;
   ctx.anims.push((dt2, g) => {
     dress.update(g);
-    // door swing
+    // door swing (eased both ways); it only blocks the doorway while shut
     const target = state.doorOpen ? 1.75 : 0;
-    state.doorAngle += (target - state.doorAngle) * Math.min(1, dt2 * 5);
+    state.doorAngle += (target - state.doorAngle) * Math.min(1, dt2 * 5.5);
     doorPivot.rotation.set(0, f.rot + state.doorAngle, 0);
-    const h = g.time.hour;
-    const evening = h > 19.4 || h < 6.4;
+    doorCol.enabled = !state.doorOpen;
     const day = g.story.s.day;
-    const autoLamp = evening || (day === 5 && g.story.s.phase !== 'dawn');
+    // the lantern only burns when someone lit it (on day 5 Sam wakes to the storm with it already lit)
+    const autoLamp = day === 5 && g.story.s.phase !== 'dawn' && g.story.s.phase !== 'ending';
     const lampOn = state.lamp == null ? autoLamp : state.lamp;
     flick += dt2;
     const fl = 1 + Math.sin(flick * 7.3) * 0.03 + Math.sin(flick * 17.1) * 0.02;
     lantern.light.intensity = lampOn ? 7.5 * fl : 0;
-    lanternGlowMat.color.setRGB(lampOn ? 3.2 * fl : 0.42, lampOn ? 2.1 * fl : 0.44, lampOn ? 1.0 : 0.42);
+    lanternGlowMat.color.setRGB(lampOn ? 3.2 * fl : 0.1, lampOn ? 2.1 * fl : 0.1, lampOn ? 1.0 : 0.1);
     lanternGlowMat.opacity = lampOn ? 0.85 : 0.28;
     deskLight.intensity = state.deskLamp ? 2.6 : 0;
     deskBulb.material.color.setRGB(state.deskLamp ? 4 : 0.1, state.deskLamp ? 3.2 : 0.1, state.deskLamp ? 2 : 0.08);
@@ -784,6 +799,7 @@ export function buildCabin(ctx) {
   });
 
   POI.cabin.floorY = FY + f.y;
+  POI.cabin.local = { HD, FY };
   POI.cabin.frame = f;
   POI.cabin.spawn = f.toWorld(0.9, 0, 9.8);
 }

@@ -20,7 +20,10 @@ export const ATMOS = {
   uSkyHorizon: { value: new THREE.Color(0.6, 0.7, 0.8) },
   uNight: { value: 0 },
   uLightning: { value: 0 },
+  uTShadow: { value: null }, // terrain (mountain) shadow toward the sun/moon, see terrainShadow.js
+  uTShadowOn: { value: 0 },
 };
+export const TSHADOW = { half: 700 }; // world area the terrain shadow texture covers (-half..half on x and z)
 
 export const FOG_GLSL = /* glsl */ `
 uniform vec3 uSunDir;
@@ -33,6 +36,13 @@ uniform float uHaze;
 uniform float uVolNear;
 uniform float uLightning;
 uniform float uWet;
+uniform sampler2D uTShadow;
+uniform float uTShadowOn;
+float lqTerrainShadow(vec3 w) {
+  vec2 uv = (w.xz + ${TSHADOW.half.toFixed(1)}) / ${(TSHADOW.half * 2).toFixed(1)};
+  if (uTShadowOn < 0.5 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 1.0;
+  return texture2D(uTShadow, uv).r;
+}
 vec3 lqApplyFog(vec3 col, vec3 wpos) {
   col *= 1.0 - uWet * 0.14; // rain-darkened surfaces
   vec3 ro = cameraPosition;
@@ -68,6 +78,15 @@ export function installAtmosphere() {
   varying vec3 vFogWorldPos;
   ${FOG_GLSL}
 #endif`;
+  // the sun/moon is also blocked by the mountains: scale the directional light by the terrain shadow
+  C.lights_fragment_begin = C.lights_fragment_begin.replace(
+    'getDirectionalLightInfo( directionalLight, directLight );',
+    `getDirectionalLightInfo( directionalLight, directLight );
+		#ifdef USE_FOG
+		directLight.color *= lqTerrainShadow( vFogWorldPos );
+		#endif`,
+  );
+  if (!C.lights_fragment_begin.includes('lqTerrainShadow')) console.warn('terrain shadow: lights chunk patch did not apply');
   C.fog_fragment = `#ifdef USE_FOG
   gl_FragColor.rgb = lqApplyFog(gl_FragColor.rgb, vFogWorldPos);
 #endif`;

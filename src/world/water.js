@@ -148,7 +148,11 @@ void main() {
   float sdl = max(dot(R, uLightDir), 0.0);
   float glint = pow(sdl, 900.0) * 9.0 + pow(sdl, 90.0) * 0.35;
   float sparkle = step(0.93, hh(floor(p * 9.0) + floor(uTime * 6.0))) * pow(sdl, 24.0) * 2.5 * (1.0 - smoothstep(20.0, 120.0, dist));
-  col += uSunColor * (glint + sparkle) * (1.0 - uNight * 0.7);
+  float tsh = 1.0;
+#ifdef USE_FOG
+  tsh = lqTerrainShadow(vWorld); // no sun glitter when the sun is behind the ridge
+#endif
+  col += uSunColor * (glint + sparkle) * (1.0 - uNight * 0.7) * tsh;
   // shoreline: foam lines that wash in and fade, plus creek white-water
   float shoreBand = smoothstep(0.6, 0.0, depth);
   float wash = 0.5 + 0.5 * sin(depth * 18.0 - uTime * 1.3 + vn(p * 0.4) * 6.0);

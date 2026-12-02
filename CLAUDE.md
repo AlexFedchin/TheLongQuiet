@@ -19,6 +19,16 @@ Every run writes `%APPDATA%\The Long Quiet\logs\session-*.log` (test/capture run
 
 Main beats are in `src/story/script.js` + `story.js`; side content in `src/story/side.js` (June's walk-and-talk `BANTER`, wildlife log, Lily's five treasures + her map in the cabin trunk, POI thoughts/reports, weather station, evening chores) with set pieces in `src/world/pois.js` (`CLEARINGS` in layout.js keep trees off them). Days don't end at noon any more: when the day's work is done in daylight the objective becomes free time (`rest2..4`), and the bed / porch rocker pass time to evening (`restTarget`, `passTime`). Sleep is only allowed in the evening (`canSleep`).
 
+## Story clock, dialogue rules, door, animations
+
+- **Time follows the plot**, not real time: `Story.timeWindow()` gives the hour window of the current step (day + objective/phase); `TimeOfDay.advance` runs at 1 game min/s inside it, waits at its end, and eases forward to the start of a later window. Debug captures clear it (`time.plot = null`). New story steps need a window there.
+- **Dialogue**: story beats `say()` queue up; player-triggered lines use `remark()` / `dlg.play(lines, { interruptible: true })`: they cut off the previous remark, are skipped during a story conversation, and the same one is refused twice in a row (60 s). Reports check `dlg.canInterrupt()`.
+- **Pause** (`setPaused` in timing.js) freezes `wait`/`gameNow`, so dialogue and story timers stop with the Esc menu. Use `gameWait`/`wait`, never raw `setTimeout`, for anything story-timed.
+- **Cabin door** is always shut; using it plays `Game.passDoor()` (open, walk through, pull it closed). Day 3 finds it standing open (`applyEnvironment`). Cabin lamps never auto-light (except day 5) and reset each morning.
+- **Camera animations**: `Game.cameraPath(keys)` (spline eye/look/up + monotone timing) for bed, wake, sit/stand, door; `sfxAt(t, name)` for timed foley (`cloth`, `groan`, `yawn`, `bed_creak`...).
+- **Terrain shadow** (`src/engine/terrainShadow.js`): the rim blocks the low sun/moon (height-field march into a texture, applied in the patched lights chunk and the volumetric pass). The volumetric light is blurred/upsampled depth-aware (no halos around silhouettes).
+- Animation captures: `node scripts/dev/snaps.mjs name "debug&...&passdoor=3000" 3300,3700` (screenshots at exact ms after staging; staging params `holde`, `passdoor`, `sit`+`sitat`, `sleep`, `wake`, `stovelit`, `lookat=<poi>`); `python scripts/dev/grid.py out.png cols imgs...` for an unlabelled frame strip.
+
 ## Gotchas learned the hard way
 
 - three.js caches shader programs by `onBeforeCompile.toString()`. Any material patched via `onBeforeCompile` whose source text is shared must set `customProgramCacheKey` (see grass.js, vegetation.js, terrain.js, `patchMaterial` in atmosphere.js) — otherwise materials silently share the wrong shader.

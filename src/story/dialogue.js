@@ -1,5 +1,5 @@
 // Plays dialogue line arrays: subtitles + radio sfx + recorded voices + choices.
-import { wait, TIMING } from '../engine/timing.js';
+import { wait, TIMING, gameNow } from '../engine/timing.js';
 import { log } from '../log.js';
 const NAMES = { J: 'June', S: 'You', D: '???', T: '', N: '' };
 
@@ -17,20 +17,48 @@ export class Dialogue {
     });
   }
 
-  play(lines) {
+  // Play a list of lines. Story beats queue up behind each other. Lines the player triggers (a thought about something
+  // they looked at, a report to June) pass { interruptible: true }: they cut off whatever interruptible line is playing
+  // instead of queueing behind it, are skipped while a story conversation is on, and the same one can't be triggered
+  // twice in a row. Resolves when the lines are done (or were cut off / refused).
+  play(lines, opts = {}) {
     return new Promise((resolve) => {
-      this.queue.push({ lines, resolve });
+      const item = { lines, resolve, interruptible: !!opts.interruptible, key: opts.key || lines.map((l) => l.t || '').join('|') };
+      if (item.interruptible) {
+        if (this.busy && this.cur && !this.cur.interruptible) { log('SAY', 'player line skipped: a story conversation is playing', item.key.slice(0, 60)); resolve(false); return; }
+        if (!this.canRepeat(item.key)) { log('SAY', 'player line refused: same as the last one', item.key.slice(0, 60)); resolve(false); return; }
+        this.queue = this.queue.filter((q) => { if (q.interruptible) q.resolve(false); return !q.interruptible; });
+        if (this.busy && this.cur) this.abortCurrent();
+        this.queue.unshift(item);
+      } else this.queue.push(item);
       if (!this.busy) this.pump();
     });
+  }
+
+  // the same player-triggered lines can't play twice in a row (until something else was said, or a minute passed)
+  canRepeat(key) { return !(this.last && this.last.key === key && gameNow() - this.last.t < 60000); }
+  // true when nothing is playing, or only a player-triggered line that a new one may cut off
+  canInterrupt() { return !this.busy || !!(this.cur && this.cur.interruptible); }
+
+  abortCurrent() {
+    const c = this.cur;
+    if (!c || c.aborted) return;
+    c.aborted = true;
+    if (this.handle) { this.handle.stop(); this.handle = null; }
+    this.ui.subtitle(null);
+    log('SAY', 'cut off by a new line');
   }
 
   async pump() {
     this.busy = true;
     while (this.queue.length) {
-      const { lines, resolve } = this.queue.shift();
-      await this.runLines(lines);
-      await this.closeRadio();
-      resolve();
+      const item = this.queue.shift();
+      this.cur = item;
+      this.last = { key: item.key, t: gameNow() };
+      await this.runLines(item.lines);
+      if (!item.aborted || !this.queue.length || !this.queue[0].interruptible) await this.closeRadio();
+      this.cur = null;
+      item.resolve(!item.aborted);
     }
     this.busy = false;
   }
@@ -58,7 +86,9 @@ export class Dialogue {
       walk(lines);
       this.voices.prefetch(flat);
     }
+    const item = this.cur;
     for (const line of lines) {
+      if (item && item.aborted) return;
       if (line.choice) { await this.runChoice(line); continue; }
       await this.line(line);
     }
@@ -66,6 +96,8 @@ export class Dialogue {
 
   async line(l) {
     const speaker = l.s;
+    const item = this.cur;
+    const cut = () => !!(item && item.aborted);
     const radio = speaker === 'J' || speaker === 'S';
     if (radio && this.story.s.inv.radio) await this.openRadio();
     else await this.closeRadio();
@@ -79,20 +111,25 @@ export class Dialogue {
       if (buf) {
         // June and Daniel come through the radio; Sam is heard dry (his own voice), his thoughts close and intimate
         const mode = speaker === 'J' ? (l.radio === 'weak' ? 'weak' : 'radio') : speaker === 'D' ? (l.radio === 'tape' ? 'tape' : 'transmission') : speaker === 'T' ? 'thought' : 'dry';
+        if (cut()) return;
         handle = this.voices.play(buf, mode);
+        this.handle = handle;
       }
     }
     if (!TIMING.fast) log('SAY', `${speaker}: ${l.t.length > 90 ? l.t.slice(0, 88) + '…' : l.t}`, this.voices && this.voices.has(speaker, l.t) ? (handle ? undefined : 'voice not ready in time') : 'no recording');
     if (speaker === 'D') this.audio.setStatic(handle ? 0.45 : 0.9, 0.2);
     const dur = handle ? (handle.dur + 0.45) / 0.65 : Math.max(2.2, l.t.length * 0.055 + 1.1, voiceDur + 0.6) * TIMING.scale;
     this.skip = false;
-    await this.ui.typeSubtitle(speaker, NAMES[speaker], l.t, l.radio, () => this.skip);
-    const t0 = performance.now();
+    await this.ui.typeSubtitle(speaker, NAMES[speaker], l.t, l.radio, () => this.skip || cut());
+    // hold the line for its length in unpaused time (the Esc menu freezes this along with the voice)
+    const t0 = gameNow();
     this.skip = false;
-    while ((performance.now() - t0) / 1000 < dur * 0.65) {
-      if (this.skip) { if (handle) handle.stop(); break; }
+    while ((gameNow() - t0) / 1000 < dur * 0.65) {
+      if (this.skip || cut()) { if (handle) handle.stop(); break; }
       await wait(0.05);
     }
+    if (this.handle === handle) this.handle = null;
+    if (cut()) return;
     this.ui.subtitle(null);
     if (speaker === 'D') this.audio.setStatic(0.5, 0.4);
     await wait(0.28);

@@ -149,9 +149,9 @@ export function dressCabin(ctx, f, K) {
   texturedBox(root, Pp.ragRug(), f, 1.15, 0.008, 0.62, -1.95, fy + 0.008, -3.05, Math.PI / 2 + 0.04, 0, 0, C('#a89a88'));
 
   // ================================================================= DRYING POLE over the stove: socks, flannel shirt, towel
-  const pz = -1.98, py = fy + 2.06;
+  const pz = -2.3, py = fy + 2.06; // right under the tie beam, so the cords hang straight down
   b.cylAt(0.016, 0.016, 1.35, 8, -2.6, py, pz, C('#8a6a44'), 0, 0, Math.PI / 2, f.m);
-  for (const x of [-3.18, -2.02]) b.beam(W(x, py, pz), W(x, TOP - 0.03, -2.3), 0.008, PAL.rope, null, 4);
+  for (const x of [-3.18, -2.02]) b.beam(W(x, py, pz), W(x, TOP - 0.04, pz), 0.008, PAL.rope, null, 4);
   const sock = (x, col, cuff) => {
     b.boxAt(0.095, 0.28, 0.022, x, py - 0.15, pz + 0.02, col, 0, 0, 0, f.m); // leg, front of the pole
     b.boxAt(0.095, 0.16, 0.022, x, py - 0.08, pz - 0.02, col, 0, 0, 0, f.m); // cuff end, back of the pole

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 // Automated, silent playthrough of the whole story (open the game with #autotest).
 // Drives the real interaction/story code at fast-forward speed and logs [TEST] lines.
-import { TIMING } from './engine/timing.js';
+import { TIMING, wait, setPaused } from './engine/timing.js';
 import { POI } from './world/layout.js';
 import { listSaves, writeSave, readSave } from './save.js';
 
@@ -128,33 +128,53 @@ export async function runAutotest(game) {
     expect(await walkTo(0.05, 8.7), 'walk to the foot of the porch steps');
     expect(await walkTo(0, 6.4), 'climb the steps onto the porch');
     expect(await walkTo(0, 5.2), 'walk to the door');
-    expect(await walkTo(0, 3.4), 'walk through the open doorway');
-    expect(game.indoor > 0.5, 'player is detected indoors');
+    const st = game.world.dynamic.cabinState;
+    const doorItem = game.world.interactables.find((i) => i.id === 'door_cabin');
+    const lz = () => { const f = POI.cabin.frame, dx = game.player.pos.x - f.x, dz = game.player.pos.z - f.z; return dx * Math.sin(f.rot) + dz * Math.cos(f.rot); };
+    expect(!st.doorOpen, 'the cabin door is shut');
+    expect(!(await walkTo(0, 3.4, 3)), 'the shut door blocks the way in');
+    expect(doorItem.labelFn(game) === 'Go inside', 'from the porch the door offers "Go inside" (' + doorItem.labelFn(game) + ')');
+    await game.passDoor();
+    await frames(3);
+    expect(game.indoor > 0.5 && lz() < POI.cabin.local.HD, 'went in through the door');
+    expect(!st.doorOpen && game.state === 'play', 'the door is shut behind you, control is back');
     expect(await walkTo(-0.6, 0.2), 'walk past the table and armchair');
     expect(await walkTo(-1.6, -2.4), 'reach the bedside');
     expect(await walkTo(1.4, -2.7), 'reach the radio desk');
     expect(await walkTo(2.3, 0.0), 'reach the kitchen counter');
     expect(await walkTo(2.25, 2.9), 'walk around the dining table');
     expect(await walkTo(0, 3.4), 'walk back to the door');
-    expect(await walkTo(0, 6.0), 'walk out onto the porch');
+    expect(doorItem.labelFn(game) === 'Go outside', 'inside, the door offers "Go outside"');
+    await game.passDoor();
+    await frames(3);
+    expect(lz() > POI.cabin.local.HD && !st.doorOpen, 'went out onto the porch, door shut again');
     expect(await walkTo(0.05, 9.0), 'walk down the steps');
     expect(await walkTo(0, 6.0), 'walk back up');
-    game.world.dynamic.cabinState.doorOpen = false;
-    game.colliders.boxes.forEach(() => {});
-    const doorItem = game.world.interactables.find((i) => i.id === 'door_cabin');
-    doorItem.onUse(game, doorItem); doorItem.onUse(game, doorItem); // close via the real handler (toggle twice from forced state)
-    expect(!game.world.dynamic.cabinState.doorOpen, 'door is closed');
-    expect(!(await walkTo(0, 3.4, 3)), 'closed door blocks the way in');
-    doorItem.onUse(game, doorItem);
-    expect(await walkTo(0, 3.4), 'open door lets you back in');
+    await game.passDoor();
+    await frames(3);
+    expect(game.indoor > 0.5, 'back inside');
     TIMING.scale = 0.01;
     log('--- Cabin interactions');
-    const st = game.world.dynamic.cabinState;
-    const door0 = st.doorOpen;
-    await act('door_cabin');
-    expect(st.doorOpen !== door0, 'door toggles');
-    await act('door_cabin');
-    expect(st.doorOpen === door0, 'door toggles back');
+    expect(!st.doorOpen, 'the door stays shut');
+    { // player-triggered lines: a new one cuts off the last, the same one can't play twice in a row, story beats aren't cut
+      const L = (t) => [{ s: 'T', t }];
+      const p1 = game.dlg.play(L('Test thought one.'), { interruptible: true });
+      const p2 = game.dlg.play(L('Test thought two.'), { interruptible: true });
+      expect((await p1) === false && (await p2) === true, 'a new remark cuts off the one playing');
+      expect((await game.dlg.play(L('Test thought two.'), { interruptible: true })) === false, 'the same remark is refused right after');
+      const beat = game.dlg.play(L('Test story beat.'));
+      const p3 = game.dlg.play(L('Test thought three.'), { interruptible: true });
+      expect((await beat) === true && (await p3) === false, 'a remark does not cut off a story beat (it is skipped)');
+      // the Esc menu freezes story/dialogue timers
+      let fired = false;
+      setPaused(true);
+      wait(10).then(() => { fired = true; });
+      await tick(250);
+      const frozen = !fired;
+      setPaused(false);
+      await tick(250);
+      expect(frozen && fired, 'story timers stop while paused and resume after');
+    }
     await act('desk_lamp'); expect(st.deskLamp, 'desk lamp switches on');
     await act('stove'); expect(st.stove, 'stove lights');
     await act('lantern_cabin'); expect(st.lamp !== null, 'lantern responds');
@@ -171,6 +191,13 @@ export async function runAutotest(game) {
     for (const k of ['radio', 'map', 'flashlight']) await act('pickup_' + k);
     expect(S.s.inv.radio && S.s.inv.map && S.s.inv.flashlight, 'took radio, map and flashlight');
     await until(() => S.s.phase === 'toA', 'June calls, relay A assigned');
+    { // story clock: on the way to relay A the afternoon runs no later than 18:06, however long the walk takes
+      const w = S.timeWindow();
+      expect(w && w.from === 16.6 && w.to === 18.1, 'relay A happens between 16:36 and 18:06');
+      const h0 = game.time.hour; game.time.hour = 18.1; game.time.advance(30);
+      expect(Math.abs(game.time.hour - 18.1) < 1e-6, 'the clock waits at the end of the step (hour ' + game.time.hour.toFixed(2) + ')');
+      game.time.hour = h0;
+    }
     await goTo(POI.birchMeadow.x, POI.birchMeadow.z);
     await until(() => S.s.zones.includes('aspens'), 'aspen conversation triggers');
     await idle();
@@ -294,6 +321,7 @@ export async function runAutotest(game) {
     expect(game.world.dynamic.cabin_mess.visible, 'cabin has been ransacked');
     await goTo(POI.cabin.spawn.x, POI.cabin.spawn.z);
     await until(() => S.s.phase === 'mess3', 'notice the open door');
+    expect(st.doorOpen, 'day 3: the door is found standing open');
     await idle();
     await act('circled_map');
     await until(() => S.s.phase === 'sleep3', 'June: lock the door');

@@ -55,8 +55,8 @@ export class PlayerController {
     });
   }
 
-  lock() { if (document.pointerLockElement !== this.dom) this.dom.requestPointerLock?.()?.catch?.(() => {}); }
-  unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+  lock() { if (document.pointerLockElement !== this.dom) { this.lockT = performance.now(); this.dom.requestPointerLock?.()?.catch?.(() => {}); } }
+  unlock() { if (document.pointerLockElement) { this.unlockT = performance.now(); document.exitPointerLock(); } }
 
   setFlashlight(on) {
     this.flashOn = on && this.hasFlashlight;
@@ -107,7 +107,7 @@ export class PlayerController {
   update(dt) {
     const k = this.keys;
     if (this.seat) {
-      if (this.enabled && (k.KeyW || k.KeyA || k.KeyS || k.KeyD || k.Space)) this.stand();
+      if (this.enabled && (k.KeyW || k.KeyA || k.KeyS || k.KeyD || k.Space)) { if (this.onStandUp) this.onStandUp(); else this.stand(); }
       else {
         const cam = this.camera;
         const breathe = Math.sin(performance.now() * 0.0011) * 0.006;

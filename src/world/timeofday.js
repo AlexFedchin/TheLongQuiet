@@ -1,6 +1,7 @@
 // Day/night cycle + weather. Drives lights, fog, sky and grading every frame.
 import * as THREE from 'three';
 import { ATMOS } from '../engine/atmosphere.js';
+import { TIMING } from '../engine/timing.js';
 
 const C = (h) => new THREE.Color(h); // sRGB hex -> linear (ColorManagement enabled)
 
@@ -48,6 +49,10 @@ export class TimeOfDay {
     this.hour = 15.5;
     this.speed = 1 / 60; // game hours per real second (1 game minute per second)
     this.paused = false;
+    // Story clock: when set, returns the hour window {from, to} the current story step takes place in. Time runs
+    // naturally inside it and stops at `to`, so the light matches the plot however long the player takes; a step that
+    // starts later than the clock fast-forwards the sky to `from` over a few seconds.
+    this.plot = null;
     this.weatherName = 'clear';
     this.w = { ...WEATHER.clear };
     this.wTarget = { ...WEATHER.clear };
@@ -99,8 +104,22 @@ export class TimeOfDay {
     return c;
   }
 
+  // advance the clock by dt seconds, following the story window when there is one
+  advance(dt) {
+    const w = this.plot && this.plot();
+    if (!w) { this.hour = (this.hour + dt * this.speed) % 24; return; }
+    const fwd = (a, b) => (((b - a) % 24) + 24) % 24; // hours forward from a to b
+    const h = this.hour, len = fwd(w.from, w.to);
+    if (fwd(w.from, h) <= len) { this.hour = (h + Math.min(dt * this.speed, fwd(h, w.to))) % 24; return; } // inside: natural pace, hold at `to`
+    const ahead = fwd(h, w.from);
+    if (ahead > 12) return; // the clock is already past this step's window (e.g. after resting): never wind it back
+    // catch up: eased, about 1 game hour per 5 s, faster for long gaps; instant while the automated test fast-forwards
+    const step = TIMING.fast ? ahead : Math.min(ahead, dt * Math.max(0.04, Math.min(0.6, ahead * 0.35)));
+    this.hour = (h + step) % 24;
+  }
+
   update(dt, camPos) {
-    if (!this.paused) this.hour = (this.hour + dt * this.speed) % 24;
+    if (!this.paused) this.advance(dt);
     const h = this.hour;
     // weather blend
     const k = 1 - Math.exp(-dt * 0.25);
@@ -110,12 +129,15 @@ export class TimeOfDay {
     // sun path (sunrise ~5:45, sunset ~20:15)
     const a = ((h - 5.75) / 14.5) * Math.PI;
     this.sunDir.set(Math.cos(a), Math.sin(a) * 0.9, 0.42).normalize();
-    const am = ((h - 19.0) / 13.0) * Math.PI;
-    this.moonDir.set(Math.cos(am) * 0.9, Math.sin(am) * 0.75, -0.35).normalize();
+    // the moon rises in the east around 21:40 and climbs slowly; it sets mid-morning
+    const am = ((h - 21.7) / 13.0) * Math.PI;
+    this.moonDir.set(Math.cos(am) * 0.9, Math.sin(am) * 0.75 - 0.02, -0.35).normalize();
 
     const c = this.sample(h);
     const sunUp = THREE.MathUtils.smoothstep(this.sunDir.y, -0.04, 0.06);
-    const moonUp = THREE.MathUtils.smoothstep(this.moonDir.y, 0.0, 0.15) * (1 - sunUp);
+    // moonlight grows with altitude (dim and reddened air near the horizon), the disc fades in as it clears the horizon
+    const moonRise = THREE.MathUtils.smoothstep(this.moonDir.y, -0.03, 0.08);
+    const moonUp = THREE.MathUtils.smoothstep(this.moonDir.y, 0.0, 0.45) * (1 - sunUp);
     const night = 1 - THREE.MathUtils.smoothstep(this.sunDir.y, -0.18, 0.02);
     ATMOS.uNight.value = night;
 
@@ -130,7 +152,7 @@ export class TimeOfDay {
     // which body lights the world
     const useMoon = this.sunDir.y < -0.02;
     const lightDir = useMoon ? this.moonDir : this.sunDir;
-    let li = useMoon ? 0.28 * moonUp : c.sunI * sunUp;
+    let li = useMoon ? 0.17 * moonUp : c.sunI * sunUp;
     li *= 1 - oc * 0.85;
     li *= 1 - this.indoor * 0.0;
     ATMOS.uSunDir.value.copy(this.sunDir.y > -0.25 ? this.sunDir : this.moonDir);
@@ -148,7 +170,7 @@ export class TimeOfDay {
 
     this.hemi.color.copy(c.hemiSky);
     this.hemi.groundColor.copy(c.hemiGround);
-    this.hemi.intensity = c.hemiI * 1.7 * (1 - oc * 0.2) * (1 - this.indoor * 0.25) * (1 - this.mine * 0.985) + this.lightningFlash * 1.4;
+    this.hemi.intensity = c.hemiI * 1.7 * (1 - night * 0.1) * (1 - oc * 0.2) * (1 - this.indoor * 0.25) * (1 - this.mine * 0.985) + this.lightningFlash * 1.4;
 
     ATMOS.uSkyTop.value.copy(c.skyTop);
     ATMOS.uSkyHorizon.value.copy(c.skyHor);
@@ -166,7 +188,7 @@ export class TimeOfDay {
     const su = this.sky.uniforms;
     su.uMoonDir.value.copy(this.moonDir);
     su.uSunVis.value = sunUp * (1 - oc);
-    su.uMoonVis.value = moonUp * (1 - oc * 0.9);
+    su.uMoonVis.value = moonRise * (1 - sunUp * 0.8) * (1 - oc * 0.9);
     su.uStars.value = night * (1 - w.cover * 0.85);
     su.uCloudCover.value = w.cover;
     su.uSunDisc.value.copy(c.sun).multiplyScalar(1.4);
@@ -177,11 +199,11 @@ export class TimeOfDay {
     const R = this.renderer;
     const golden = 1 - THREE.MathUtils.smoothstep(this.sunDir.y, 0.15, 0.55);
     R.vol.uLightColor.value.copy(lightColor).multiplyScalar(li);
-    R.vol.uDensity.value = (0.0035 + golden * 0.006 + night * 0.012) * w.vol * (1 - this.indoor * 0.6);
+    R.vol.uDensity.value = (0.0035 + golden * 0.006 + night * 0.004) * w.vol * (1 - this.indoor * 0.6);
     R.vol.uFalloff.value = 0.025;
     R.vol.uBase.value = camPos.y - 10;
-    R.post.uExposure.value = 1.0 + night * 0.9;
-    R.post.uShadowTint.value.setRGB(0.012 + night * 0.004, 0.02 + night * 0.01, 0.045 + night * 0.03);
+    R.post.uExposure.value = 1.0 + night * 0.55;
+    R.post.uShadowTint.value.setRGB(0.012 - night * 0.004, 0.02 - night * 0.004, 0.045 + night * 0.005);
     R.post.uHighTint.value.setRGB(1.03 + golden * 0.03, 1.0, 0.95 - golden * 0.04);
     R.post.uSaturation.value = 1.1 - oc * 0.25;
 

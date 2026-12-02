@@ -6,7 +6,7 @@ import { PAL, C, V, frameAt, subFrame, chair, texturedPlane } from './propkit.js
 import * as T from './textures.js';
 import { withArt } from './textures.js';
 
-const think = (g, text) => g.dlg.play([{ s: 'T', t: text }]);
+const think = (g, text) => g.dlg.play([{ s: 'T', t: text }], { interruptible: true });
 
 // ====================================================================== DAM CONTROL HOUSE
 export function buildDamHouse(ctx) {

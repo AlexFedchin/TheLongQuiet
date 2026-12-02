@@ -35,8 +35,9 @@ import { ANIMAL_NAMES } from './story/side.js';
 import { Music } from './audio/music.js';
 import { VoiceBank } from './audio/voice.js';
 import { playIntro, holdShot } from './cinematic.js';
-import { TIMING } from './engine/timing.js';
+import { TIMING, setPaused, wait as gameWait } from './engine/timing.js';
 import { runAutotest } from './autotest.js';
+import { createTerrainShadow } from './engine/terrainShadow.js';
 import { listSaves, writeSave, readSave, latestSave, loadSettings, saveSettings } from './save.js';
 
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -78,6 +79,7 @@ class Game {
     this.ui.progress(0.35, 'Filling the lakes');
     await frame();
     const tex = createGroundTextures();
+    this.tshadow = createTerrainShadow(this.renderer.r, tex.hTex, terrain.sampleHeight, q === 'low' ? 512 : 1024);
     this.water = createWater(tex.hTex);
     this.water.reflector.enabled = q !== 'low';
     this.scene.add(this.water.group);
@@ -115,9 +117,11 @@ class Game {
     this.ui.onNoteClosed = () => { if (this.state === 'play' && !this.ui.journalOpen && !this.ui.mapOpen) this.player.lock(); };
     this.story = new Story(this);
     setLogContext(() => (this.state === 'title' ? { day: '-', hour: this.time.hour, phase: 'title' } : { day: this.story.s.day, hour: this.time.hour, phase: this.story.s.phase }));
+    this.time.plot = () => this.story.timeWindow(); // the clock follows the story (cleared in debug captures)
     this.dlg = new Dialogue(this.ui, this.audio, this.story);
     this.dlg.voices = new VoiceBank(this.audio);
     this.player.onStep = (s, k) => this.audio.footstep(s, k);
+    this.player.onStandUp = () => this.standUp();
     this.player.brushFn = (x, z) => this.veg.brushAt(x, z);
     this.player.onBrush = (amt, fast) => this.audio.play('brush', { gain: (0.18 + amt * 0.3) * (fast ? 1.25 : 1), rate: 0.9 + Math.random() * 0.25, send: 0.3 });
     this.applySettings();
@@ -135,6 +139,7 @@ class Game {
     this.ui.progress(0.94, 'Waiting for dusk');
     this.time.hour = 19.3;
     this.time.update(0, new THREE.Vector3());
+    this.tshadow.update(ATMOS.uLightDir.value, true);
     this.titleCam(0);
     this.ui.progress(0.96, 'Compiling shaders');
     await frame();
@@ -284,6 +289,8 @@ class Game {
     log('LOAD', 'loading ' + slot, { meta: data.meta, phase: data.story.phase, objective: data.story.objective, pos: data.player });
     this.audio.init();
     this.audio.resume();
+    setPaused(false);
+    this.pausedFrom = null;
     await this.fadeOut(1.2);
     this.ui.hideTitle();
     this.ui.hidePanel();
@@ -328,9 +335,11 @@ class Game {
   // ------------------------------------------------------------ pause
   pauseMenu() {
     log('STATE', 'pause menu');
+    if (this.state !== 'paused') this.pausedFrom = this.state;
     this.state = 'paused';
     this.player.unlock();
     this.time.paused = true;
+    setPaused(true); // story + dialogue timers stop with the audio
     if (this.audio.ctx) this.audio.ctx.suspend();
     this.ui.menuPanel('Paused', [
       { label: 'Resume', action: () => this.resume() },
@@ -343,8 +352,10 @@ class Game {
 
   resume() {
     this.ui.hidePanel();
-    this.state = 'play';
+    this.state = this.pausedFrom && this.pausedFrom !== 'paused' ? this.pausedFrom : 'play';
+    this.pausedFrom = null;
     this.time.paused = false;
+    setPaused(false);
     if (this.audio.ctx) this.audio.ctx.resume();
     this.player.lock();
   }
@@ -352,6 +363,8 @@ class Game {
   async quitToTitle() {
     log('STATE', 'quit to title');
     this.ui.hidePanel();
+    setPaused(false);
+    this.pausedFrom = null;
     if (this.audio.ctx) this.audio.ctx.resume();
     await this.fadeOut(1);
     this.audio.stopMusic();
@@ -415,21 +428,64 @@ class Game {
     }, (x) => x);
   }
 
+  // Smooth camera move through key poses [{ t: seconds, p: eye, L: look-at point, up? }]. Eye, look point and up vector
+  // follow centripetal Catmull-Rom splines and the timing a monotone cubic through the key times, so the motion flows
+  // through the keys without stopping (the old moves were separate eased segments that halted at every pose).
+  cameraPath(keys) {
+    const Y = new THREE.Vector3(0, 1, 0), n = keys.length;
+    const P = new THREE.CatmullRomCurve3(keys.map((k) => k.p.clone()), false, 'centripetal');
+    const L = new THREE.CatmullRomCurve3(keys.map((k) => k.L.clone()), false, 'centripetal');
+    const U = new THREE.CatmullRomCurve3(keys.map((k) => (k.up || Y).clone()), false, 'catmullrom', 0.5);
+    const ts = keys.map((k) => k.t), T = ts[n - 1];
+    const d = ts.map((_, i) => (i === 0 || i === n - 1 ? 0 : 2 / (ts[i + 1] - ts[i - 1]))); // key index per second
+    const uAt = (t) => {
+      let i = 0;
+      while (i < n - 2 && t > ts[i + 1]) i++;
+      const h = Math.max(1e-3, ts[i + 1] - ts[i]), f = Math.min(1, Math.max(0, (t - ts[i]) / h)), f2 = f * f, f3 = f2 * f;
+      return ((2 * f3 - 3 * f2 + 1) * i + (f3 - 2 * f2 + f) * h * d[i] + (-2 * f3 + 3 * f2) * (i + 1) + (f3 - f2) * h * d[i + 1]) / (n - 1);
+    };
+    const p = new THREE.Vector3(), l = new THREE.Vector3(), up = new THREE.Vector3(), m = new THREE.Matrix4();
+    this.holdCamera(keys[0].p, new THREE.Quaternion());
+    const pose = (u) => { P.getPoint(u, p); L.getPoint(u, l); U.getPoint(u, up).normalize(); this.camPose.p.copy(p); this.camPose.q.setFromRotationMatrix(m.lookAt(p, l, up)); };
+    pose(0);
+    return this.animate(T, (k) => pose(Math.min(1, Math.max(0, uAt(k * T)))), (x) => x);
+  }
+
+  // where the camera is and what it looks at right now, as a cameraPath key
+  eyeKey(t = 0) {
+    const p = this.camera.position.clone();
+    return { t, p, L: p.clone().add(new THREE.Vector3(0, 0, -2).applyQuaternion(this.camera.quaternion)) };
+  }
+
+  // play a sound `t` seconds into an animation (skipped while the automated test fast-forwards)
+  sfxAt(t, name, opts) { if (!TIMING.fast) gameWait(t).then(() => { if (this.state !== 'title') this.audio.play(name, opts); }); }
+
   async goToSleep() {
-    const B = POI.cabin.bed, pl = this.player, post = this.renderer.post;
+    const B = POI.cabin.bed, pl = this.player, post = this.renderer.post, V = (x, y, z) => new THREE.Vector3(x, y, z);
     this.state = 'sleep';
     pl.moveEnabled = false;
     this.ui.setPrompt(null);
     this.music.stop(3);
     this.audio.stopMusic();
-    // sit down on the edge of the bed
-    await this.moveCamera(1.6, B.sit, this.poseQuat(B.sit, B.sitLook));
-    this.audio.play('bed_creak', { gain: 0.55 });
-    await wait(0.5 * TIMING.scale);
-    // lie back, pull the blanket up
-    this.audio.play('sheets', { gain: 0.5, delay: 0.2 });
-    await this.moveCamera(2.2, B.head, this.poseQuat(B.head, B.look, B.headDir));
-    this.audio.play('bed_creak', { gain: 0.3, rate: 0.9 });
+    // one continuous movement: step to the bed edge, sit down (a tired groan), slump a moment, lie back under the blanket
+    const out = B.sitLook.clone().sub(B.sit).setY(0).normalize();
+    const edge = B.sit.clone().addScaledVector(out, 0.35).add(V(0, 0.42, 0));
+    const slump = B.sit.clone().addScaledVector(out, 0.06).add(V(0, -0.06, 0));
+    const lieMid = B.sit.clone().lerp(B.head, 0.55).add(V(0, 0.2, 0));
+    this.sfxAt(0.1, 'cloth', { gain: 0.24 });
+    this.sfxAt(1.45, 'groan', { gain: 0.5, send: 0.15 });
+    this.sfxAt(1.65, 'bed_creak', { gain: 0.55 });
+    this.sfxAt(2.6, 'cloth', { gain: 0.2, rate: 0.95 });
+    this.sfxAt(3.0, 'sheets', { gain: 0.5 });
+    this.sfxAt(4.6, 'bed_creak', { gain: 0.3, rate: 0.9 });
+    await this.cameraPath([
+      this.eyeKey(0),
+      { t: 1.1, p: edge, L: B.sitLook.clone().add(V(0, -0.3, 0)) },
+      { t: 1.8, p: B.sit, L: B.sitLook },
+      { t: 2.7, p: slump, L: B.sitLook.clone().add(V(0, -0.55, 0)) },
+      { t: 3.9, p: lieMid, L: B.sitLook.clone().lerp(B.look, 0.6), up: V(0, 1, 0).lerp(B.headDir, 0.6).normalize() },
+      { t: 5.0, p: B.head, L: B.look, up: B.headDir },
+    ]);
     this.audio.state.clock = 1;
     // drowsy: slow blinks, the room going soft, then the lids stay shut
     const blur = this.animate(7, (k) => { post.uBlur.value = k * 0.9; }, (x) => x);
@@ -437,13 +493,13 @@ class Game {
     await blur;
     post.uFade.value = 1;
     if (ATMOS.uNight.value > 0.3 || this.time.hour > 20) this.audio.play('owl', { gain: 0.25, dist: 2, bus: 'outdoor' });
-    await wait(2.2 * TIMING.scale);
+    await gameWait(2.2);
     this.audio.state.clock = 0;
   }
 
   // called by Story.startDay after the chapter card on days 2-5: wake up in bed
   async wakeUp() {
-    const B = POI.cabin.bed, pl = this.player, post = this.renderer.post;
+    const B = POI.cabin.bed, pl = this.player, post = this.renderer.post, V = (x, y, z) => new THREE.Vector3(x, y, z);
     this.state = 'sleep';
     pl.moveEnabled = false;
     post.uLids.value = 1;
@@ -451,23 +507,135 @@ class Game {
     post.uFade.value = 0;
     this.holdCamera(B.head.clone(), this.poseQuat(B.head, B.look, B.headDir));
     this.audio.state.clock = 0;
-    if (this.time.daylight > 0.2) { this.audio.bird(false); setTimeout(() => this.audio.bird(true), 1600 * TIMING.scale); }
+    if (this.time.daylight > 0.2) { this.audio.bird(false); gameWait(1.6).then(() => this.audio.bird(true)); }
+    // eyes open slowly, with a long yawn
+    this.sfxAt(1.5, 'yawn', { gain: 0.55, send: 0.15 });
     const unblur = this.animate(4.5, (k) => { post.uBlur.value = 0.9 * (1 - k); }, (x) => x);
     await this.lids([[0, 1], [0.9, 0.55], [1.3, 0.95], [2.3, 0.3], [2.6, 0.6], [3.8, 0]]);
     await unblur;
-    // sit up, swing the legs out, stand
-    this.audio.play('sheets', { gain: 0.45 });
-    await this.moveCamera(1.8, B.sit, this.poseQuat(B.sit, B.sitLook));
-    this.audio.play('bed_creak', { gain: 0.5, rate: 1.05 });
-    const standEye = B.stand.clone().add(new THREE.Vector3(0, 1.68, 0));
-    const fwd = new THREE.Vector3(-Math.sin(B.standYaw), 0, -Math.cos(B.standYaw));
-    await this.moveCamera(1.3, standEye, this.poseQuat(standEye, standEye.clone().add(fwd)));
+    // sit up, swing the legs out, lean forward and stand: one movement
+    const out = B.sitLook.clone().sub(B.sit).setY(0).normalize();
+    const lieMid = B.sit.clone().lerp(B.head, 0.5).add(V(0, 0.24, 0));
+    const lean = B.sit.clone().addScaledVector(out, 0.16).add(V(0, -0.05, 0));
+    const standEye = B.stand.clone().add(V(0, 1.68, 0));
+    const fwd = V(-Math.sin(B.standYaw), 0, -Math.cos(B.standYaw));
+    this.sfxAt(0.05, 'sheets', { gain: 0.45 });
+    this.sfxAt(0.3, 'cloth', { gain: 0.24 });
+    this.sfxAt(1.55, 'bed_creak', { gain: 0.5, rate: 1.05 });
+    this.sfxAt(2.25, 'cloth', { gain: 0.24 });
+    this.sfxAt(2.45, 'bed_creak', { gain: 0.3, rate: 1.15 });
+    await this.cameraPath([
+      { t: 0, p: B.head, L: B.look, up: B.headDir },
+      { t: 0.9, p: lieMid, L: B.look.clone().lerp(B.sitLook, 0.5), up: V(0, 1, 0).lerp(B.headDir, 0.45).normalize() },
+      { t: 1.7, p: B.sit, L: B.sitLook },
+      { t: 2.3, p: lean, L: B.sitLook.clone().add(V(0, -0.6, 0)) },
+      { t: 3.3, p: standEye, L: standEye.clone().addScaledVector(fwd, 2) },
+    ]);
     this.camPose = null;
     pl.teleport(B.stand.x, B.stand.z, B.standYaw);
     pl.moveEnabled = true;
     post.uLids.value = 0;
     post.uBlur.value = 0;
     this.state = 'play';
+  }
+
+  // Sit down on a chair / armchair / the rocker: turn, lower onto the seat (clothes rustle, the wood creaks).
+  async sit(seat) {
+    const pl = this.player, V = (x, y, z) => new THREE.Vector3(x, y, z);
+    if (this.moving || pl.seat) return;
+    this.moving = true;
+    this.state = 'cutscene';
+    pl.moveEnabled = false;
+    this.ui.setPrompt(null);
+    const fwd = V(-Math.sin(seat.yaw), 0, -Math.cos(seat.yaw));
+    const eye = seat.pos.clone().add(V(0, 0.8, 0));
+    const over = eye.clone().add(V(0, 0.66, 0)).addScaledVector(fwd, 0.28);
+    this.sfxAt(0.05, 'cloth', { gain: 0.24 });
+    this.sfxAt(0.75, 'cloth', { gain: 0.2, rate: 0.95 });
+    if (!TIMING.fast) gameWait(0.95).then(() => this.audio.creakWood());
+    await this.cameraPath([
+      this.eyeKey(0),
+      { t: 0.55, p: over, L: over.clone().addScaledVector(fwd, 2).add(V(0, -0.55, 0)) },
+      { t: 1.15, p: eye, L: eye.clone().addScaledVector(fwd, 2).add(V(0, -0.16, 0)) },
+    ]);
+    pl.sit(seat);
+    this.camPose = null;
+    pl.moveEnabled = true;
+    this.state = 'play';
+    this.moving = false;
+    this.ui.toast('[E] or move to stand up');
+  }
+
+  // Get up from a seat: lean forward and rise.
+  async standUp() {
+    const pl = this.player, V = (x, y, z) => new THREE.Vector3(x, y, z);
+    if (this.moving || !pl.seat) return;
+    this.moving = true;
+    const prev = this.state;
+    this.state = 'cutscene';
+    const s = pl.seat, fwd = V(-Math.sin(s.yaw), 0, -Math.cos(s.yaw));
+    const p = { x: s.pos.x + fwd.x * 0.55, y: s.pos.y, z: s.pos.z + fwd.z * 0.55 };
+    this.colliders.resolve(p, 0.32, 1.75);
+    const standEye = V(p.x, this.colliders.groundAt(p.x, p.z, s.pos.y + 0.2) + 1.68, p.z);
+    const k0 = this.eyeKey(0);
+    const lean = k0.p.clone().addScaledVector(fwd, 0.2).add(V(0, -0.05, 0));
+    this.sfxAt(0.02, 'cloth', { gain: 0.24 });
+    if (!TIMING.fast) this.audio.creakWood();
+    await this.cameraPath([
+      k0,
+      { t: 0.35, p: lean, L: lean.clone().addScaledVector(fwd, 2).add(V(0, -0.6, 0)) },
+      { t: 0.95, p: standEye, L: standEye.clone().addScaledVector(fwd, 2) },
+    ]);
+    pl.stand();
+    this.camPose = null;
+    this.state = prev === 'cutscene' || prev === 'paused' ? 'play' : prev;
+    this.moving = false;
+  }
+
+  // Go in or out of the cabin: step up to the door, open it, walk through and pull it shut behind you. The door is
+  // otherwise always closed (on day 3 it is found standing open: see Story.applyEnvironment).
+  async passDoor() {
+    if (this.moving) return;
+    const f = POI.cabin.frame, { HD, FY } = POI.cabin.local, st = this.world.dynamic.cabinState, pl = this.player;
+    const dx = pl.pos.x - f.x, dz = pl.pos.z - f.z;
+    const out = dx * Math.sin(f.rot) + dz * Math.cos(f.rot) < HD; // inside now: going out
+    this.moving = true;
+    this.state = 'cutscene';
+    pl.moveEnabled = false;
+    this.ui.setPrompt(null);
+    log('ACT', out ? 'goes outside' : 'goes inside');
+    const W = (x, y, z) => f.toWorld(x, y, z), s = out ? 1 : -1, eyeY = FY + 1.66;
+    const look = (z, x = 0) => W(x, FY + 1.45, z);
+    // the door opens inward: inside, stand clear of its swing (hinge at x -0.5)
+    const start = out ? W(0.28, eyeY, HD - 1.05) : W(0, eyeY, HD + 0.95);
+    const thru = W(0.06, eyeY - 0.02, HD + s * 0.05);
+    const end = out ? W(0, eyeY, HD + 1.3) : W(0.15, eyeY, HD - 1.25);
+    const endFwd = out ? W(0, eyeY, HD + 1.55) : W(0.15, eyeY, HD - 1.5);
+    await this.cameraPath([this.eyeKey(0), { t: 0.5, p: start, L: look(HD + s * 3) }]);
+    st.doorOpen = true;
+    this.audio.door(true);
+    this.sfxAt(0.05, 'cloth', { gain: 0.16 });
+    await gameWait(0.45);
+    for (const t of [0.12, 0.55, 0.98]) if (!TIMING.fast) gameWait(t).then(() => this.audio.footstep('wood', 0.8));
+    await this.cameraPath([
+      { t: 0, p: start, L: look(HD + s * 3) },
+      { t: 0.6, p: thru, L: look(HD + s * 4) },
+      { t: 1.15, p: end, L: look(HD + s * 5) },
+    ]);
+    // reach back and pull it shut: a glance over the shoulder at the door, then on
+    gameWait(0.3).then(() => { st.doorOpen = false; if (!TIMING.fast) gameWait(0.32).then(() => this.audio.door(false)); });
+    await this.cameraPath([
+      { t: 0, p: end, L: look(HD + s * 5) },
+      { t: 0.45, p: end.clone().lerp(endFwd, 0.3), L: look(HD + s * 0.2, -0.9) },
+      { t: 0.95, p: endFwd, L: look(HD + s * 5) },
+    ]);
+    st.doorOpen = false;
+    const dir = W(0, 0, s).sub(W(0, 0, 0));
+    pl.teleport(endFwd.x, endFwd.z, Math.atan2(-dir.x, -dir.z), POI.cabin.floorY);
+    this.camPose = null;
+    pl.moveEnabled = true;
+    this.state = 'play';
+    this.moving = false;
   }
 
   // ------------------------------------------------------------ fades
@@ -492,11 +660,18 @@ class Game {
     this.canvas.addEventListener('click', () => {
       if (this.state === 'play' && !this.ui.modal) this.player.lock();
     });
+    // Losing the mouse during play (alt-tab, the OS taking it) opens the pause menu. Not when the game itself let go of
+    // it, or while a grab it asked for is still pending: closing the menu with Esc re-requests the lock, and the
+    // 'unlocked' event of the menu opening could arrive after that and pop the menu straight back up.
     document.addEventListener('pointerlockchange', () => {
-      if (!document.pointerLockElement && this.state === 'play' && !this.ui.modal && !this.ui.mapOpen && !this.ui.journalOpen && !this.viewer) {
-        setTimeout(() => { if (!document.pointerLockElement && this.state === 'play') this.pauseMenu(); }, 60);
+      const pl = this.player, now = performance.now();
+      if (document.pointerLockElement) return;
+      if (now - (pl.unlockT || 0) < 600 || now - (pl.lockT || 0) < 900) return;
+      if (this.state === 'play' && !this.ui.modal && !this.ui.mapOpen && !this.ui.journalOpen && !this.viewer) {
+        setTimeout(() => { if (!document.pointerLockElement && this.state === 'play' && performance.now() - (pl.lockT || 0) > 900) this.pauseMenu(); }, 60);
       }
     });
+    document.addEventListener('pointerlockerror', () => { if (this.state === 'play' && !this.ui.modal) this.ui.toast('Click to look around'); });
     // Electron re-sends Esc from the main process as a user gesture (see electron/main.cjs): dispatch it like a real key
     // press, from the focused element so capture listeners (notes) can still stop it before it reaches the game.
     window.__lqEsc = (repeat) => {
@@ -505,6 +680,8 @@ class Game {
     };
     addEventListener('keydown', (e) => {
       if (e.repeat) return;
+      if (e.code === 'Escape' && performance.now() - (this.escT || 0) < 250) return; // one press, one action
+      if (e.code === 'Escape') this.escT = performance.now();
       if (e.code === 'Escape' && !this.ui.layers.pause.classList.contains('hidden') && (this.state === 'paused' || this.state === 'title')) {
         // Esc steps back out of a sub-panel (settings, saves) first, then closes the pause menu
         if (this.ui.panelBack) { this.ui.sound?.click(); this.ui.panelBack(); return; }
@@ -512,6 +689,7 @@ class Game {
         return;
       }
       if (this.state === 'paused' && e.code === 'Escape') { this.resume(); return; }
+      if (e.code === 'Escape' && (this.state === 'cutscene' || this.state === 'sleep') && !this.ui.modal) { this.pauseMenu(); return; }
       if (this.state !== 'play' || this.ui.modal) return;
       if (e.code === 'Escape') {
         if (this.viewer) { this.endViewer(); return; }
@@ -523,7 +701,7 @@ class Game {
       if (e.code === 'F8') { this.markMoment(); return; }
       if (e.code === 'KeyE') {
         if (this.viewer) { this.endViewer(); return; }
-        if (this.player.seat) { this.player.stand(); this.audio.creakWood(); return; }
+        if (this.player.seat) { this.standUp(); return; }
         const t = this.target;
         if (t) log('ACT', `E on ${t.it.id}${t.prompt?.disabled ? ' (disabled)' : t.prompt?.hold ? ' (hold)' : ''}`, t.prompt?.label || t.it.label);
         else log('ACT', 'E pressed with nothing targeted');
@@ -558,12 +736,6 @@ class Game {
   }
 
   isIndoors() { return this.indoor > 0.5; }
-
-  sit(seat) {
-    this.player.sit(seat);
-    this.audio.creakWood();
-    this.ui.toast('[E] or move to stand up');
-  }
 
   playIntro() { return playIntro(this); }
 
@@ -628,7 +800,7 @@ class Game {
     } else {
       if (this.state === 'play') this.playtime += dt;
       pl.update(this.state === 'play' ? dt : 0);
-      for (const tk of this.tickers.slice()) tk(dt);
+      if (this.state !== 'paused') for (const tk of this.tickers.slice()) tk(dt);
       if (this.camPose) { this.camera.position.copy(this.camPose.p); this.camera.quaternion.copy(this.camPose.q); }
       if (this.viewer) { pl.zoom = Math.min(1, pl.zoom + dt * 1.5); }
       // interaction
@@ -650,7 +822,7 @@ class Game {
         if (hold && pl.keys.KeyE && !this.target.prompt.disabled) {
           this.holdT += dt;
           const hs = this.target.it.holdSound; // per-interactable hold sound (axe strikes, sizzle), else the repair ratchet
-          if (hs) { const ev = hs.every; if (Math.floor(this.holdT / ev) !== Math.floor((this.holdT - dt) / ev) || this.holdT === dt) this.audio.play(hs.name, { gain: hs.gain, rate: 0.92 + Math.random() * 0.16 }); }
+          if (hs) { const ev = hs.every; if (hs.name && (Math.floor(this.holdT / ev) !== Math.floor((this.holdT - dt) / ev) || this.holdT === dt)) this.audio.play(hs.name, { gain: hs.gain, rate: 0.92 + Math.random() * 0.16 }); } // name null: the interactable animates its own sounds
           else if (Math.floor(this.holdT * 6) !== Math.floor((this.holdT - dt) * 6)) this.audio.play('ratchet', { gain: 0.3, rate: 0.95 + this.holdT * 0.04 });
           this.ui.setHold(this.holdT / hold);
           if (this.holdT >= hold) { this.holdT = 0; this.ui.setHold(0); log('ACT', 'hold complete on ' + this.target.it.id); if (this.target.it.onUse) this.target.it.onUse(this, this.target.it); else this.story.onInteract(this.target.it.id); }
@@ -704,6 +876,7 @@ class Game {
         forest: densityAt(camPos.x, camPos.z), indoor, mine: mineDepth, hour: this.time.hour,
       });
     }
+    this.tshadow.update(ATMOS.uLightDir.value);
     this.renderer.render(this.scene, this.camera, this.time.sun);
     if (this.diag) this.diagnostics(dt);
   }
@@ -851,6 +1024,7 @@ class Game {
     this.story.s.inv = { radio: true, map: true, flashlight: true };
     if (H.day) { this.story.s.day = +H.day; }
     this.story.applyEnvironment();
+    this.time.plot = null;
     this.time.hour = parseFloat(H.h || '15');
     this.time.paused = !!H.freeze;
     this.time.setWeather(H.w || 'clear', true);
@@ -859,6 +1033,7 @@ class Game {
     else if (H.poi && POI[H.poi]) this.player.teleport(POI[H.poi].x + parseFloat(H.ox || 0), POI[H.poi].z + parseFloat(H.oz || 0), parseFloat(H.yaw || 0));
     else this.player.teleport(x, z, parseFloat(H.yaw || 0));
     this.player.pitch = parseFloat(H.pitch || 0);
+    if (H.lookat && POI[H.lookat]) { const q = POI[H.lookat], p = this.player.pos; this.player.yaw = Math.atan2(-(q.x - p.x), -(q.z - p.z)) + parseFloat(H.yaw || 0); } // debug: face a POI (yaw = extra turn)
     if (H.near) { // debug: stand a few metres from the biggest rock / tree of a kind (near=rock|aspen|fir..) and look at it
       const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
       let best = null, bs = -1e9;
@@ -907,6 +1082,15 @@ class Game {
     if (H.obj) this.story.setObjective(H.obj);
     if (H.crate) { this.story.s.day = 2; this.story.s.phase = 'supplies'; this.story.applyEnvironment(); }
     if (H.journal) setTimeout(() => this.ui.showJournal(true, this.story), 500);
+    // animation staging for captures: holde (hold E on whatever is aimed at), passdoor=ms, sit=<seat id>&sitat=ms, sleep=ms, wake=ms
+    if (H.holde) setTimeout(() => { this.player.keys.KeyE = true; }, parseFloat(H.holde) || 0);
+    if (H.stovelit) this.world.dynamic.cabinState.stove = true;
+    if (H.passdoor) setTimeout(() => this.passDoor(), +H.passdoor);
+    if (H.sit) setTimeout(() => { const it = this.world.interactables.find((i) => i.id === H.sit); if (it) it.onUse(this, it); }, +(H.sitat || 0));
+    if (H.sleep) setTimeout(() => this.goToSleep(), +H.sleep);
+    if (H.wake) setTimeout(() => this.wakeUp(), +H.wake);
+    // snaps=ms,ms,..: screenshots at exact times after staging, saved beside the capture log as <log>-snap<ms>.png
+    if (H.snaps && window.lqNative && window.lqNative.logShot) for (const ms of H.snaps.split(',')) setTimeout(() => window.lqNative.logShot('snap' + ms), +ms);
     this.player.enabled = true;
     if (H.flash) { this.player.hasFlashlight = true; this.player.setFlashlight(true); }
     this.ui.showHUD(!H.nohud);

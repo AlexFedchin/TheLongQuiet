@@ -405,6 +405,51 @@
   "loop": false,
   "dur": 5
  },
+ "yawn": {
+  "files": [
+   "yawn.ogg"
+  ],
+  "loop": false,
+  "dur": 3.3
+ },
+ "groan": {
+  "files": [
+   "groan_0.ogg",
+   "groan_1.ogg",
+   "groan_2.ogg",
+   "groan_3.ogg"
+  ],
+  "loop": false,
+  "dur": 0.86
+ },
+ "cloth": {
+  "files": [
+   "cloth_0.ogg",
+   "cloth_1.ogg",
+   "cloth_2.ogg",
+   "cloth_3.ogg",
+   "cloth_4.ogg",
+   "cloth_5.ogg",
+   "cloth_6.ogg",
+   "cloth_7.ogg"
+  ],
+  "loop": false,
+  "dur": 1.1
+ },
+ "cloth_walk": {
+  "files": [
+   "cloth_walk_0.ogg",
+   "cloth_walk_1.ogg",
+   "cloth_walk_2.ogg",
+   "cloth_walk_3.ogg",
+   "cloth_walk_4.ogg",
+   "cloth_walk_5.ogg",
+   "cloth_walk_6.ogg",
+   "cloth_walk_7.ogg"
+  ],
+  "loop": false,
+  "dur": 0.5
+ },
  "phone": {
   "files": [
    "phone.ogg"

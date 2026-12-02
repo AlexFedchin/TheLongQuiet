@@ -1,6 +1,6 @@
 // Rendering pipeline: HDR scene -> raymarched volumetric light (shadow-mapped) -> bloom -> grade/tonemap.
 import * as THREE from 'three';
-import { ATMOS } from './atmosphere.js';
+import { ATMOS, TSHADOW } from './atmosphere.js';
 
 const FS_VERT = /* glsl */ `
 varying vec2 vUv;
@@ -27,6 +27,8 @@ uniform float uFrame;
 uniform float uTime;
 uniform float uHasShadow;
 uniform vec2 uRes;
+uniform sampler2D uTShadow;
+uniform float uTShadowOn;
 #ifndef STEPS
 #define STEPS 32
 #endif
@@ -57,6 +59,7 @@ void main() {
       vec3 c = sc.xyz / sc.w;
       if (c.x > 0.0 && c.x < 1.0 && c.y > 0.0 && c.y < 1.0 && c.z < 1.0) lit = texture(tShadow, vec3(c.xy, c.z - 0.0008));
     }
+    if (uTShadowOn > 0.5) lit *= texture2D(uTShadow, clamp((p.xz + ${TSHADOW.half.toFixed(1)}) / ${(TSHADOW.half * 2).toFixed(1)}, 0.0, 1.0)).r;
     float dens = exp(-uFalloff * max(p.y - uBase, -20.0));
     dens *= 0.65 + 0.7 * vnoise(p * 0.06 + vec3(uTime * 0.15, 0.0, uTime * 0.08));
     acc += lit * dens * stepL;
@@ -81,6 +84,36 @@ void main() {
   c += texture2D(tInput, vUv + uDir * 3.2307692).rgb * 0.0702702;
   c += texture2D(tInput, vUv - uDir * 3.2307692).rgb * 0.0702702;
   gl_FragColor = vec4(c, 1.0);
+}
+`;
+
+// Bilateral blur for the half-res volumetric light: taps across a depth edge are dropped, so the bright air behind a
+// roof or a trunk does not smear over it (that smear read as a soft "depth of field" halo around everything at night).
+const LINEAR_DEPTH = /* glsl */ `
+uniform vec2 uNearFar;
+float linDepth(float d) { float z = d * 2.0 - 1.0; return 2.0 * uNearFar.x * uNearFar.y / (uNearFar.y + uNearFar.x - z * (uNearFar.y - uNearFar.x)); }
+`;
+const VOL_BLUR_FRAG = /* glsl */ `
+varying vec2 vUv;
+uniform sampler2D tInput;
+uniform sampler2D tDepth;
+uniform vec2 uDir;
+${LINEAR_DEPTH}
+void main() {
+  float d0 = linDepth(texture2D(tDepth, vUv).x);
+  vec3 c = texture2D(tInput, vUv).rgb * 0.227027;
+  float wsum = 0.227027;
+  for (int i = 0; i < 4; i++) {
+    float o = i < 2 ? 1.3846153 : 3.2307692;
+    float s = (i % 2 == 0) ? 1.0 : -1.0;
+    float gw = i < 2 ? 0.3162162 : 0.0702702;
+    vec2 uv = vUv + uDir * o * s;
+    float di = linDepth(texture2D(tDepth, uv).x);
+    float w = gw * exp(-abs(di - d0) / (0.03 * d0 + 0.05));
+    c += texture2D(tInput, uv).rgb * w;
+    wsum += w;
+  }
+  gl_FragColor = vec4(c / wsum, 1.0);
 }
 `;
 
@@ -123,6 +156,25 @@ uniform float uFlash;
 uniform float uBlur;
 uniform float uDesat;
 uniform float uLids;
+uniform sampler2D tDepth;
+uniform vec2 uVolRes;
+${LINEAR_DEPTH}
+// joint bilateral upsample of the half-res volumetric light, guided by the full-res depth
+vec3 volUpsample() {
+  float d0 = linDepth(texture2D(tDepth, vUv).x);
+  vec2 st = vUv * uVolRes - 0.5;
+  vec2 i0 = floor(st), fr = st - i0;
+  vec3 acc = vec3(0.0); float wsum = 0.0;
+  for (int k = 0; k < 4; k++) {
+    vec2 o = vec2(float(k % 2), float(k / 2));
+    vec2 uv = (i0 + o + 0.5) / uVolRes;
+    float bw = (o.x > 0.5 ? fr.x : 1.0 - fr.x) * (o.y > 0.5 ? fr.y : 1.0 - fr.y);
+    float di = linDepth(texture2D(tDepth, uv).x);
+    float w = bw * exp(-abs(di - d0) / (0.02 * d0 + 0.05)) + bw * 1e-4;
+    acc += texture2D(tVol, uv).rgb * w; wsum += w;
+  }
+  return acc / max(wsum, 1e-6);
+}
 vec3 aces(vec3 x) {
   const float a = 2.51; const float b = 0.03; const float c = 2.43; const float d = 0.59; const float e = 0.14;
   return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
@@ -142,7 +194,7 @@ void main() {
     }
     col = mix(col, s / 8.0, clamp(uBlur, 0.0, 1.0)) + b;
   }
-  col += texture2D(tVol, vUv).rgb;
+  col += volUpsample();
   vec3 bloom = texture2D(tBloomA, vUv).rgb * 0.6 + texture2D(tBloomB, vUv).rgb * 0.8;
   col += bloom * uBloom;
   col *= uExposure;
@@ -199,13 +251,18 @@ export class Renderer {
         uProjInv: { value: new THREE.Matrix4() }, uViewInv: { value: new THREE.Matrix4() }, uCamPos: { value: new THREE.Vector3() },
         uLightDir: ATMOS.uLightDir, uLightColor: { value: new THREE.Color() }, uDensity: { value: 0.03 },
         uFalloff: { value: 0.02 }, uBase: { value: 0 }, uMaxDist: { value: 110 }, uFrame: { value: 0 }, uTime: ATMOS.uTime,
-        uHasShadow: { value: 1 }, uRes: { value: new THREE.Vector2() },
+        uHasShadow: { value: 1 }, uRes: { value: new THREE.Vector2() }, uTShadow: ATMOS.uTShadow, uTShadowOn: ATMOS.uTShadowOn,
       },
       defines: { STEPS: 32 },
     });
     this.blurMat = new THREE.ShaderMaterial({
       vertexShader: FS_VERT, fragmentShader: BLUR_FRAG, depthTest: false, depthWrite: false,
       uniforms: { tInput: { value: null }, uDir: { value: new THREE.Vector2() } },
+    });
+    this.nearFar = { value: new THREE.Vector2(0.1, 9000) };
+    this.volBlurMat = new THREE.ShaderMaterial({
+      vertexShader: FS_VERT, fragmentShader: VOL_BLUR_FRAG, depthTest: false, depthWrite: false,
+      uniforms: { tInput: { value: null }, tDepth: { value: null }, uDir: { value: new THREE.Vector2() }, uNearFar: this.nearFar },
     });
     this.brightMat = new THREE.ShaderMaterial({
       vertexShader: FS_VERT, fragmentShader: BRIGHT_FRAG, depthTest: false, depthWrite: false,
@@ -219,6 +276,7 @@ export class Renderer {
         uVignette: { value: 0.35 }, uGrain: { value: 0.025 }, uSaturation: { value: 1.08 }, uContrast: { value: 1.04 },
         uShadowTint: { value: new THREE.Color(0.02, 0.03, 0.06) }, uHighTint: { value: new THREE.Color(1.03, 1.0, 0.95) },
         uFlash: { value: 0 }, uBlur: { value: 0 }, uDesat: { value: 0 }, uLids: { value: 0 },
+        tDepth: { value: null }, uVolRes: { value: new THREE.Vector2(1, 1) }, uNearFar: this.nearFar,
       },
     });
     this.post = this.finalMat.uniforms;
@@ -255,6 +313,7 @@ export class Renderer {
       b8: new THREE.WebGLRenderTarget(ew, eh, opts), b8b: new THREE.WebGLRenderTarget(ew, eh, opts),
     };
     this.vol.uRes.value.set(hw, hh);
+    this.post.uVolRes.value.set(hw, hh);
   }
 
   pass(mat, target) {
@@ -295,7 +354,10 @@ export class Renderer {
     v.uFrame.value = this.frame % 64;
     if (v.uDensity.value > 0.0001 && sm) {
       this.pass(this.volMat, T.vol);
-      this.blur(T.vol, T.vol2, T.vol.width, T.vol.height, 1.0);
+      const vb = this.volBlurMat.uniforms;
+      vb.tDepth.value = T.scene.depthTexture;
+      vb.tInput.value = T.vol.texture; vb.uDir.value.set(1 / T.vol.width, 0); this.pass(this.volBlurMat, T.vol2);
+      vb.tInput.value = T.vol2.texture; vb.uDir.value.set(0, 1 / T.vol.height); this.pass(this.volBlurMat, T.vol);
       this.post.tVol.value = T.vol.texture;
     } else {
       this.r.setRenderTarget(T.vol); this.r.setClearColor(0x000000, 1); this.r.clear();
@@ -314,6 +376,8 @@ export class Renderer {
     this.blur(T.b8, T.b8b, T.b8.width, T.b8.height, 3.5);
 
     this.post.tScene.value = T.scene.texture;
+    this.post.tDepth.value = T.scene.depthTexture;
+    this.nearFar.value.set(camera.near, camera.far);
     this.post.tBloomA.value = T.b4.texture;
     this.post.tBloomB.value = T.b8.texture;
     this.pass(this.finalMat, null);
