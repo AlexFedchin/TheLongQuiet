@@ -4,6 +4,12 @@ import { POI, heightAt, waterLevelAt } from './world/layout.js';
 import { TIMING, wait } from './engine/timing.js';
 
 
+// Timing of one shot in the opening: fade in, caption(s), fade out. The camera move spans all of it, so it never
+// stops while the shot is still on screen.
+const FADE_IN = 1.4, FADE_OUT = 1.4, GAP = 0.9;
+const captionTime = (s) => (s.text2 ? s.dur * 0.5 + GAP + Math.max(0, s.dur * 0.5 - 2.4) : s.dur - 1.6);
+export const shotLength = (s) => FADE_IN + captionTime(s) + FADE_OUT;
+
 export function shots() {
   const A = POI.repeaterA, S = POI.steeple, D = POI.dam, C = POI.cabin, T = POI.towerFar;
   const h = (x, z, o) => Math.max(heightAt(x, z), waterLevelAt(x, z)) + o;
@@ -93,7 +99,9 @@ export async function playIntro(g) {
     if (!cur.shot) return;
     cur.t += dt / TIMING.scale;
     const s = cur.shot;
-    const k = Math.min(1, cur.t / s.dur); // constant speed: no ease-in or ease-out
+    // constant speed over the whole time the shot is visible (fades included), no ease-in or ease-out; it may run a
+    // touch past the end point if a hitch stretches the shot, rather than freezing during the fade-out
+    const k = Math.min(1.1, cur.t / shotLength(s));
     v.set(...s.from).lerp(new THREE.Vector3(...s.to), k);
     lk.set(...s.look).lerp(new THREE.Vector3(...s.look2), k);
     setFov(g, s.fov);
@@ -107,13 +115,13 @@ export async function playIntro(g) {
     g.time.hour = s.hour;
     g.time.setWeather(s.weather, true);
     cur.shot = s; cur.t = 0;
-    await g.fadeIn(1.4);
+    await g.fadeIn(FADE_IN);
     g.ui.caption(s.text);
-    const half = s.text2 ? s.dur * 0.5 : s.dur - 1.6;
+    const half = s.text2 ? s.dur * 0.5 : captionTime(s);
     for (let t = 0; t < half && !skip; t += 0.1) await wait(0.1);
-    if (s.text2 && !skip) { g.ui.caption(null); await wait(0.9); g.ui.caption(s.text2); for (let t = 0; t < s.dur * 0.5 - 2.4 && !skip; t += 0.1) await wait(0.1); }
+    if (s.text2 && !skip) { g.ui.caption(null); await wait(GAP); g.ui.caption(s.text2); for (let t = 0; t < s.dur * 0.5 - 2.4 && !skip; t += 0.1) await wait(0.1); }
     g.ui.caption(null);
-    await g.fadeOut(skip ? 0.4 : 1.4);
+    await g.fadeOut(skip ? 0.4 : FADE_OUT);
   }
   if (!skip) {
     g.ui.letterbox(false);
