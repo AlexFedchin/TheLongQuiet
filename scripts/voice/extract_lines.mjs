@@ -1,6 +1,6 @@
 // Collects every voiced line from the story script into scripts/voice/.cache/lines.json:
-// June (J), Daniel (D), and the player character Sam: spoken lines (S), inner thoughts (T, including the cabin's
-// "think" one-liners) and the dialogue choices the player can pick (spoken as S at runtime; "[Radio] ..." choices
+// June (J), Daniel (D), and the player character Sam: spoken lines (S), thoughts he really voices (T, including the
+// cabin's "muse" one-liners; what he only notices or reads is an N line, subtitle only, never recorded) and the dialogue choices the player can pick (spoken as S at runtime; "[Radio] ..." choices
 // are spoken without the tag, other "[...]" choices stay silent).
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -29,12 +29,11 @@ for (const f of files) {
   const tbl = src.match(/const lines = \{([\s\S]*?)\};/);
   if (tbl) for (const m of tbl[1].matchAll(strRe)) if (m[1].includes(' ') || m[1].length > 3) add('T', unq(m[1]));
   if (f.includes('story') && src.includes("'I can\\'t sleep now.'")) add('T', "I can't sleep now.");
-  // side.js: thought tables (key: 'text') are Sam's thoughts
+  // side.js: the POI / approach / chore tables are things Sam notices (shown as N lines, subtitle only). The one
+  // entry he says out loud is the apple (story.js passes it with aloud = true).
   if (f.includes('side.js')) {
-    for (const name of ['POI_THOUGHTS', 'POI_APPROACH', 'CHORE_THOUGHTS']) {
-      const body = src.match(new RegExp('export const ' + name + ' = \\{([\\s\\S]*?)\\n\\};'));
-      if (body) for (const m of body[1].matchAll(new RegExp('^\\s*\\w+:\\s*' + STR, 'gm'))) add('T', unq(m[1]));
-    }
+    const body = src.match(new RegExp('export const POI_THOUGHTS = \\{([\\s\\S]*?)\\n\\};'));
+    if (body) for (const m of body[1].matchAll(new RegExp('^\\s*(\\w+):\\s*' + STR, 'gm'))) if (m[1] === 'apple1') add('T', unq(m[2]));
   }
   // story.js: thoughts picked at runtime (stone skips)
   for (const line of src.split('\n')) if (/const t = n === 1/.test(line)) for (const m of line.matchAll(strRe)) if (m[1].includes(' ')) add('T', unq(m[1]));
@@ -46,10 +45,11 @@ for (const f of files) {
       add('S', t);
     }
   }
-  // think(g, ...) one-liners: every string literal inside the call (handles ternaries and arrays)
+  // muse(g, ...) one-liners are voiced thoughts (think(g, ...) ones are N notes, never voiced): every string literal
+  // inside the call (handles ternaries and arrays)
   for (const line of src.split('\n')) {
-    const i = line.indexOf('think(g,');
-    if (i < 0 || line.includes('const think')) continue;
+    const i = line.indexOf('muse(g,');
+    if (i < 0 || line.includes('const muse')) continue;
     for (const m of line.slice(i).matchAll(strRe)) if (m[1].includes(' ')) add('T', unq(m[1]));
   }
 }

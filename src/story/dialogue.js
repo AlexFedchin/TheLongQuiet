@@ -1,6 +1,7 @@
 // Plays dialogue line arrays: subtitles + radio sfx + recorded voices + choices.
 import { wait, TIMING, gameNow } from '../engine/timing.js';
 import { log } from '../log.js';
+// T = Sam's thoughts out loud (voiced); N = things he notices or reads (subtitle only, never voiced)
 const NAMES = { J: 'June', S: 'You', D: '???', T: '', N: '' };
 
 export class Dialogue {
@@ -116,7 +117,7 @@ export class Dialogue {
         this.handle = handle;
       }
     }
-    if (!TIMING.fast) log('SAY', `${speaker}: ${l.t.length > 90 ? l.t.slice(0, 88) + '…' : l.t}`, this.voices && this.voices.has(speaker, l.t) ? (handle ? undefined : 'voice not ready in time') : 'no recording');
+    if (!TIMING.fast) log('SAY', `${speaker}: ${l.t.length > 90 ? l.t.slice(0, 88) + '…' : l.t}`, speaker === 'N' ? 'note (subtitle only)' : this.voices && this.voices.has(speaker, l.t) ? (handle ? undefined : 'voice not ready in time') : 'no recording');
     if (speaker === 'D') this.audio.setStatic(handle ? 0.45 : 0.9, 0.2);
     const dur = handle ? (handle.dur + 0.45) / 0.65 : Math.max(2.2, l.t.length * 0.055 + 1.1, voiceDur + 0.6) * TIMING.scale;
     this.skip = false;

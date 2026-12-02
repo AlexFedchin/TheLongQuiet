@@ -113,28 +113,28 @@ export const ANIMAL_NAMES = { deer: 'mule deer', hare: 'snowshoe hare', porcupin
 // ------------------------------------------------------------------ Lily's treasures
 export const LILY_STONES = {
   1: { item: 'a blue glass marble', lines: [
-    { s: 'T', t: 'A river stone with a lopsided red face painted on it. Wedged behind it, a rusted tin.' },
-    { s: 'T', t: 'Inside: a blue glass marble, and a scrap of paper. "Treasure number one. Alfred is the best tower."' },
+    { s: 'N', t: 'A river stone with a lopsided red face painted on it. Wedged behind it, a rusted tin.' },
+    { s: 'N', t: 'Inside: a blue glass marble, and a scrap of paper. "Treasure number one. Alfred is the best tower."' },
   ] },
   2: { item: 'a gray jay feather', lines: [
-    { s: 'T', t: 'A painted stone on top of the stump, and a tin tucked into a springboard notch.' },
-    { s: 'T', t: 'A gray jay feather. "Number two. A giant cut this down. He was sad after."' },
+    { s: 'N', t: 'A painted stone on top of the stump, and a tin tucked into a springboard notch.' },
+    { s: 'N', t: 'A gray jay feather. "Number two. A giant cut this down. He was sad after."' },
   ] },
   3: { item: 'a root beer bottle cap', lines: [
-    { s: 'T', t: 'A blue-faced stone by the dock post. The tin is full of sand, and one bottle cap.' },
-    { s: 'T', t: '"Number three. The dock. Dad says I can jump off the end when I\'m nine."' },
+    { s: 'N', t: 'A blue-faced stone by the dock post. The tin is full of sand, and one bottle cap.' },
+    { s: 'N', t: '"Number three. The dock. Dad says I can jump off the end when I\'m nine."' },
   ] },
   4: { item: 'a baby tooth', lines: [
-    { s: 'T', t: 'A yellow stone on the lodge. In the tin, something wrapped in tissue paper.' },
-    { s: 'T', t: 'A baby tooth. "Number four. Beaver castle. The king is named Gerald."' },
+    { s: 'N', t: 'A yellow stone on the lodge. In the tin, something wrapped in tissue paper.' },
+    { s: 'N', t: 'A baby tooth. "Number four. Beaver castle. The king is named Gerald."' },
   ] },
   5: { item: 'a small brass key', lines: [
-    { s: 'T', t: 'A purple stone on the hearth, and a tin pushed back into the firebox.' },
-    { s: 'T', t: 'A little brass key, the kind for a diary. "Number five. Great-grandpa Elias kept the light. Now I keep it."' },
+    { s: 'N', t: 'A purple stone on the hearth, and a tin pushed back into the firebox.' },
+    { s: 'N', t: 'A little brass key, the kind for a diary. "Number five. Great-grandpa Elias kept the light. Now I keep it."' },
   ] },
 };
 export const LILY_FINALE = [
-  { s: 'T', t: 'Five tins. A marble, a feather, a bottle cap, a tooth, a key.' },
+  { s: 'N', t: 'Five tins. A marble, a feather, a bottle cap, a tooth, a key.' },
   { s: 'T', t: 'Everything an eight-year-old thought was worth keeping. And she kept it all out here, where her dad worked.' },
 ];
 export const LILY_TELL_BEFORE = [

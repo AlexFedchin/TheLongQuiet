@@ -6,7 +6,7 @@ import { PAL, C, V, frameAt, subFrame, chair, texturedPlane } from './propkit.js
 import * as T from './textures.js';
 import { withArt } from './textures.js';
 
-const think = (g, text) => g.dlg.play([{ s: 'T', t: text }], { interruptible: true });
+const think = (g, text) => g.dlg.play([{ s: 'N', t: text }], { interruptible: true }); // noticing: subtitle only, not voiced
 
 // ====================================================================== DAM CONTROL HOUSE
 export function buildDamHouse(ctx) {

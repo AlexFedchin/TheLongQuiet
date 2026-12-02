@@ -264,7 +264,7 @@ export class Story {
     g.audio.setStatic(0.8, 0.5);
     await sleep(2.5);
     await this.say([
-      { s: 'T', t: 'The base radio. Someone\'s on it.' },
+      { s: 'N', t: 'The base radio. Someone\'s on it.' },
       { s: 'J', t: 'Sam... Sam, are you there...', radio: 'weak' },
       { s: 'J', t: 'I found it. It\'s a tape deck. A tape deck and a car battery and a kitchen timer. That\'s all it ever was. That\'s all.', radio: 'weak' },
       { s: 'J', t: 'He\'s here, Sam. He\'s been sitting here this whole time. In his good coat.', radio: 'weak' },
@@ -274,7 +274,7 @@ export class Story {
         { t: 'June! June, wait for me!' },
         { t: 'June, don\'t. Please. I\'m coming.' },
       ], timeout: 0 },
-      { s: 'T', t: 'Static. Nothing but static.' },
+      { s: 'N', t: 'Static. Nothing but static.' },
     ]);
     g.audio.setStatic(0, 1);
     this.s.phase = 'toMine';
@@ -303,7 +303,7 @@ export class Story {
       if (s.phase === 'evening1' && g.time.hour > 20.3 && once('sunset1')) this.run(() => this.d1Sunset());
     }
     if (s.day === 2) {
-      if (s.phase === 'toB' && near('campsite', 13) && once('camp')) this.run(() => this.say([{ s: 'T', t: 'Someone camped here. A long time ago.' }]));
+      if (s.phase === 'toB' && near('campsite', 13) && once('camp')) this.run(() => this.say([{ s: 'N', t: 'Someone camped here. A long time ago.' }]));
       if (s.phase === 'evening2' && (g.time.hour > 19.8 || g.time.hour < 5) && once('home2')) this.run(() => this.d2Home());
     }
     if (s.day === 3) {
@@ -312,19 +312,19 @@ export class Story {
       if (s.phase === 'sleep3' && g.time.hour > 20.95 && g.time.hour < 23 && g.isIndoors() && once('nine3')) this.run(() => this.nightTransmission());
     }
     if (s.day === 4) {
-      if (s.phase === 'toD' && near('town', 55) && once('town')) this.run(() => this.say([{ s: 'T', t: 'Stone foundations, stumps, a fence going nowhere. A whole town under the water line.' }]));
+      if (s.phase === 'toD' && near('town', 55) && once('town')) this.run(() => this.say([{ s: 'N', t: 'Stone foundations, stumps, a fence going nowhere. A whole town under the water line.' }]));
       if (s.phase === 'sleep4' && (g.time.hour > 21.8 || g.time.hour < 4) && once('juneLeaves')) this.run(() => this.d4JuneLeaves());
     }
     if (s.day === 5) {
       if (s.phase === 'toMine' && Math.hypot(p.x - 0, p.z + 372) < 40 && once('halfway')) this.run(() => this.say([
         { s: 'J', t: '...so quiet down here...', radio: 'weak' },
         { s: 'S', t: 'June? June, can you hear me?' },
-        { s: 'T', t: 'Nothing.' },
+        { s: 'N', t: 'Nothing.' },
       ]));
       if (s.phase === 'toMine' && near('mine', 14) && once('mineArrive')) this.run(() => this.d5Arrive());
       if (s.phase === 'inMine' && POI.mine.den && Math.hypot(p.x - POI.mine.den.x, p.z - POI.mine.den.z) < 7 && once('den')) this.run(() => this.say([
-        { s: 'T', t: 'Candles. Drawings. Shelves of tapes.' },
-        { s: 'T', t: 'And someone sitting very still in a chair.' },
+        { s: 'N', t: 'Candles. Drawings. Shelves of tapes.' },
+        { s: 'N', t: 'And someone sitting very still in a chair.' },
       ]));
       if (s.phase === 'dawn') {
         this.dawnT = (this.dawnT || 0) + dt;
@@ -440,8 +440,8 @@ export class Story {
     if (id === 'radio_base') { this.run(() => this.baseRadio()); return; }
     if (id === 'viewer') { g.useViewer(); if (s.day === 4 && !s.flags.viewer4) { s.flags.viewer4 = true; this.run(() => this.d4Viewer()); } return; }
     if (id === 'final_tape') { this.run(() => this.playFinalTape()); return; }
-    if (id === 'daniel') { this.remark([{ s: 'T', t: 'A wool coat. A hat. Hands folded in his lap like he\'s waiting for a bus.' }, { s: 'T', t: 'He\'s been here a long time. Since the fall of 1980, I\'d guess. Waiting.' }]); return; }
-    if (id === 'drawings') { this.remark([{ s: 'T', t: 'Crayon drawings, dozens of them. Towers. Trees. A big stick figure holding a small one\'s hand.' }, { s: 'T', t: 'Some of them are newer. Drawn by an adult, trying to draw like a child.' }]); return; }
+    if (id === 'daniel') { this.remark([{ s: 'N', t: 'A wool coat. A hat. Hands folded in his lap like he\'s waiting for a bus.' }, { s: 'T', t: 'He\'s been here a long time. Since the fall of 1980, I\'d guess. Waiting.' }]); return; }
+    if (id === 'drawings') { this.remark([{ s: 'N', t: 'Crayon drawings, dozens of them. Towers. Trees. A big stick figure holding a small one\'s hand.' }, { s: 'N', t: 'Some of them are newer. Drawn by an adult, trying to draw like a child.' }]); return; }
     if (id === 'shaft') { this.run(() => this.atShaft()); return; }
     if (REPORTS[id]) this.onReport(id);
   }
@@ -551,7 +551,7 @@ export class Story {
     await sleep(1.2);
     if (k === 'A') {
       await this.say([
-        { s: 'T', t: 'There\'s a maintenance tag inside the cabinet door. "Serviced — D.A. — 9/80."' },
+        { s: 'N', t: 'There\'s a maintenance tag inside the cabinet door. "Serviced — D.A. — 9/80."' },
         { s: 'J', t: 'Whoa — there it is! I\'ve got A on my board. Clean as a whistle. Nice work, Sam.' },
         { s: 'J', t: 'That\'s plenty for your first day. Head home and make some dinner. The sunset from your porch is the one thing in this job I can actually promise.' },
       ]);
@@ -579,13 +579,13 @@ export class Story {
   // ------------------------------------------------------------------ day 2
   async findDrawing() {
     const g = this.g, s = this.s;
-    await this.say([{ s: 'T', t: 'There\'s a rusted tin wedged under the rock. Something inside, wrapped in plastic.' }]);
+    await this.say([{ s: 'N', t: 'There\'s a rusted tin wedged under the rock. Something inside, wrapped in plastic.' }]);
     this.addNote('lily_drawing');
     g.setInteractEnabled('lily_drawing', false);
     await g.ui.showNote(NOTES.lily_drawing);
     g.audio.cue('uneasy');
     await this.say([
-      { s: 'T', t: '"Dad\'s coming." Somebody left this here for a little girl to find.' },
+      { s: 'N', t: '"Dad\'s coming." Somebody left this here for a little girl to find.' },
       { choice: [
         { t: '[Radio] June, I found something at the campsite.', set: 'toldDrawing', then: [
           { s: 'J', t: 'What kind of something?' },
@@ -665,7 +665,7 @@ export class Story {
     s.flags.logbookTalk = true;
     g.audio.cue('uneasy');
     await this.say([
-      { s: 'T', t: 'Daniel Ash. "June won\'t speak to me."' },
+      { s: 'N', t: 'Daniel Ash. "June won\'t speak to me."' },
       { s: 'T', t: 'June.' },
       { choice: [
         { t: '[Radio] June... who\'s Daniel Ash?', set: 'confronted3', then: [
@@ -716,7 +716,7 @@ export class Story {
     const g = this.g;
     g.audio.cue('sting');
     await this.say([
-      { s: 'T', t: 'The door\'s wide open.' },
+      { s: 'N', t: 'The door\'s wide open.' },
       { s: 'T', t: 'I closed it. I know I closed it.' },
     ]);
     this.s.phase = 'mess3';
@@ -749,7 +749,7 @@ export class Story {
     g.audio.setStatic(0.7, 0.8);
     await sleep(1.5);
     await this.say([
-      { s: 'T', t: 'Nine o\'clock. The base radio clicks on by itself.' },
+      { s: 'N', t: 'Nine o\'clock. The base radio clicks on by itself.' },
       { s: 'D', t: '...good night, Lil. Good night, little bird. Dad\'s right here. Dad\'s still here...' },
     ]);
     g.audio.setStatic(0, 1);
@@ -758,7 +758,7 @@ export class Story {
   // ------------------------------------------------------------------ day 4
   async d4Viewer() {
     await this.say([
-      { s: 'T', t: 'A church steeple, sticking straight up out of the reservoir. Like it\'s trying to breathe.' },
+      { s: 'N', t: 'A church steeple, sticking straight up out of the reservoir. Like it\'s trying to breathe.' },
       { s: 'S', t: 'June. There\'s a church in the middle of the reservoir.' },
       { s: 'J', t: 'Old Orrin. They flooded the town in \'58 for the dam. When the water\'s low you can walk the old streets.' },
       { s: 'J', t: 'Lily used to call it the drowned castle.' },
@@ -776,7 +776,7 @@ export class Story {
       s.flags.records = true;
       g.audio.cue('dark');
       await this.say([
-        { s: 'T', t: '"Decommissioned. No further maintenance is authorized."' },
+        { s: 'N', t: '"Decommissioned. No further maintenance is authorized."' },
         { s: 'T', t: 'There is no project. There never was a job.' },
         { s: 'T', t: 'There\'s just June.' },
       ]);
@@ -840,9 +840,9 @@ export class Story {
   async d5Arrive() {
     const g = this.g;
     await this.say([
-      { s: 'T', t: 'Her lantern. Still lit, sitting in the mud by the rails.' },
+      { s: 'N', t: 'Her lantern. Still lit, sitting in the mud by the rails.' },
       { s: 'S', t: 'June? June!' },
-      { s: 'T', t: 'Just the rain, and something dripping, deep inside.' },
+      { s: 'N', t: 'Just the rain, and something dripping, deep inside.' },
     ]);
     this.s.phase = 'inMine';
     this.setObjective('findJune');
@@ -872,18 +872,18 @@ export class Story {
     g.audio.setStatic(0, 1.5);
     g.player.moveEnabled = true;
     await sleep(1);
-    await this.say([{ s: 'T', t: 'The tape runs out. The deck clicks off.' }]);
+    await this.say([{ s: 'N', t: 'The tape runs out. The deck clicks off.' }]);
   }
 
   async atShaft() {
     const g = this.g, s = this.s;
     if (s.flags.shaftDone) return;
     await this.say([
-      { s: 'T', t: 'A rope, tied off on the old headframe, running straight down into the black. It\'s taut.' },
-      { s: 'T', t: 'June\'s radio is lying at the edge. Hissing.' },
+      { s: 'N', t: 'A rope, tied off on the old headframe, running straight down into the black. It\'s taut.' },
+      { s: 'N', t: 'June\'s radio is lying at the edge. Hissing.' },
     ]);
     if (!s.flags.tapePlayed) {
-      await this.say([{ s: 'T', t: 'There\'s a tape deck on the table behind me. Still wired up.' }]);
+      await this.say([{ s: 'N', t: 'There\'s a tape deck on the table behind me. Still wired up.' }]);
       return;
     }
     s.flags.shaftDone = true;
@@ -906,7 +906,7 @@ export class Story {
     ]);
     g.audio.setStatic(0, 3);
     await sleep(2);
-    await this.say([{ s: 'T', t: 'The rope goes slack.' }]);
+    await this.say([{ s: 'N', t: 'The rope goes slack.' }]);
     await sleep(1.5);
     await this.dawn();
   }
@@ -930,8 +930,8 @@ export class Story {
     g.fadeIn(5);
     await sleep(4);
     await this.say([
-      { s: 'T', t: 'Morning. The storm\'s gone east.' },
-      { s: 'T', t: 'Out past the rim, on the big peak, the lookout\'s light is off.' },
+      { s: 'N', t: 'Morning. The storm\'s gone east.' },
+      { s: 'N', t: 'Out past the rim, on the big peak, the lookout\'s light is off.' },
     ]);
   }
 
@@ -948,9 +948,9 @@ export class Story {
   // ------------------------------------------------------------------ cabin radio & sleep
   async baseRadio() {
     const s = this.s, g = this.g;
-    if (!s.inv.radio) { this.remark([{ s: 'T', t: 'A big old base station. The handheld should be around here somewhere.' }]); return; }
+    if (!s.inv.radio) { this.remark([{ s: 'N', t: 'A big old base station. The handheld should be around here somewhere.' }]); return; }
     const key = `base${s.day}_${s.phase}`;
-    if (s.flags[key]) { this.remark([{ s: 'T', t: 'Just static on channel 3.' }]); return; }
+    if (s.flags[key]) { this.remark([{ s: 'N', t: 'Just static on channel 3.' }]); return; }
     s.flags[key] = true;
     if (s.day === 1 && s.phase === 'sleep1') {
       await this.say([
@@ -1029,7 +1029,7 @@ export class Story {
     if (s.day < 5) for (const k in POI_APPROACH) {
       if (!s.flags['seen_' + k] && near(k, 13)) {
         s.flags['seen_' + k] = true;
-        this.run(() => this.say([{ s: 'T', t: POI_APPROACH[k] }]));
+        this.run(() => this.say([{ s: 'N', t: POI_APPROACH[k] }]));
         return true;
       }
     }
@@ -1050,13 +1050,13 @@ export class Story {
 
   onSideInteract(id) {
     const g = this.g, s = this.s;
-    const think = (t) => this.remark([{ s: 'T', t }]);
+    const think = (t, aloud = false) => this.remark([{ s: aloud ? 'T' : 'N', t }]); // noticing is a subtitle; only a real reaction is voiced
     if (POI_THOUGHTS[id] && !['orecart'].includes(id)) { think(POI_THOUGHTS[id]); return true; }
     if (id === 'orecart') { think(s.day === 5 ? POI_THOUGHTS.orecart5 : POI_THOUGHTS.orecart); return true; }
     if (id.startsWith('lily_stone_')) { this.run(() => this.findLilyStone(+id.slice(-1))); return true; }
     if (id === 'weather_station') { this.run(() => this.readWeather()); return true; }
     if (id === 'skip_stone') { this.skipStone(); return true; }
-    if (id === 'apple_tree') { think(s.flags.apple ? POI_THOUGHTS.apple2 : POI_THOUGHTS.apple1); s.flags.apple = true; g.audio.play('pickup', { gain: 0.3 }); return true; }
+    if (id === 'apple_tree') { if (s.flags.apple) think(POI_THOUGHTS.apple2); else think(POI_THOUGHTS.apple1, true); s.flags.apple = true; g.audio.play('pickup', { gain: 0.3 }); return true; }
     if (id === 'blind_up') {
       const u = POI.blind.up;
       g.audio.creakWood();
@@ -1078,7 +1078,7 @@ export class Story {
       if (s.objective !== 'cook') { think(CHORE_THOUGHTS.cookLater); return true; }
       s.flags.cooked = true;
       this.run(async () => {
-        await this.say([{ s: 'T', t: CHORE_THOUGHTS.cook }]);
+        await this.say([{ s: 'N', t: CHORE_THOUGHTS.cook }]);
         if (s.inv.radio) await this.say(DAY1_COOKED);
         s.phase = 'evening1';
         this.setObjective('sunset');
@@ -1100,7 +1100,7 @@ export class Story {
       g.audio.play('trunk', { gain: 0.4 });
       this.applyEnvironment();
       this.run(async () => {
-        await this.say([{ s: 'T', t: CHORE_THOUGHTS.stow }]);
+        await this.say([{ s: 'N', t: CHORE_THOUGHTS.stow }]);
         this.addNote('june_letter');
         await g.ui.showNote(NOTES.june_letter);
         if (s.day === 2 && s.phase === 'supplies') { s.phase = 'evening2'; this.setObjective(this.isEvening() ? 'sleep' : 'rest2'); }
@@ -1119,7 +1119,7 @@ export class Story {
     if (this.s.flags.lilyMap) return;
     this.s.flags.lilyMap = true;
     this.run(async () => {
-      await this.say([{ s: 'T', t: 'There\'s something folded up inside the mitten.' }]);
+      await this.say([{ s: 'N', t: 'There\'s something folded up inside the mitten.' }]);
       this.addNote('lily_map');
       await this.g.ui.showNote(NOTES.lily_map);
       this.g.ui.toast('Lily\'s treasures marked on your map');
@@ -1132,7 +1132,7 @@ export class Story {
     this.run(async () => {
       await this.say([{ choice: [{ t: '[Watch the day go by]' }, { t: '[Just sit for a minute]' }] }]);
       if (this.g.dlg.lastChoice !== 0 || !this.g.player.seat) return;
-      this.say([{ s: 'T', t: CHORE_THOUGHTS.rockerSit }]);
+      this.say([{ s: 'N', t: CHORE_THOUGHTS.rockerSit }]);
       await this.passTime(rest, true);
     });
   }
@@ -1142,7 +1142,7 @@ export class Story {
     return (async () => {
       this.addNote('weather_card');
       await g.ui.showNote(NOTES.weather_card);
-      if (s.flags.weather || s.day !== 2 || s.relays.B || !s.inv.radio) { if (s.flags.weather || s.day !== 2 || s.relays.B) await this.say([{ s: 'T', t: POI_THOUGHTS.weatherLater }]); return; }
+      if (s.flags.weather || s.day !== 2 || s.relays.B || !s.inv.radio) { if (s.flags.weather || s.day !== 2 || s.relays.B) await this.say([{ s: 'N', t: POI_THOUGHTS.weatherLater }]); return; }
       s.flags.weather = true;
       await this.say(WEATHER_READ);
       if (s.objective === 'weather') this.setObjective('relayB');
@@ -1163,7 +1163,7 @@ export class Story {
 
   async findLilyStone(n) {
     const g = this.g, s = this.s;
-    if (s.lily.includes(n)) { this.remark([{ s: 'T', t: 'The tin is empty now. I left the stone where she put it.' }]); return; }
+    if (s.lily.includes(n)) { this.remark([{ s: 'N', t: 'The tin is empty now. I left the stone where she put it.' }]); return; }
     s.lily.push(n);
     g.audio.play('pickup', { gain: 0.4 });
     this.applyEnvironment();

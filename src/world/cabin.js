@@ -677,7 +677,8 @@ export function buildCabin(ctx) {
   ctx.interact('circled_map', cmapMesh.position.clone(), { label: 'Look at the map', radius: 1.6 }).enabled = false;
 
   // free interactions
-  const think = (g, text) => g.dlg.play([{ s: 'T', t: text }], { interruptible: true });
+  const think = (g, text) => g.dlg.play([{ s: 'N', t: text }], { interruptible: true }); // noticing: subtitle only, not voiced
+  const muse = (g, text) => g.dlg.play([{ s: 'T', t: text }], { interruptible: true }); // a thought Sam really feels: voiced
   const readNote = (g, id) => { g.story.addNote(id); g.ui.showNote(g.notes[id]); g.audio.page(); };
   const doorway = W(0, FY + 1.1, HD), leafMid = V(0.5, 1.05, 0), leafPt = new THREE.Vector3();
   I('door_cabin', 0, FY + 1.1, HD, {
@@ -720,8 +721,8 @@ export function buildCabin(ctx) {
   I('calendar', 2.78, fy + 1.55, -4.22, { label: 'Look at the calendar', radius: 1.8, onUse: (g) => think(g, 'June, 1989. Someone circled the 13th in red, in handwriting that isn\'t mine. The months before it have been torn off.') });
   I('poster_fire', -HW + 0.3, fy + 1.6, 2.95, { label: 'Read the sign', radius: 2.0, onUse: (g) => think(g, 'Fire danger: LOW. The needle\'s rusted in place. Nobody has turned it in years.') });
   I('poster_green', HW - 0.3, fy + 1.45, -2.32, { label: 'Look at the poster', radius: 1.8, onUse: (g) => think(g, '"Keep it green." The paper\'s gone soft and wavy from damp winters.') });
-  I('photo', nx - 0.08, fy + 0.64, nz - 0.08, { label: 'Look at the photo', radius: 1.5, onUse: (g) => think(g, 'Me and M, at the coast. Two summers ago. I brought it so I would have to look at it.') });
-  I('mirror', -HW + 0.35, fy + 1.55, wz, { label: 'Look in the mirror', radius: 1.6, onUse: (g) => { think(g, state.mirrorSeen ? 'Still me.' : 'I look like somebody who drove for two days to get away from a phone.'); state.mirrorSeen = true; } });
+  I('photo', nx - 0.08, fy + 0.64, nz - 0.08, { label: 'Look at the photo', radius: 1.5, onUse: (g) => muse(g, 'Me and M, at the coast. Two summers ago. I brought it so I would have to look at it.') });
+  I('mirror', -HW + 0.35, fy + 1.55, wz, { label: 'Look in the mirror', radius: 1.6, onUse: (g) => { muse(g, state.mirrorSeen ? 'Still me.' : 'I look like somebody who drove for two days to get away from a phone.'); state.mirrorSeen = true; } });
   I('trunk', trx, fy + 0.5, trz + 0.1, { label: 'Open the trunk', radius: 1.7, onUse: (g) => { g.audio.play('trunk', { gain: 0.5 }); think(g, 'Spare wool blankets, a coffee can of fishing lures, and a child\'s mitten at the very bottom. Just one.'); } });
   I('pump', kx + 0.05, kt + 0.35, pz, { label: 'Work the pump', radius: 1.6, onUse: (g) => { g.audio.pump(); if (!state.pumped) { state.pumped = true; think(g, 'It coughs twice, then gives up a stream of cold, clean water. Tastes like stone.'); } } });
   I('coffee', kx - 0.05, kt + 0.3, 1.78, {

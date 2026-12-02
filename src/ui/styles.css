@@ -93,7 +93,7 @@ body { font-family: 'Josefin Sans', sans-serif; color: var(--ink); user-select: 
 #subline.S .who { color: var(--sam); }
 #subline.D .who { color: var(--daniel); }
 #subline.D .txt { color: #d6e4cf; font-family: 'Special Elite', monospace; letter-spacing: 0.05em; }
-#subline.T .txt { font-style: italic; color: #efe6d6; }
+#subline.T .txt, #subline.N .txt { font-style: italic; color: #efe6d6; } /* N = something Sam notices: same look, never voiced */
 #subline.weak .txt { opacity: 0.8; }
 #choices { display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .choice { font-size: clamp(16px, 1.2vw, 20px); padding: 8px 18px; background: rgba(16, 12, 18, 0.62); border: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer; pointer-events: auto; display: flex; gap: 12px; align-items: center; transition: background 0.2s, border-color 0.2s; text-shadow: var(--shadow); }

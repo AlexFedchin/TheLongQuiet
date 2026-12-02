@@ -71,10 +71,6 @@
 "file": "june_7c0e450c99.ogg",
 "dur": 4.55
 },
-"T|The base radio. Someone's on it.": {
-"file": "samt_a87fb29ebb.ogg",
-"dur": 2.54
-},
 "J|Sam... Sam, are you there...": {
 "file": "june_e26506e5cc.ogg",
 "dur": 3.25
@@ -95,18 +91,6 @@
 "file": "june_eade6ee38f.ogg",
 "dur": 1.54
 },
-"T|Static. Nothing but static.": {
-"file": "samt_e57bbc6210.ogg",
-"dur": 2.8
-},
-"T|Someone camped here. A long time ago.": {
-"file": "samt_420df15431.ogg",
-"dur": 2.41
-},
-"T|Stone foundations, stumps, a fence going nowhere. A whole town under the water line.": {
-"file": "samt_41dd9ded89.ogg",
-"dur": 6.06
-},
 "J|...so quiet down here...": {
 "file": "june_f4f444c3f7.ogg",
 "dur": 2.21
@@ -115,33 +99,9 @@
 "file": "sam_8afda5a14b.ogg",
 "dur": 3.32
 },
-"T|Nothing.": {
-"file": "samt_3e542cfb62.ogg",
-"dur": 0.73
-},
-"T|Candles. Drawings. Shelves of tapes.": {
-"file": "samt_47b4cbdc7b.ogg",
-"dur": 4.64
-},
-"T|And someone sitting very still in a chair.": {
-"file": "samt_eb363279e9.ogg",
-"dur": 2.76
-},
-"T|A wool coat. A hat. Hands folded in his lap like he's waiting for a bus.": {
-"file": "samt_27aae9169b.ogg",
-"dur": 5.23
-},
 "T|He's been here a long time. Since the fall of 1980, I'd guess. Waiting.": {
 "file": "samt_cd7e1756da.ogg",
 "dur": 6.58
-},
-"T|Crayon drawings, dozens of them. Towers. Trees. A big stick figure holding a small one's hand.": {
-"file": "samt_5a3e78482d.ogg",
-"dur": 7.68
-},
-"T|Some of them are newer. Drawn by an adult, trying to draw like a child.": {
-"file": "samt_91c6e8b4bb.ogg",
-"dur": 5.14
 },
 "J|Kestrel Cabin, this is Halvorsen Lookout. Anybody home?": {
 "file": "june_77e2c63dc3.ogg",
@@ -223,10 +183,6 @@
 "file": "june_88eeb48098.ogg",
 "dur": 2.7
 },
-"T|There's a maintenance tag inside the cabinet door. \"Serviced — D.A. — 9/80.\"": {
-"file": "samt_4524990fc8.ogg",
-"dur": 5.45
-},
 "J|Whoa — there it is! I've got A on my board. Clean as a whistle. Nice work, Sam.": {
 "file": "june_8083ba4f24.ogg",
 "dur": 6.24
@@ -246,14 +202,6 @@
 "J|...Figure of speech. Get some sleep, Sam. Big day tomorrow. Well. Medium day.": {
 "file": "june_715e410294.ogg",
 "dur": 6.64
-},
-"T|There's a rusted tin wedged under the rock. Something inside, wrapped in plastic.": {
-"file": "samt_f7438d6a27.ogg",
-"dur": 4.87
-},
-"T|\"Dad's coming.\" Somebody left this here for a little girl to find.": {
-"file": "samt_5a89c2464b.ogg",
-"dur": 4.47
 },
 "J|What kind of something?": {
 "file": "june_232effedc4.ogg",
@@ -347,10 +295,6 @@
 "file": "june_1c87e4423d.ogg",
 "dur": 0.75
 },
-"T|Daniel Ash. \"June won't speak to me.\"": {
-"file": "samt_f4ba6ba9dc.ogg",
-"dur": 2.98
-},
 "T|June.": {
 "file": "samt_2dfef99650.ogg",
 "dur": 0.59
@@ -407,10 +351,6 @@
 "file": "june_5b57c56728.ogg",
 "dur": 3.37
 },
-"T|The door's wide open.": {
-"file": "samt_27858e8c7f.ogg",
-"dur": 1.47
-},
 "T|I closed it. I know I closed it.": {
 "file": "samt_05880de654.ogg",
 "dur": 2.7
@@ -439,17 +379,9 @@
 "file": "june_4cc7e08a05.ogg",
 "dur": 5.11
 },
-"T|Nine o'clock. The base radio clicks on by itself.": {
-"file": "samt_aa8e6140f3.ogg",
-"dur": 3.96
-},
 "D|...good night, Lil. Good night, little bird. Dad's right here. Dad's still here...": {
 "file": "daniel_9f378e850d.ogg",
 "dur": 6.71
-},
-"T|A church steeple, sticking straight up out of the reservoir. Like it's trying to breathe.": {
-"file": "samt_87ebaf58e3.ogg",
-"dur": 4.93
 },
 "S|June. There's a church in the middle of the reservoir.": {
 "file": "sam_00c51d9cf0.ogg",
@@ -470,10 +402,6 @@
 "J|Fix the relay, Sam.": {
 "file": "june_cff2c8c134.ogg",
 "dur": 1.61
-},
-"T|\"Decommissioned. No further maintenance is authorized.\"": {
-"file": "samt_e59d6a2808.ogg",
-"dur": 4.14
 },
 "T|There is no project. There never was a job.": {
 "file": "samt_67ac2dcaf4.ogg",
@@ -575,17 +503,9 @@
 "file": "june_221f647932.ogg",
 "dur": 3.14
 },
-"T|Her lantern. Still lit, sitting in the mud by the rails.": {
-"file": "samt_31b790239d.ogg",
-"dur": 4.95
-},
 "S|June? June!": {
 "file": "sam_b6e1e3c82b.ogg",
 "dur": 2.11
-},
-"T|Just the rain, and something dripping, deep inside.": {
-"file": "samt_a268a91569.ogg",
-"dur": 3.87
 },
 "T|I can't listen to it again.": {
 "file": "samt_53ac718fe2.ogg",
@@ -631,22 +551,6 @@
 "file": "daniel_42f0d74e3f.ogg",
 "dur": 5.6
 },
-"T|The tape runs out. The deck clicks off.": {
-"file": "samt_b63324579a.ogg",
-"dur": 2.61
-},
-"T|A rope, tied off on the old headframe, running straight down into the black. It's taut.": {
-"file": "samt_b6f1ba98bf.ogg",
-"dur": 6.55
-},
-"T|June's radio is lying at the edge. Hissing.": {
-"file": "samt_c752822384.ogg",
-"dur": 3.44
-},
-"T|There's a tape deck on the table behind me. Still wired up.": {
-"file": "samt_4ca96ce2e2.ogg",
-"dur": 3.76
-},
 "J|...Sam?": {
 "file": "june_a09241ec67.ogg",
 "dur": 1.19
@@ -666,26 +570,6 @@
 "J|Don't come down, Sam. Go home. Turn the relays off for me. Let him rest.": {
 "file": "june_04f5b2445e.ogg",
 "dur": 5.28
-},
-"T|The rope goes slack.": {
-"file": "samt_934eed1925.ogg",
-"dur": 1.74
-},
-"T|Morning. The storm's gone east.": {
-"file": "samt_6250647eed.ogg",
-"dur": 3.02
-},
-"T|Out past the rim, on the big peak, the lookout's light is off.": {
-"file": "samt_4513571157.ogg",
-"dur": 4.37
-},
-"T|A big old base station. The handheld should be around here somewhere.": {
-"file": "samt_02833fb51f.ogg",
-"dur": 4
-},
-"T|Just static on channel 3.": {
-"file": "samt_5250dbd3ac.ogg",
-"dur": 2.01
 },
 "S|June, you up?": {
 "file": "sam_adb7ad5ed7.ogg",
@@ -1063,10 +947,6 @@
 "file": "sam_23885fded3.ogg",
 "dur": 2.72
 },
-"T|Nothing. Just the rain.": {
-"file": "samt_e313f484c5.ogg",
-"dur": 2.23
-},
 "T|Good old truck. Two hundred and eleven thousand miles and one working speaker.": {
 "file": "samt_bccc975db9.ogg",
 "dur": 4.81
@@ -1078,22 +958,6 @@
 "S|Why? What is this place?": {
 "file": "sam_69c809358a.ogg",
 "dur": 2.07
-},
-"T|Newspaper, kindling, two splits of pine. The stove ticks as it warms up.": {
-"file": "samt_17b27cd990.ogg",
-"dur": 5.25
-},
-"T|June, 1989. Someone circled the 13th in red, in handwriting that isn't mine. The months before it have been torn off.": {
-"file": "samt_fcbf94cbfb.ogg",
-"dur": 8.29
-},
-"T|Fire danger: LOW. The needle's rusted in place. Nobody has turned it in years.": {
-"file": "samt_525b214936.ogg",
-"dur": 6.31
-},
-"T|\"Keep it green.\" The paper's gone soft and wavy from damp winters.": {
-"file": "samt_dc77a4c76b.ogg",
-"dur": 3.99
 },
 "T|Me and M, at the coast. Two summers ago. I brought it so I would have to look at it.": {
 "file": "samt_21f89bb9ce.ogg",
@@ -1107,69 +971,9 @@
 "file": "samt_4b0935584a.ogg",
 "dur": 3.48
 },
-"T|Spare wool blankets, a coffee can of fishing lures, and a child's mitten at the very bottom. Just one.": {
-"file": "samt_2d621279f7.ogg",
-"dur": 6.62
-},
-"T|It coughs twice, then gives up a stream of cold, clean water. Tastes like stone.": {
-"file": "samt_1266ef81a8.ogg",
-"dur": 4.7
-},
-"T|Percolator coffee. Burnt, bitter, perfect.": {
-"file": "samt_fba9385b36.ogg",
-"dur": 3.25
-},
-"T|Another cup. My hands stop shaking a little.": {
-"file": "samt_b18f8b34f8.ogg",
-"dur": 2.75
-},
-"T|That's enough coffee for one cabin.": {
-"file": "samt_e25652bfb5.ogg",
-"dur": 1.89
-},
-"T|Someone pried this board up. There's a hollow underneath, lined with tar paper. Empty now.": {
-"file": "samt_ddac52bc46.ogg",
-"dur": 5.78
-},
-"T|\"To whom it may concern. I am writing again regarding the Kestrel relays. They should not be shut off. Someone may still be list—\" It stops mid-word.": {
-"file": "samt_45f800361b.ogg",
-"dur": 10.07
-},
-"T|Pool elevation, 1958 to 1981. The line drops off a cliff after 1976. Nobody has logged a reading since October 1980.": {
-"file": "samt_934d454b3e.ogg",
-"dur": 10.71
-},
-"T|It won't budge. Rusted solid.": {
-"file": "samt_cf411ddb09.ogg",
-"dur": 2.4
-},
-"T|Dead. Not even a dial tone. Just my own breathing in the earpiece.": {
-"file": "samt_601d7bc1d3.ogg",
-"dur": 5.29
-},
-"T|Gate 1, Gate 2, Gate 3. Every needle is parked at zero. One red lamp under HEAD has been painted over by hand.": {
-"file": "samt_6da463e58d.ogg",
-"dur": 7.72
-},
-"T|Yellow plastic, a cartoon sticker half peeled off. The batteries have rusted into the casing. He kept it on the table, next to the tape deck.": {
-"file": "samt_7a200377e1.ogg",
-"dur": 9.41
-},
-"T|Empty bottles. Dozens of them, lined up neatly by the cot, like he was counting something.": {
-"file": "samt_71ad5519c6.ogg",
-"dur": 6.46
-},
 "J|And there's a fire weather station in the meadow by the lake, right off the trail. Read me the instruments on your way. I need the numbers for my board.": {
 "file": "june_7d959e52d1.ogg",
 "dur": 8.38
-},
-"T|There's something folded up inside the mitten.": {
-"file": "samt_0495714afd.ogg",
-"dur": 2.07
-},
-"T|The tin is empty now. I left the stone where she put it.": {
-"file": "samt_6735d49c92.ogg",
-"dur": 3.39
 },
 "T|Dinner first. My stomach is louder than the creek.": {
 "file": "samt_fa9caab36b.ogg",
@@ -1375,50 +1179,6 @@
 "file": "june_c572ef573f.ogg",
 "dur": 5.89
 },
-"T|A river stone with a lopsided red face painted on it. Wedged behind it, a rusted tin.": {
-"file": "samt_c34a909115.ogg",
-"dur": 4.91
-},
-"T|Inside: a blue glass marble, and a scrap of paper. \"Treasure number one. Alfred is the best tower.\"": {
-"file": "samt_e32e9e70e7.ogg",
-"dur": 7.63
-},
-"T|A painted stone on top of the stump, and a tin tucked into a springboard notch.": {
-"file": "samt_8d45737a35.ogg",
-"dur": 4.62
-},
-"T|A gray jay feather. \"Number two. A giant cut this down. He was sad after.\"": {
-"file": "samt_283d97acec.ogg",
-"dur": 4.96
-},
-"T|A blue-faced stone by the dock post. The tin is full of sand, and one bottle cap.": {
-"file": "samt_1d111ca88d.ogg",
-"dur": 5.02
-},
-"T|\"Number three. The dock. Dad says I can jump off the end when I'm nine.\"": {
-"file": "samt_9ab11b072b.ogg",
-"dur": 4.58
-},
-"T|A yellow stone on the lodge. In the tin, something wrapped in tissue paper.": {
-"file": "samt_fcc2e5ad7d.ogg",
-"dur": 5.02
-},
-"T|A baby tooth. \"Number four. Beaver castle. The king is named Gerald.\"": {
-"file": "samt_9a869011e2.ogg",
-"dur": 5.86
-},
-"T|A purple stone on the hearth, and a tin pushed back into the firebox.": {
-"file": "samt_92b68ca6f9.ogg",
-"dur": 4.24
-},
-"T|A little brass key, the kind for a diary. \"Number five. Great-grandpa Elias kept the light. Now I keep it.\"": {
-"file": "samt_13457ed987.ogg",
-"dur": 8.63
-},
-"T|Five tins. A marble, a feather, a bottle cap, a tooth, a key.": {
-"file": "samt_1aa30cec79.ogg",
-"dur": 4.9
-},
 "T|Everything an eight-year-old thought was worth keeping. And she kept it all out here, where her dad worked.": {
 "file": "samt_00dc29900d.ogg",
 "dur": 5.86
@@ -1607,109 +1367,9 @@
 "file": "june_fa09b449d5.ogg",
 "dur": 3.92
 },
-"T|A two-man crosscut saw, rusted solid to the log. Somebody cut this giant down by hand and never came back for it.": {
-"file": "samt_2c9d7ed769.ogg",
-"dur": 7.01
-},
-"T|The planks are soft as cake. There's still a rope on the end post, cut clean.": {
-"file": "samt_7f85c219a5.ogg",
-"dur": 4.99
-},
-"T|A beaver dam. The creek runs slower and darker behind it, full of sky.": {
-"file": "samt_e3e9cf392d.ogg",
-"dur": 4.53
-},
-"T|A chimney with no house left around it. The hearth is still black from somebody's fires, every winter, for decades.": {
-"file": "samt_edb3c7d4fa.ogg",
-"dur": 7
-},
-"T|HOLLIS, 1912. Carved deep, then painted. Underneath, much smaller, scratched in with a pocketknife: J.H. plus D.A.": {
-"file": "samt_2eda5b3486.ogg",
-"dur": 11.65
-},
-"T|An ore cart on its rails, still half full of rock. Like the shift just ended.": {
-"file": "samt_f4d8ae3ff5.ogg",
-"dur": 4.99
-},
-"T|Rails, running straight into the dark. \"Follow the rails home.\"": {
-"file": "samt_d0ab6f8f58.ogg",
-"dur": 4.92
-},
-"T|A fire engine, burned down to the frame. Engine 22. A crew helmet in the ash, melted on one side.": {
-"file": "samt_415a2e5768.ogg",
-"dur": 7.63
-},
 "T|Small, sour, and a little wormy. The best apple I've had in a year.": {
 "file": "samt_e0b9e0d5cc.ogg",
 "dur": 4.77
-},
-"T|I put a couple more in my pocket for later.": {
-"file": "samt_028587dffd.ogg",
-"dur": 2.11
-},
-"T|From up here the whole north shore opens up. The lake, the burn, the guard station roof. A good place to wait for something to come out of the trees.": {
-"file": "samt_ea1522cc91.ogg",
-"dur": 8.24
-},
-"T|Dry bulb, wet bulb, the fuel sticks. Nobody's reading these but me.": {
-"file": "samt_5ff6e0df10.ogg",
-"dur": 4.1
-},
-"T|A clearing, and one tree that never made it out.": {
-"file": "samt_fc38418630.ogg",
-"dur": 2.77
-},
-"T|A dock. Most of one.": {
-"file": "samt_5a8cc487f4.ogg",
-"dur": 1.69
-},
-"T|A hunting stand, up on stilts.": {
-"file": "samt_cd7729dfd8.ogg",
-"dur": 2.03
-},
-"T|Something's been building in the creek.": {
-"file": "samt_72f2b62e8e.ogg",
-"dur": 1.99
-},
-"T|A chimney, standing in a field by itself.": {
-"file": "samt_df2986859b.ogg",
-"dur": 2.47
-},
-"T|Something big out in the snags, burned black.": {
-"file": "samt_a33f96a40b.ogg",
-"dur": 3.11
-},
-"T|Three rounds of pine, split clean on the second try. Mostly.": {
-"file": "samt_89824323f4.ogg",
-"dur": 4.22
-},
-"T|The woodbox is full. My shoulders say that's enough.": {
-"file": "samt_d11799128b.ogg",
-"dur": 3.22
-},
-"T|A can of chili, heated right in the can, eaten standing up at the stove. Fine dining.": {
-"file": "samt_99923d77df.ogg",
-"dur": 5.24
-},
-"T|Beans again. Hot, at least.": {
-"file": "samt_a1ed40809e.ogg",
-"dur": 2.36
-},
-"T|There's a note taped to the lid. \"Kestrel. Do not let the bears have this. J.\"": {
-"file": "samt_107b7491d9.ogg",
-"dur": 4.9
-},
-"T|Coffee, real coffee. Eight D batteries. A deck of cards. A paperback. And a letter.": {
-"file": "samt_96275ee830.ogg",
-"dur": 6.71
-},
-"T|The woodbox is empty. I need to split some wood first.": {
-"file": "samt_ce64a9ff45.ogg",
-"dur": 3.43
-},
-"T|The rocker creaks. The whole basin turns gold, one ridge at a time.": {
-"file": "samt_e95f4f6f91.ogg",
-"dur": 4.46
 },
 "S|That's either beautiful or terrifying.": {
 "file": "sam_366725d019.ogg",

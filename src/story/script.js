@@ -336,7 +336,7 @@ export const REPORTS = {
   ],
   mine_entrance: [
     { s: 'S', t: 'June... I\'m at the mine.' },
-    { s: 'T', t: 'Nothing. Just the rain.' },
+    { s: 'N', t: 'Nothing. Just the rain.' },
   ],
   truck: [
     { s: 'T', t: 'Good old truck. Two hundred and eleven thousand miles and one working speaker.' },
