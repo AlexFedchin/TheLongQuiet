@@ -49,8 +49,22 @@ def words(s):
     return out
 
 
+NUMWORDS = set(NUM) | set(TENS) | {'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen',
+                                  'eighteen', 'nineteen', 'hundred', 'thousand', 'point', 'oh', 'and'}
+
+
 def wer(ref, hyp):
+    e = _wer(words(ref), words(hyp))
+    # Whisper writes numbers as digits ("211,000", "146.52"): if the line has numbers, compare it without them too
+    def strip(ws):
+        return [w for w in ws if w not in NUMWORDS and not w.isdigit()]
     r, h = words(ref), words(hyp)
+    if any(w.isdigit() or w in NUMWORDS for w in r) and any(w.isdigit() for w in h):
+        e = min(e, _wer(strip(r), strip(h)))
+    return e
+
+
+def _wer(r, h):
     d = np.zeros((len(r) + 1, len(h) + 1), int)
     d[:, 0] = np.arange(len(r) + 1)
     d[0, :] = np.arange(len(h) + 1)
