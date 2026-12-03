@@ -22,7 +22,13 @@ export const ATMOS = {
   uLightning: { value: 0 },
   uTShadow: { value: null }, // terrain (mountain) shadow toward the sun/moon, see terrainShadow.js
   uTShadowOn: { value: 0 },
+  // ground mist: a second, low height-fog layer anchored near the valley floor, broken into drifting banks by noise
+  uMist: { value: 0 },
+  uMistBase: { value: 0 },
+  uMistColor: { value: new THREE.Color(0.7, 0.72, 0.78) },
+  uFogBreak: { value: 0 }, // 0..1: how much the main fog is broken up into banks (heavy fog weather)
 };
+ATMOS.uFogTime = ATMOS.uTime; // the same clock under its own name: materials declare their own uTime
 export const TSHADOW = { half: 700 }; // world area the terrain shadow texture covers (-half..half on x and z)
 
 export const FOG_GLSL = /* glsl */ `
@@ -38,26 +44,58 @@ uniform float uLightning;
 uniform float uWet;
 uniform sampler2D uTShadow;
 uniform float uTShadowOn;
+uniform float uMist;
+uniform float uMistBase;
+uniform vec3 uMistColor;
+uniform float uFogBreak;
+uniform float uFogTime;
+float lqH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float lqN(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(lqH(i), lqH(i + vec2(1, 0)), f.x), mix(lqH(i + vec2(0, 1)), lqH(i + vec2(1, 1)), f.x), f.y); }
+// slow drifting banks: two octaves, shaped so there are clear gaps between them
+float lqBanks(vec2 xz) {
+  vec2 d = vec2(uFogTime * 0.35, uFogTime * 0.12);
+  float n = lqN((xz + d) * 0.018) * 0.65 + lqN((xz - d * 0.6) * 0.055) * 0.35;
+  return smoothstep(0.3, 0.75, n);
+}
 float lqTerrainShadow(vec3 w) {
   vec2 uv = (w.xz + ${TSHADOW.half.toFixed(1)}) / ${(TSHADOW.half * 2).toFixed(1)};
   if (uTShadowOn < 0.5 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 1.0;
   return texture2D(uTShadow, uv).r;
 }
 vec3 lqApplyFog(vec3 col, vec3 wpos) {
-  col *= 1.0 - uWet * 0.14; // rain-darkened surfaces
   vec3 ro = cameraPosition;
   vec3 rd = wpos - ro;
   float dist = length(rd);
   rd /= max(dist, 1e-4);
+  // rain-soaked surfaces: darker, and a soft grey sheen of the sky where you look across them at a low angle
+  col *= 1.0 - uWet * 0.3;
+  col += uFogColor * uWet * 0.1 * pow(1.0 - abs(rd.y), 4.0) * smoothstep(70.0, 6.0, dist);
   float b = uFogFalloff;
   float c = uFogDensity * exp(-b * (ro.y - uFogBase));
   float fogAmt = c * dist;
   if (abs(rd.y) > 1e-4) fogAmt = c * (1.0 - exp(-b * rd.y * dist)) / (b * rd.y);
+  vec3 mid = ro + rd * min(dist, 140.0) * 0.5;
+  if (uFogBreak > 0.0) fogAmt *= mix(1.0, 0.45 + 1.1 * lqBanks(mid.xz * 0.7), uFogBreak);
   fogAmt += uHaze * dist;
   float ext = 1.0 - exp(-max(fogAmt, 0.0));
+  float mistAmt = 0.0;
+  if (uMist > 0.0) {
+    // a thin layer (a few metres) over the ground around you, sampled at three points along the ray: banks drift
+    // through it, the low ground ahead fills, tree crowns and hills stand clear
+    float md = min(dist, 160.0), acc = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float t = md * (0.2 + 0.32 * float(i));
+      vec3 q = ro + rd * t;
+      acc += exp(-0.32 * max(q.y - uMistBase, 0.0)) * lqBanks(q.xz);
+    }
+    mistAmt = uMist * md * acc / 3.0 * smoothstep(1.5, 14.0, dist);
+  }
+  float mext = 1.0 - exp(-max(mistAmt, 0.0));
   float sunAmt = pow(max(dot(rd, uSunDir), 0.0), 5.0);
   vec3 fogCol = mix(uFogColor, uSunFogColor, sunAmt * smoothstep(uVolNear * 0.6, uVolNear * 1.2, dist));
   fogCol += vec3(0.55, 0.6, 0.8) * uLightning * 0.3;
+  col = mix(col, uMistColor, mext);
   return mix(col, fogCol, ext);
 }
 `;

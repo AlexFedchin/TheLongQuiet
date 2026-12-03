@@ -870,6 +870,7 @@ class Game {
     this.time.indoor += (Math.max(indoor, mineDepth) - this.time.indoor) * Math.min(1, dt * 2);
     this.time.mine = mineDepth;
     this.time.update(this.state === 'title' ? 0 : dt, camPos);
+    ATMOS.uMistBase.value = heightAt(camPos.x, camPos.z) - 0.6; // ground mist hugs the ground around you
 
     this.updateLights(t);
     this.veg.update(camPos);

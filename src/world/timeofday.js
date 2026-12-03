@@ -28,7 +28,7 @@ export const WEATHER = {
   clear: { fog: 1.0, cover: 0.36, overcast: 0, rain: 0, wind: 0.45, vol: 1.0 },
   hazy: { fog: 1.8, cover: 0.45, overcast: 0.15, rain: 0, wind: 0.5, vol: 1.4 },
   fog: { fog: 9.0, cover: 0.85, overcast: 0.55, rain: 0, wind: 0.25, vol: 2.2 },
-  storm: { fog: 2.1, cover: 1.0, overcast: 0.9, rain: 1, wind: 1.0, vol: 0.4 },
+  storm: { fog: 2.6, cover: 1.0, overcast: 0.9, rain: 1, wind: 1.0, vol: 0.4 },
 };
 
 const _c = new THREE.Color();
@@ -171,7 +171,7 @@ export class TimeOfDay {
 
     this.hemi.color.copy(c.hemiSky);
     this.hemi.groundColor.copy(c.hemiGround);
-    this.hemi.intensity = c.hemiI * 1.7 * (1 - night * 0.1) * (1 - oc * 0.2) * (1 - this.indoor * 0.5) * (1 - this.mine * 0.985) + this.lightningFlash * 1.4;
+    this.hemi.intensity = c.hemiI * 1.7 * (1 - night * 0.1) * (1 - oc * 0.2) * (1 - this.indoor * 0.35) * (1 - this.mine * 0.985) + this.lightningFlash * 1.4;
 
     ATMOS.uSkyTop.value.copy(c.skyTop);
     ATMOS.uSkyHorizon.value.copy(c.skyHor);
@@ -182,7 +182,18 @@ export class TimeOfDay {
     ATMOS.uFogDensity.value = baseFog * w.fog * (1 - this.indoor * 0.7) * (1 - this.mine * 0.97);
     ATMOS.uFogFalloff.value = w.fog > 3 ? 0.006 : 0.011;
     ATMOS.uFogBase.value = -8;
-    ATMOS.uHaze.value = 0.00005 * (w.fog > 3 ? 4 : 1) * (1 - this.mine * 0.97);
+    // heavy fog swallows the rim and is broken into banks you walk in and out of
+    const heavy = THREE.MathUtils.smoothstep(w.fog, 2.5, 7);
+    // rain draws grey curtains across the distance
+    ATMOS.uHaze.value = (0.00005 * (1 + heavy * 15) + w.rain * 0.0007) * (1 - this.mine * 0.97);
+    ATMOS.uFogBreak.value = heavy * 0.8;
+    // ground mist lies over the lake and in the low meadows: thick at dawn, thinner at dusk and through the night,
+    // gone by mid-morning and in rain (the wind tears it up)
+    const dawnMist = THREE.MathUtils.smoothstep(h, 3.5, 5.2) * (1 - THREE.MathUtils.smoothstep(h, 7.0, 9.2));
+    const eveMist = THREE.MathUtils.smoothstep(h, 19.2, 21.0) + (h < 5 ? 1 : 0);
+    const mist = Math.max(dawnMist, eveMist * 0.55) * (1 - w.rain) * (1 - this.indoor * 0.8) * (1 - this.mine);
+    ATMOS.uMist.value = mist * 0.011 + heavy * 0.006; // uMistBase (the ground under the camera) is set by the game loop
+    ATMOS.uMistColor.value.copy(c.fog).lerp(c.sunFog, 0.12).multiplyScalar(0.95 + night * 0.15);
     if (this.mine > 0) { ATMOS.uFogColor.value.multiplyScalar(1 - this.mine * 0.9); ATMOS.uSunFogColor.value.multiplyScalar(1 - this.mine * 0.9); }
     ATMOS.uWind.value = w.wind;
 

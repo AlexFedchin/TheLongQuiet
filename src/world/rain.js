@@ -16,7 +16,7 @@ float terrainH(vec2 xz) {
 float rh(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 `;
 
-function streakLayer({ count, box, len, width, speed, alpha, name }) {
+function streakLayer({ count, box, len, width, speed, alpha, name, nearFade = 1.2 }) {
   const quad = new THREE.PlaneGeometry(1, 1);
   quad.translate(0, -0.5, 0); // top of the streak at the drop position
   const g = new THREE.InstancedBufferGeometry();
@@ -31,11 +31,11 @@ function streakLayer({ count, box, len, width, speed, alpha, name }) {
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: {
       uCam: { value: new THREE.Vector3() }, uTime: ATMOS.uTime, uBox: { value: box }, uAmt: { value: 0 }, uWind: { value: new THREE.Vector2(2, 1) },
-      uFog: ATMOS.uFogColor, uSky: ATMOS.uSkyHorizon, uFlash: ATMOS.uLightning, uLen: { value: len }, uWidth: { value: width }, uSpeed: { value: speed }, uAlpha: { value: alpha },
+      uFog: ATMOS.uFogColor, uSky: ATMOS.uSkyHorizon, uFlash: ATMOS.uLightning, uLen: { value: len }, uWidth: { value: width }, uSpeed: { value: speed }, uAlpha: { value: alpha }, uNear: { value: nearFade },
     },
     vertexShader: /* glsl */ `
       attribute vec4 aSeed;
-      uniform vec3 uCam; uniform float uTime; uniform vec3 uBox; uniform vec2 uWind; uniform float uLen; uniform float uWidth; uniform float uSpeed; uniform float uAmt;
+      uniform vec3 uCam; uniform float uTime; uniform vec3 uBox; uniform vec2 uWind; uniform float uLen; uniform float uWidth; uniform float uSpeed; uniform float uAmt; uniform float uNear;
       varying vec2 vUv; varying float vFade;
       void main() {
         float sp = uSpeed * (0.85 + aSeed.w * 0.3);
@@ -49,7 +49,7 @@ function streakLayer({ count, box, len, width, speed, alpha, name }) {
         float L = uLen * (0.7 + aSeed.w * 0.6);
         vec3 w = c + side * position.x * uWidth - dir * position.y * L;
         float d = length(c - cameraPosition);
-        vFade = smoothstep(1.2, 4.0, d) * (1.0 - smoothstep(uBox.x * 0.38, uBox.x * 0.5, d)) * step(aSeed.w, uAmt * 1.05);
+        vFade = smoothstep(uNear, uNear * 2.5, d) * (1.0 - smoothstep(uBox.x * 0.38, uBox.x * 0.5, d)) * step(aSeed.w, uAmt * 1.05);
         vUv = uv;
         gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
       }`,
@@ -61,7 +61,7 @@ function streakLayer({ count, box, len, width, speed, alpha, name }) {
         float along = smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.6, 1.0, vUv.y));
         float a = across * along * vFade * uAlpha;
         float lum = dot(mix(uFog, uSky, 0.5), vec3(0.3, 0.59, 0.11));
-        vec3 col = vec3(0.8, 0.84, 0.92) * (lum * 1.7 + 0.05) + vec3(0.6, 0.65, 0.8) * uFlash;
+        vec3 col = vec3(0.8, 0.84, 0.92) * (lum * 1.25 + 0.04) + vec3(0.6, 0.65, 0.8) * uFlash;
         gl_FragColor = vec4(col, a);
       }`,
   });
@@ -73,8 +73,8 @@ function streakLayer({ count, box, len, width, speed, alpha, name }) {
 }
 
 export function createRain(group, hTex) {
-  const near = streakLayer({ count: 9000, box: new THREE.Vector3(28, 18, 28), len: 0.75, width: 0.011, speed: 11, alpha: 0.55, name: 'rainNear' });
-  const far = streakLayer({ count: 5000, box: new THREE.Vector3(90, 40, 90), len: 3.0, width: 0.08, speed: 13, alpha: 0.32, name: 'rainFar' });
+  const near = streakLayer({ count: 12000, box: new THREE.Vector3(28, 18, 28), len: 0.7, width: 0.008, speed: 11, alpha: 0.42, name: 'rainNear', nearFade: 1.6 });
+  const far = streakLayer({ count: 7000, box: new THREE.Vector3(90, 40, 90), len: 2.6, width: 0.05, speed: 13, alpha: 0.24, name: 'rainFar', nearFade: 9 });
   group.add(near.mesh, far.mesh);
 
   // splashes: tiny expanding rings on the ground around the player

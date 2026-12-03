@@ -106,6 +106,8 @@ void main() {
     // dusk: undersides glow orange-pink (more toward the sun), thick cores stay darker
     float thick = smoothstep(cover + 0.05, cover + 0.35, shape);
     lit = mix(lit, uSunFogColor * (0.9 + 0.5 * pow(max(sd, 0.0), 2.0)) + uCloudShade * 0.25, dusk * (0.75 - thick * 0.45));
+    // a heavy ceiling is lumpy: dark bellies and paler seams instead of one flat grey
+    lit *= mix(1.0, 0.5 + 0.75 * smoothstep(0.25, 0.85, n2 * 0.7 + n * 0.3), smoothstep(0.75, 1.0, uCloudCover));
     lit += vec3(0.6, 0.65, 0.85) * uLightning * 2.0;
     float fade = smoothstep(-0.01, 0.18, h);
     col = mix(col, lit, c * fade * 0.92);

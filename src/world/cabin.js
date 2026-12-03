@@ -926,7 +926,7 @@ export function buildCabin(ctx) {
     // soft daylight bounce so the room isn't a cave at noon. It takes the colour of the sky outside (warm at noon, cool
     // and dim at dusk, gone at night), so with the lamps out the room is never brighter or warmer than the evening.
     const dl = g.time.daylight * (1 - g.time.w.overcast * 0.5);
-    bounce.intensity = dl * dl * 2.6 * (state.doorOpen ? 1.15 : 1);
+    bounce.intensity = dl * dl * 3.2 * (state.doorOpen ? 1.15 : 1);
     bounce.color.copy(g.time.cur.hemiSky).lerp(BOUNCE_WARM, 0.45);
     g.audio.state.fire = state.stove ? Math.max(0, 1 - g.camera.position.distanceTo(stoveLight.position) / 9) : 0;
     g.audio.state.doorOpen = state.doorOpen;

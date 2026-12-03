@@ -98,13 +98,36 @@ function terrainMaterial() {
         float tn(vec2 x){ vec2 i=floor(x); vec2 f=fract(x); f=f*f*(3.0-2.0*f);
           return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+vec2(1,1)),f.x),f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+        float lqPuddle = 0.0;
         #ifdef USE_FOG
           vec3 wp = vFogWorldPos;
           vec2 ml = wp.xz - uMineMouth.xy;
           if (ml.y < 0.6 && ml.y > -uMineLen && abs(ml.x) < (ml.y < -${MINE.length.toFixed(1)} ? ${(MINE.chamber.w / 2 + 0.3).toFixed(2)} : uMineMouth.w) && wp.y < uMineMouth.z + (ml.y < -${MINE.length.toFixed(1)} ? 1.6 : 0.0)) discard;
           float tv = tn(wp.xz * 0.35) * 0.5 + tn(wp.xz * 1.7) * 0.3 + tn(wp.xz * 0.06) * 0.6;
           diffuseColor.rgb *= 0.8 + tv * 0.3;
-        #endif`);
+          // rain: puddles collect in the ruts of trails and worn ground (dark water that mirrors the grey sky)
+          if (uWet > 0.01) {
+            float pm = smoothstep(0.56, 0.7, tn(wp.xz * 0.21) * 0.65 + tn(wp.xz * 0.83 + 3.1) * 0.35);
+            lqPuddle = pm * smoothstep(0.35, 0.8, vPath) * smoothstep(0.2, 0.9, uWet);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.3, lqPuddle);
+          }
+        #endif`)
+      .replace('#include <fog_fragment>', `#ifdef USE_FOG
+        if (lqPuddle > 0.0) {
+          vec3 vd = normalize(vFogWorldPos - cameraPosition);
+          float fr = 0.25 + 0.75 * pow(1.0 - abs(vd.y), 3.0);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogColor * 0.75, lqPuddle * fr * 0.8);
+        }
+        #endif
+        #include <fog_fragment>`)
+      .replace('#include <common>', `#include <common>
+varying float vPath;`);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+attribute float aPath;
+varying float vPath;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vPath = aPath;`);
   };
   return mat;
 }
@@ -121,6 +144,7 @@ export function createTerrain() {
   const N = n * n;
   const normals = new Float32Array(N * 3);
   const colors = new Float32Array(N * 3);
+  const paths = new Float32Array(N); // trail / worn-ground mask: puddles collect there in rain
   const c = new THREE.Color();
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
@@ -133,6 +157,7 @@ export function createTerrain() {
       const x = i * cell - half, z = j * cell - half;
       groundColor(x, z, H[idx], ny, c);
       colors[idx * 3] = c.r; colors[idx * 3 + 1] = c.g; colors[idx * 3 + 2] = c.b;
+      paths[idx] = Math.max(pathAt(x, z).mask, groundPatchAt(x, z).m * 0.8);
     }
   }
 
@@ -145,13 +170,14 @@ export function createTerrain() {
       const w = i1 - i0 + 1, hgt = j1 - j0 + 1;
       const skirt = ci === 0 || cj === 0 || ci === chunks - 1 || cj === chunks - 1;
       const vcount = w * hgt + (skirt ? (w + hgt) * 2 : 0);
-      const pos = new Float32Array(vcount * 3), nor = new Float32Array(vcount * 3), colr = new Float32Array(vcount * 3);
+      const pos = new Float32Array(vcount * 3), nor = new Float32Array(vcount * 3), colr = new Float32Array(vcount * 3), pth = new Float32Array(vcount);
       let v = 0;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const idx = j * n + i;
         pos[v * 3] = i * cell - half; pos[v * 3 + 1] = H[idx]; pos[v * 3 + 2] = j * cell - half;
         nor.set(normals.subarray(idx * 3, idx * 3 + 3), v * 3);
         colr.set(colors.subarray(idx * 3, idx * 3 + 3), v * 3);
+        pth[v] = paths[idx];
         v++;
       }
       const ind = [];
@@ -165,7 +191,7 @@ export function createTerrain() {
           const start = v;
           for (const k of list) {
             pos[v * 3] = pos[k * 3]; pos[v * 3 + 1] = pos[k * 3 + 1] - 25; pos[v * 3 + 2] = pos[k * 3 + 2];
-            nor.set(nor.subarray(k * 3, k * 3 + 3), v * 3); colr.set(colr.subarray(k * 3, k * 3 + 3), v * 3);
+            nor.set(nor.subarray(k * 3, k * 3 + 3), v * 3); colr.set(colr.subarray(k * 3, k * 3 + 3), v * 3); pth[v] = 0;
             v++;
           }
           for (let q = 0; q < list.length - 1; q++) {
@@ -182,6 +208,7 @@ export function createTerrain() {
       g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, v * 3), 3));
       g.setAttribute('normal', new THREE.BufferAttribute(nor.subarray(0, v * 3), 3));
       g.setAttribute('color', new THREE.BufferAttribute(colr.subarray(0, v * 3), 3));
+      g.setAttribute('aPath', new THREE.BufferAttribute(pth.subarray(0, v), 1));
       g.setIndex(ind);
       g.computeBoundingSphere();
       const m = new THREE.Mesh(g, mat);

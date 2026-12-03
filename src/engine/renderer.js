@@ -108,6 +108,57 @@ void main() {
 }
 `;
 
+// Scalable ambient obscurance (McGuire et al.), half resolution, from the depth buffer alone: positions are rebuilt from
+// depth, the normal from neighbouring texels. Contact darkening where things meet: chair legs on the floor, trunks in
+// the grass, room corners, the porch underside. Faded out with distance (the far landscape keeps its painted look).
+const AO_FRAG = /* glsl */ `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D tDepth;
+uniform mat4 uProj;
+uniform mat4 uProjInv;
+uniform vec2 uRes;
+uniform float uRadius;
+uniform float uIntensity;
+uniform float uFrame;
+vec3 viewPos(vec2 uv) {
+  float d = texture2D(tDepth, uv).x;
+  vec4 v = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+  return v.xyz / v.w;
+}
+float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+void main() {
+  float d0 = texture2D(tDepth, vUv).x;
+  if (d0 >= 0.99999) { gl_FragColor = vec4(1.0); return; }
+  vec3 P = viewPos(vUv);
+  float fade = smoothstep(80.0, 35.0, -P.z);
+  if (fade <= 0.0) { gl_FragColor = vec4(1.0); return; }
+  vec2 px = vec2(1.0 / uRes.x, 0.0), py = vec2(0.0, 1.0 / uRes.y);
+  vec3 dxa = viewPos(vUv + px) - P, dxb = P - viewPos(vUv - px);
+  vec3 dya = viewPos(vUv + py) - P, dyb = P - viewPos(vUv - py);
+  vec3 dx = abs(dxa.z) < abs(dxb.z) ? dxa : dxb, dy = abs(dya.z) < abs(dyb.z) ? dya : dyb;
+  vec3 N = normalize(cross(dx, dy));
+  float r = uRadius * min(1.0, 0.35 + -P.z * 0.08); // tighter right under the eye
+  float rPx = r * uProj[1][1] / -P.z * 0.5 * uRes.y;
+  rPx = min(rPx, 48.0);
+  if (rPx < 1.0) { gl_FragColor = vec4(1.0); return; }
+  float rnd = ign(gl_FragCoord.xy + uFrame * 7.13) * 6.2831853;
+  float r2 = r * r, sum = 0.0;
+  const int N_S = 12;
+  for (int i = 0; i < N_S; i++) {
+    float a = (float(i) + 0.5) / float(N_S);
+    float ang = a * 6.2831853 * 3.0 + rnd;
+    vec2 off = vec2(cos(ang), sin(ang)) * a * rPx / uRes;
+    vec3 v = viewPos(vUv + off) - P;
+    float vv = dot(v, v), vn = dot(v, N);
+    float f = max(r2 - vv, 0.0);
+    sum += f * f * f * max((vn - 0.02 * -P.z * 0.05 - 0.01) / (0.01 + vv), 0.0);
+  }
+  float ao = max(0.0, 1.0 - sum * uIntensity / (r2 * r2 * r2) * (5.0 / float(N_S)));
+  gl_FragColor = vec4(vec3(mix(1.0, ao, fade)), 1.0);
+}
+`;
+
 const BLUR_FRAG = /* glsl */ `
 varying vec2 vUv;
 uniform sampler2D tInput;
@@ -193,6 +244,8 @@ uniform float uDesat;
 uniform float uLids;
 uniform sampler2D tDepth;
 uniform vec2 uVolRes;
+uniform sampler2D tAO;
+uniform float uAO;
 ${LINEAR_DEPTH}
 // joint bilateral upsample of the half-res volumetric light, guided by the full-res depth
 vec3 volUpsample() {
@@ -228,6 +281,12 @@ void main() {
       s += texture2D(tScene, vUv + vec2(cos(a), sin(a)) * 0.004 * uBlur).rgb;
     }
     col = mix(col, s / 8.0, clamp(uBlur, 0.0, 1.0)) + b;
+  }
+  if (uAO > 0.0) {
+    // obscurance darkens mostly the ambient part: brightly sunlit surfaces keep most of their light
+    float ao = texture2D(tAO, vUv).r;
+    float lum = dot(col, vec3(0.299, 0.587, 0.114));
+    col *= mix(1.0, mix(ao, 1.0, smoothstep(0.35, 2.2, lum) * 0.65), uAO);
   }
   col += volUpsample();
   vec3 bloom = texture2D(tBloomA, vUv).rgb * 0.6 + texture2D(tBloomB, vUv).rgb * 0.8;
@@ -317,8 +376,14 @@ export class Renderer {
         uShadowTint: { value: new THREE.Color(0.02, 0.03, 0.06) }, uHighTint: { value: new THREE.Color(1.03, 1.0, 0.95) },
         uFlash: { value: 0 }, uBlur: { value: 0 }, uDesat: { value: 0 }, uLids: { value: 0 },
         tDepth: { value: null }, uVolRes: { value: new THREE.Vector2(1, 1) }, uNearFar: this.nearFar,
+        tAO: { value: null }, uAO: { value: 0.6 },
       },
     });
+    this.aoMat = new THREE.ShaderMaterial({
+      vertexShader: FS_VERT, fragmentShader: AO_FRAG, depthTest: false, depthWrite: false,
+      uniforms: { tDepth: { value: null }, uProj: { value: new THREE.Matrix4() }, uProjInv: { value: new THREE.Matrix4() }, uRes: { value: new THREE.Vector2() }, uRadius: { value: 0.75 }, uIntensity: { value: 0.55 }, uFrame: { value: 0 } },
+    });
+    this.aoOn = true;
     this.post = this.finalMat.uniforms;
     this.vol = this.volMat.uniforms;
     this.targets = null;
@@ -331,6 +396,7 @@ export class Renderer {
     this.volMat.defines.STEPS = steps;
     this.volMat.needsUpdate = true;
     this.renderScale = q === 'low' ? 0.75 : 1;
+    this.aoOn = q !== 'low';
     this.samples = q === 'low' ? 0 : 4;
     this.resize(true);
   }
@@ -350,6 +416,7 @@ export class Renderer {
     this.targets = {
       w, h, scene,
       vol: new THREE.WebGLRenderTarget(hw, hh, opts), vol2: new THREE.WebGLRenderTarget(hw, hh, opts),
+      ao: new THREE.WebGLRenderTarget(hw, hh, opts), ao2: new THREE.WebGLRenderTarget(hw, hh, opts),
       b4: new THREE.WebGLRenderTarget(qw, qh, opts), b4b: new THREE.WebGLRenderTarget(qw, qh, opts),
       b8: new THREE.WebGLRenderTarget(ew, eh, opts), b8b: new THREE.WebGLRenderTarget(ew, eh, opts),
     };
@@ -420,6 +487,23 @@ export class Renderer {
     } else {
       this.r.setRenderTarget(T.vol); this.r.setClearColor(0x000000, 1); this.r.clear();
       this.post.tVol.value = T.vol.texture;
+    }
+
+    // ambient obscurance
+    if (this.aoOn && this.post.uAO.value > 0) {
+      const a = this.aoMat.uniforms;
+      a.tDepth.value = T.scene.depthTexture;
+      a.uProj.value.copy(camera.projectionMatrix); a.uProjInv.value.copy(camera.projectionMatrixInverse);
+      a.uRes.value.set(T.ao.width, T.ao.height); a.uFrame.value = this.frame % 16;
+      this.pass(this.aoMat, T.ao);
+      const vb = this.volBlurMat.uniforms;
+      vb.tDepth.value = T.scene.depthTexture;
+      vb.tInput.value = T.ao.texture; vb.uDir.value.set(1 / T.ao.width, 0); this.pass(this.volBlurMat, T.ao2);
+      vb.tInput.value = T.ao2.texture; vb.uDir.value.set(0, 1 / T.ao.height); this.pass(this.volBlurMat, T.ao);
+      this.post.tAO.value = T.ao.texture;
+    } else {
+      this.r.setRenderTarget(T.ao); this.r.setClearColor(0xffffff, 1); this.r.clear(); this.r.setClearColor(0x000000, 1);
+      this.post.tAO.value = T.ao.texture;
     }
 
     // bloom
