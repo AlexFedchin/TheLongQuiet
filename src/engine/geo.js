@@ -172,8 +172,31 @@ export function textTexture(lines, opts = {}) {
     const font = () => `${o.weight || opts.weight || 700} ${sz}px ${o.font || opts.font || '"Josefin Sans", sans-serif'}`;
     x.font = font();
     while (sz > 10 && x.measureText(o.t).width > maxW) { sz -= 2; x.font = font(); }
-    x.fillText(o.t, w / 2, y0 + i * lh + sz * 0.06); // Josefin sits high in its em box
+    const ty = y0 + i * lh + sz * 0.06; // Josefin sits high in its em box
+    if (opts.routed) {
+      // routed into the board: the cut's shadowed far wall, then the paint inside, a little uneven
+      x.fillStyle = 'rgba(20,12,6,0.75)'; x.fillText(o.t, w / 2 + sz * 0.05, ty + sz * 0.06);
+      x.fillStyle = 'rgba(255,240,210,0.18)'; x.fillText(o.t, w / 2 - sz * 0.025, ty - sz * 0.03);
+      x.fillStyle = opts.fg || '#f2e2b8';
+    }
+    x.fillText(o.t, w / 2, ty);
   });
+  if (opts.routed) {
+    // weathered paint: chips and thin spots where the board shows through, a grey bloom of sun bleaching
+    let sd = 1;
+    for (const ch of lines.map((l) => (typeof l === 'object' ? l.t : l)).join('')) sd = (sd * 31 + ch.charCodeAt(0)) % 2147483647;
+    const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    x.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i < 260; i++) {
+      x.fillStyle = r() < 0.7 ? `rgba(70,46,26,${0.35 + r() * 0.5})` : `rgba(120,100,80,${0.2 + r() * 0.3})`;
+      const px = r() * w, py = r() * h, rr = 0.6 + r() * 2.6;
+      x.beginPath(); x.ellipse(px, py, rr * (1 + r() * 2), rr, r() * 3, 0, 6.283); x.fill();
+    }
+    const gr = x.createLinearGradient(0, 0, w, h);
+    gr.addColorStop(0, 'rgba(160,150,135,0.16)'); gr.addColorStop(0.5, 'rgba(160,150,135,0)'); gr.addColorStop(1, 'rgba(40,24,12,0.18)');
+    x.fillStyle = gr; x.fillRect(0, 0, w, h);
+    x.globalCompositeOperation = 'source-over';
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 16; // clamped to what the GPU supports; keeps text readable at grazing angles

@@ -40,30 +40,56 @@ function hareModel(rng) {
 }
 
 function deerModel(rng) {
+  // a mule deer in summer coat: grey-tan, pale belly and rump, big oval ears, dark forehead, white throat; legs with a
+  // real knee in front and a backward hock behind, thin cannons, dark hooves
   const g = new THREE.Group();
   g.userData.mat = mat();
-  const coat = C('#8a6a48'), coatD = C('#6a5038'), pale = C('#d8c8b0'), dark = C('#1e1814');
+  const coat = C('#7e6852'), coatD = C('#5e4c3c'), coatL = C('#94806a'), pale = C('#d6cab6'), dark = C('#1e1814'), ear = C('#6e5c4a');
   const body = part((b) => {
-    ell(b, 0.3, 0.33, 0.7, 0, 0, 0, coat, rng, 0.04);
-    ell(b, 0.27, 0.3, 0.3, 0, 0.03, -0.42, coat, rng, 0.03); // deep chest
-    ell(b, 0.22, 0.14, 0.42, 0, -0.18, 0, pale, rng, 0.02);  // pale belly
-    ell(b, 0.13, 0.15, 0.06, 0, 0.06, 0.68, pale, rng, 0.02); // white rump patch
+    ell(b, 0.29, 0.31, 0.68, 0, 0, 0, coat, rng, 0.04);
+    ell(b, 0.27, 0.32, 0.3, 0, 0.04, -0.42, coat, rng, 0.03); // deep chest
+    ell(b, 0.2, 0.26, 0.24, 0, 0.1, -0.5, coatL, rng, 0.03); // shoulders
+    for (const s of [-1, 1]) ell(b, 0.13, 0.28, 0.26, s * 0.15, 0.02, 0.45, coat, rng, 0.03); // haunches
+    ell(b, 0.21, 0.13, 0.42, 0, -0.19, -0.02, pale, rng, 0.02);  // pale belly
+    ell(b, 0.15, 0.17, 0.07, 0, 0.06, 0.68, pale, rng, 0.02); // white rump patch
   }, g, 0, 1.02, 0);
-  const neck = part((b) => { b.beam(V(0, 0, 0), V(0, 0.5, -0.26), 0.26, coat, null, 7); }, body, 0, 0.12, -0.55);
+  const neck = part((b) => {
+    b.beam(V(0, 0, 0), V(0, 0.26, -0.13), 0.27, coat, null, 8);
+    b.beam(V(0, 0.24, -0.12), V(0, 0.5, -0.26), 0.19, coat, null, 8);
+    ell(b, 0.1, 0.12, 0.08, 0, 0.36, -0.29, pale, rng, 0.02); // throat patch
+  }, body, 0, 0.12, -0.55);
   const head = part((b) => {
-    ell(b, 0.1, 0.11, 0.2, 0, 0, -0.08, coat, rng, 0.03);
-    ell(b, 0.05, 0.05, 0.06, 0, -0.03, -0.27, dark, rng, 0);
-    for (const s of [-1, 1]) { b.boxAt(0.08, 0.2, 0.03, s * 0.11, 0.13, 0.04, coatD, 0, 0, s * -0.6); ell(b, 0.02, 0.02, 0.02, s * 0.08, 0.04, -0.12, dark, rng, 0); }
+    ell(b, 0.095, 0.105, 0.15, 0, 0.01, -0.06, coat, rng, 0.03); // skull
+    ell(b, 0.062, 0.07, 0.12, 0, -0.03, -0.21, coatL, rng, 0.02); // tapering muzzle
+    ell(b, 0.07, 0.05, 0.08, 0, 0.07, -0.1, coatD, rng, 0.02); // dark forehead
+    ell(b, 0.045, 0.04, 0.04, 0, -0.04, -0.32, dark, rng, 0); // nose
+    ell(b, 0.05, 0.025, 0.05, 0, -0.08, -0.26, pale, rng, 0.01); // chin
+    for (const s of [-1, 1]) {
+      ell(b, 0.018, 0.02, 0.02, s * 0.085, 0.03, -0.1, dark, rng, 0); // eyes
+      // big mule-deer ears: flat ovals, angled out
+      b.addGeometry(blobGeometry(1, 1, rng, 0.02, 1), mat4(s * 0.12, 0.14, 0.04, 0, 0.075, 0.13, 0.02, -0.2, s * -0.75), ear);
+    }
   }, neck, 0, 0.5, -0.24);
   const legs = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => {
     const pivot = new THREE.Group();
     pivot.position.set(sx * 0.17, 0.92, sz * 0.5);
     g.add(pivot);
     pivot.userData.mat = g.userData.mat;
-    part((b) => { b.beam(V(0, 0.05, 0), V(0, -0.42, sz * 0.05), sz > 0 ? 0.16 : 0.12, coat, null, 6); b.beam(V(0, -0.42, sz * 0.05), V(0, -0.88, 0), 0.06, coatD, null, 5); b.boxAt(0.07, 0.05, 0.09, 0, -0.88, -0.02, dark); }, pivot);
+    part((b) => {
+      if (sz < 0) { // fore: forearm, knee, cannon
+        b.beam(V(0, 0.08, 0), V(0, -0.42, -0.01), 0.12, coat, null, 7);
+        ell(b, 0.05, 0.05, 0.05, 0, -0.43, -0.01, coatD, rng, 0);
+        b.beam(V(0, -0.43, -0.01), V(0, -0.86, 0), 0.052, coatD, null, 5);
+      } else { // hind: thigh down and back to the hock, then the long cannon forward to the hoof
+        b.beam(V(0, 0.08, -0.02), V(0, -0.36, 0.13), 0.16, coat, null, 7);
+        ell(b, 0.05, 0.06, 0.06, 0, -0.37, 0.13, coatD, rng, 0);
+        b.beam(V(0, -0.37, 0.13), V(0, -0.86, 0.02), 0.055, coatD, null, 5);
+      }
+      ell(b, 0.04, 0.035, 0.05, 0, -0.875, -0.015, dark, rng, 0); // hoof
+    }, pivot);
     return pivot;
   });
-  const tail = part((b) => { b.boxAt(0.07, 0.15, 0.04, 0, -0.06, 0, pale); b.boxAt(0.04, 0.05, 0.045, 0, -0.14, 0, dark); }, body, 0, 0.18, 0.72);
+  const tail = part((b) => { b.boxAt(0.07, 0.15, 0.04, 0, -0.06, 0, pale); b.boxAt(0.045, 0.05, 0.045, 0, -0.14, 0, dark); }, body, 0, 0.18, 0.72);
   return { g, body, neck, head, legs, tail };
 }
 

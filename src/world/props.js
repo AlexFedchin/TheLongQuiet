@@ -555,7 +555,7 @@ function buildTown(ctx) {
   sb.boxAt(0.12, 1.6, 0.12, -0.8, 0.8, 0, PAL.plankDark, 0, 0, 0, sf.m);
   sb.boxAt(0.12, 1.6, 0.12, 0.8, 0.8, 0, PAL.plankDark, 0, 0, 0, sf.m);
   ctx.addMesh(sb);
-  const tex = textTexture([{ t: 'SITE OF OLD ORRIN', size: 40 }, { t: 'POP. 212 · FLOODED 1958', size: 26 }], { w: 512, h: 200, bg: '#6a4a2c', fg: '#e8d8b0', border: '#e8d8b0' });
+  const tex = textTexture([{ t: 'SITE OF OLD ORRIN', size: 40 }, { t: 'POP. 212 · FLOODED 1958', size: 26 }], { w: 512, h: 200, bg: '#5e4228', fg: '#d8c89e', border: '#cbb98e', routed: true });
   signBoard(ctx.root, tex, sf, 0, 1.3, 0.085, 0, 1.8, 0.7, { d: 0.045, back: true });
 
   // church steeple in the water
@@ -588,7 +588,7 @@ function signPost(ctx, x, z, ry, lines, w = 1.5) {
   b.boxAt(0.14, 2.0, 0.14, 0, 1.0, 0, PAL.plankDark, 0, 0, 0, f.m);
   ctx.addMesh(b);
   lines.forEach((l, i) => {
-    const tex = textTexture([l], { w: 512, h: 96, bg: '#6a4628', fg: '#efdfb4', size: 44 });
+    const tex = textTexture([l], { w: 512, h: 96, bg: '#5e4026', fg: '#dccb9e', size: 44, routed: true });
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.28, 0.05), [null, null, null, null, new THREE.MeshLambertMaterial({ map: tex }), new THREE.MeshLambertMaterial({ map: tex })].map((mm) => mm || new THREE.MeshLambertMaterial({ color: '#5a3a20' })));
     m.position.copy(f.toWorld(0, 1.75 - i * 0.34, 0.135));
     m.rotation.y = f.rot + (i % 2 ? 0.05 : -0.04);

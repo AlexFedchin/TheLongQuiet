@@ -168,14 +168,17 @@ void main() {
   // shoreline: foam lines that wash in and fade, plus creek white-water
   float shoreBand = smoothstep(0.6, 0.0, depth);
   float wash = 0.5 + 0.5 * sin(depth * 18.0 - uTime * 1.3 + vn(p * 0.4) * 6.0);
-  float shore = shoreBand * smoothstep(0.55, 0.95, wash * (0.6 + 0.6 * vn(p * 1.7 + uTime * 0.2))) + smoothstep(0.12, 0.0, depth) * 0.5;
+  // a calm mountain lake barely foams: a thin, broken lip at the waterline, a few washes more when the wind is up
+  float brk = smoothstep(0.35, 0.7, vn(p * 0.9 + 7.0));
+  float calm = 0.35 + 0.65 * smoothstep(0.3, 0.9, uWind);
+  float shore = (shoreBand * smoothstep(0.62, 0.97, wash * (0.6 + 0.6 * vn(p * 1.7 + uTime * 0.2))) * calm + smoothstep(0.08, 0.0, depth) * 0.35 * brk);
   float white = 0.0;
   if (uCreek > 0.5) white = smoothstep(0.62, 0.9, w0) * 0.5;
-  col = mix(col, (uSkyHorizon * 0.8 + uSunColor * 0.25) * 1.1, clamp(shore * 0.32 + white, 0.0, 1.0));
+  col = mix(col, (uSkyHorizon * 0.75 + uSunColor * 0.15), clamp(shore * 0.3 + white, 0.0, 1.0));
   // clear shallows: the bed shows through until about a metre and a half deep
   float alpha = mix(0.25, uCreek > 0.5 ? 0.9 : 0.97, smoothstep(0.0, uCreek > 0.5 ? 0.6 : 1.6, depth)) * smoothstep(-0.02, 0.06, depth);
   alpha = max(alpha, fres * smoothstep(-0.05, 0.05, depth));
-  alpha = max(alpha, clamp(shore * 0.32 + white, 0.0, 1.0) * smoothstep(-0.02, 0.04, depth));
+  alpha = max(alpha, clamp(shore * 0.3 + white, 0.0, 1.0) * smoothstep(-0.02, 0.04, depth));
   gl_FragColor = vec4(col, alpha);
   #include <fog_fragment>
 }

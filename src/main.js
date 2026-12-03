@@ -880,7 +880,7 @@ class Game {
     this.sky.mesh.position.copy(camPos);
     this.water.updateReflection(this.renderer.r, this.scene, this.camera, this.reflHide ||= [this.water.group, this.water.dressing, this.grass.group, this.fx.group]);
     const daylight = this.time.daylight;
-    this.fx.update(t, camPos, { rainAmt: this.time.w.rain * (1 - Math.max(indoor, inMine)), daylight, night: ATMOS.uNight.value, light: this.time.sun, wind: this.time.w.wind });
+    this.fx.update(t, camPos, { rainAmt: this.time.w.rain * (1 - Math.max(indoor, inMine)), daylight, night: ATMOS.uNight.value, light: this.time.sun, wind: this.time.w.wind, canopy: Math.max(indoor, THREE.MathUtils.smoothstep(densityAt(camPos.x, camPos.z), 0.35, 0.75)), dark: inMine ? 1 : 0 });
     ATMOS.uWet.value = this.time.w.rain;
 
     // audio ambience
@@ -1117,7 +1117,7 @@ class Game {
     if (H.critters) { // debug: one of each animal in front of the camera
       const f = this.player.forward(new THREE.Vector3()); f.y = 0; f.normalize();
       const r = new THREE.Vector3(-f.z, 0, f.x), p0 = this.player.pos;
-      for (const [kind, d, side] of [['porcupine', 4.2, -1.4], ['chipmunk', 3.6, 1.0], ['hare', 6.5, 1.6], ['deer', 16, -2]]) {
+      for (const [kind, d, side] of [['porcupine', 4.2, -1.4], ['chipmunk', 3.6, 1.0], ['hare', 6.5, 1.6], ['deer', +(H.deerd || 16), -2]]) {
         this.wildlife.spawnAt(kind, p0.x + f.x * d + r.x * side, p0.z + f.z * d + r.z * side, Math.atan2(-f.x, -f.z) + 1.2 * side);
       }
       this.wildlife.flee = false;

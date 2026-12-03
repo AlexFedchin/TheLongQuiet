@@ -21,11 +21,11 @@ export function createFX(scene, hTex) {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: {
       uCam: { value: new THREE.Vector3() }, uTime: ATMOS.uTime, uBox: { value: dbox }, uSun: ATMOS.uSunColor,
-      tShadow: { value: null }, uShadowMatrix: { value: new THREE.Matrix4() }, uHas: { value: 0 }, uAmt: { value: 1 },
+      tShadow: { value: null }, uShadowMatrix: { value: new THREE.Matrix4() }, uHas: { value: 0 }, uAmt: { value: 1 }, uCanopy: { value: 0 },
     },
     vertexShader: /* glsl */ `
       precision highp sampler2DShadow;
-      uniform vec3 uCam; uniform float uTime; uniform vec3 uBox; uniform sampler2DShadow tShadow; uniform mat4 uShadowMatrix; uniform float uHas;
+      uniform vec3 uCam; uniform float uTime; uniform vec3 uBox; uniform sampler2DShadow tShadow; uniform mat4 uShadowMatrix; uniform float uHas; uniform float uCanopy;
       varying float vLit; varying float vFade;
       void main() {
         vec3 p = position;
@@ -39,8 +39,12 @@ export function createFX(scene, hTex) {
         }
         vLit = lit;
         vec4 mv = viewMatrix * vec4(w, 1.0);
-        vFade = smoothstep(13.0, 4.0, length(mv.xyz)) * smoothstep(0.3, 1.5, length(mv.xyz));
-        gl_PointSize = 2.0 + 30.0 / max(1.0, -mv.z) ;
+        vFade = smoothstep(13.0, 4.0, length(mv.xyz)) * smoothstep(0.6, 2.2, length(mv.xyz));
+        // against open sky a lit speck reads as snow: out in the open, motes only show where you look down into the
+        // grass and shade; under the canopy (sunbeams through the crowns) they show everywhere
+        float up = normalize(w - cameraPosition).y;
+        vFade *= mix(smoothstep(0.1, -0.06, up), 1.0, uCanopy);
+        gl_PointSize = min(8.0, 2.0 + 30.0 / max(1.0, -mv.z));
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
@@ -116,15 +120,16 @@ export function createFX(scene, hTex) {
     group,
     rain: rainSys,
     update(t, camPos, opts) {
-      const { rainAmt, daylight, night, light, wind } = opts;
+      const { rainAmt, daylight, night, light, wind, canopy = 0, dark = 0 } = opts;
       rainSys.update(t, camPos, rainAmt, wind, opts);
       dustMat.uniforms.uCam.value.copy(camPos);
       const sm = light && light.castShadow && light.shadow.map ? light.shadow.map.depthTexture : null;
       dustMat.uniforms.tShadow.value = sm;
       dustMat.uniforms.uHas.value = sm ? 1 : 0;
       if (light) dustMat.uniforms.uShadowMatrix.value.copy(light.shadow.matrix);
-      dustMat.uniforms.uAmt.value = daylight * (1 - rainAmt);
-      dust.visible = !!sm && daylight > 0.05;
+      dustMat.uniforms.uAmt.value = daylight * (1 - rainAmt) * (1 - dark); // dark: underground (outside the sun's shadow map every mote passed as lit)
+      dustMat.uniforms.uCanopy.value += (canopy - dustMat.uniforms.uCanopy.value) * 0.05;
+      dust.visible = !!sm && daylight > 0.05 && dark < 0.99;
       ffMat.uniforms.uAmt.value = night * (1 - rainAmt) * (wind < 0.8 ? 1 : 0);
       fireflies.visible = night > 0.05;
       for (const fl of flocks) {

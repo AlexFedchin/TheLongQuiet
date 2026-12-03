@@ -432,12 +432,27 @@ export function buildCabin(ctx) {
   b.beam(W(kx + 0.12, kt + 0.4, pz), W(kx + 0.12, kt + 0.55, pz + 0.3), 0.025, PAL.iron, null, 4);
   b.cylAt(0.04, 0.04, 0.03, 8, kx + 0.12, kt + 0.39, pz, PAL.iron, 0, 0, 0, f.m);
   // camp stove + percolator
-  b.boxAt(0.32, 0.1, 0.52, kx - 0.02, kt + 0.1, 1.9, C('#3a5a3a'), 0, 0, 0, f.m);
+  // a worn two-burner camp stove: olive case with scuffed edges, lid and side wings up as windscreens, chrome grate,
+  // the red fuel tank across the front with its pump and valve; a speckled-enamel percolator on the front burner
+  const olive = C('#46553a'), oliveD = C('#2f3a28'), chrome = C('#a8aca8'), tankR = C('#7a2e24');
+  b.boxAt(0.32, 0.1, 0.52, kx - 0.02, kt + 0.1, 1.9, olive, 0, 0, 0, f.m);
+  b.boxAt(0.33, 0.012, 0.53, kx - 0.02, kt + 0.152, 1.9, oliveD, 0, 0, 0, f.m); // rim
+  b.boxAt(0.014, 0.3, 0.52, kx + 0.15, kt + 0.3, 1.9, olive, 0, 0, -0.12, f.m); // lid, propped open at the back
+  b.boxAt(0.012, 0.28, 0.48, kx + 0.14, kt + 0.3, 1.9, oliveD, 0, 0, -0.12, f.m);
+  for (const s of [-1, 1]) b.boxAt(0.3, 0.13, 0.012, kx - 0.03, kt + 0.21, 1.9 + s * 0.265, olive, 0, s * 0.18, 0, f.m); // side wings
   for (const z of [1.78, 2.02]) { b.cylAt(0.08, 0.08, 0.01, 12, kx - 0.02, kt + 0.155, z, PAL.black, 0, 0, 0, f.m); b.cylAt(0.04, 0.04, 0.012, 10, kx - 0.02, kt + 0.16, z, C('#5a5a5a'), 0, 0, 0, f.m); }
-  b.cylAt(0.055, 0.07, 0.24, 12, kx - 0.02, kt + 0.28, 1.78, C('#5a7aa0'), 0, 0, 0, f.m);
-  b.cylAt(0.02, 0.025, 0.04, 8, kx - 0.02, kt + 0.42, 1.78, C('#c8d0d8'), 0, 0, 0, f.m);
+  for (let i = 0; i < 5; i++) b.boxAt(0.28, 0.008, 0.008, kx - 0.02, kt + 0.168, 1.7 + i * 0.1, chrome, 0, 0, 0, f.m); // grate
+  b.cylAt(0.042, 0.042, 0.26, 10, kx - 0.2, kt + 0.1, 1.9, tankR, Math.PI / 2, 0, 0, f.m); // fuel tank
+  b.cylAt(0.012, 0.012, 0.07, 6, kx - 0.2, kt + 0.1, 2.06, chrome, Math.PI / 2, 0, 0, f.m); // pump
+  b.cylAt(0.018, 0.018, 0.02, 8, kx - 0.2, kt + 0.1, 2.1, PAL.black, Math.PI / 2, 0, 0, f.m);
+  b.cylAt(0.016, 0.016, 0.03, 8, kx - 0.2, kt + 0.15, 1.82, PAL.black, 0, 0, 0, f.m); // valve knob
+  const enamel = C('#33465c'), enamelL = C('#d8dcd8');
+  b.cylAt(0.055, 0.07, 0.24, 12, kx - 0.02, kt + 0.28, 1.78, enamel, 0, 0, 0, f.m);
+  for (let i = 0; i < 14; i++) { const a = i * 2.4, y = kt + 0.18 + (i % 5) * 0.045; b.boxAt(0.008, 0.008, 0.004, kx - 0.02 + Math.cos(a) * 0.063, y, 1.78 + Math.sin(a) * 0.063, enamelL, -a, 0, 0, f.m); } // speckles
+  b.cylAt(0.05, 0.056, 0.015, 12, kx - 0.02, kt + 0.405, 1.78, enamel, 0, 0, 0, f.m); // lid
+  b.cylAt(0.02, 0.025, 0.04, 8, kx - 0.02, kt + 0.43, 1.78, C('#c8d0d8'), 0, 0, 0, f.m); // glass knob
   b.beam(W(kx - 0.02, kt + 0.32, 1.85), W(kx - 0.02, kt + 0.22, 1.86), 0.02, PAL.black, null, 4);
-  b.beam(W(kx - 0.02, kt + 0.3, 1.71), W(kx - 0.12, kt + 0.36, 1.68), 0.018, C('#5a7aa0'), null, 4);
+  b.beam(W(kx - 0.02, kt + 0.3, 1.71), W(kx - 0.12, kt + 0.36, 1.68), 0.018, enamel, null, 4);
   // dish rack + plates + cups
   b.boxAt(0.3, 0.02, 0.4, kx - 0.05, kt + 0.06, -0.2, PAL.metal, 0, 0, 0, f.m);
   for (let i = 0; i < 4; i++) b.cylAt(0.11, 0.11, 0.015, 14, kx - 0.05, kt + 0.17, -0.34 + i * 0.07, PAL.enamel, Math.PI / 2, 0, 0, f.m);
