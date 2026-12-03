@@ -7,6 +7,8 @@ import { POI, MINE, heightAt, mineHalfWidth } from './layout.js';
 import { PAL, C, V, frameAt, texturedPlane } from './propkit.js';
 import * as T from './textures.js';
 import { withArt } from './textures.js';
+import { rockGeometry, rockMaterial } from './rocks.js';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const think = (g, text) => g.dlg.play([{ s: 'N', t: text }], { interruptible: true }); // noticing: subtitle only, not voiced
 
@@ -194,7 +196,42 @@ function sphereM(b, m, x, y, z, r, color, sx = 1, sy = 1, sz = 1, seg = 8) {
   b.addGeometry(g, mat4(x, y, z, 0, sx, sy, sz).premultiply(m), color);
   g.dispose();
 }
+// a displaced blob with shared vertices and smooth normals (cloth: blanket, pillow, coat)
+function softBlob(r, detail, rng, amp, squash) {
+  const g0 = blobGeometry(r, detail, rng, amp, squash);
+  g0.deleteAttribute('normal'); g0.deleteAttribute('uv');
+  const g = mergeVertices(g0, 1e-4);
+  g0.dispose();
+  g.computeVertexNormals();
+  return g;
+}
 const jitter = (c, rng, k = 0.12) => c.clone().multiplyScalar(1 - k + rng() * k * 2);
+// Smooth-shaded indexed surface (shared vertices → no visible triangles). pts: local Vector3s, uvs: [u, v], idx: triangle
+// indices, inward(p) → a direction the surface should face at p; colorAt(p, n, i) → Color per vertex.
+function smoothSurface(f, pts, uvs, idx, inward, colorAt) {
+  const g = new THREE.BufferGeometry();
+  const pos = new Float32Array(pts.length * 3);
+  pts.forEach((p, i) => { pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; });
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uvs.flat()), 2));
+  // winding: test a few triangles against the inward direction and flip all if most face away
+  let vote = 0;
+  const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let t = 0; t < idx.length; t += 3 * Math.max(1, Math.floor(idx.length / 300))) {
+    const a = pts[idx[t]], b = pts[idx[t + 1]], c = pts[idx[t + 2]];
+    n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a));
+    vote += Math.sign(n.dot(inward(a)));
+  }
+  if (vote < 0) for (let t = 0; t < idx.length; t += 3) { const k = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = k; }
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const nr = g.attributes.normal, col = new Float32Array(pts.length * 3), nv = new THREE.Vector3();
+  pts.forEach((p, i) => { nv.fromBufferAttribute(nr, i); colorAt(p, nv, i).toArray(col, i * 3); });
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.applyMatrix4(f.m);
+  g.computeBoundingSphere(); g.computeBoundingBox();
+  return g;
+}
 
 // ====================================================================== BUILD
 export function buildMine(ctx) {
@@ -213,17 +250,17 @@ export function buildMine(ctx) {
   const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: rt.map, bumpMap: rt.bump, bumpScale: 2.2, roughness: 0.82, metalness: 0 });
   const ft = rockTextures({ cracks: false });
   const floorMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: ft.map, bumpMap: ft.bump, bumpScale: 1.6, roughness: 0.9, metalness: 0 });
-  const floorB = new GeoBuilder();
   const woodMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: woodTexture() });
   const metalMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.55 });
   const glossMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.05 });
+  const surfaces = []; // smooth indexed rock / floor surfaces, added as their own meshes
   const rockB = new GeoBuilder(), woodB = new GeoBuilder(), metalB = new GeoBuilder(), glossB = new GeoBuilder(), b = new GeoBuilder();
 
   // ------------------------------------------------------------ rock shell
   // flare parameter: 0 in the tunnel, 1 in the chamber
   const flareT = (lz) => { const u = sat((-L - lz) / FL); return u * u * (3 - 2 * u); };
   const zEnd = z1, CAP = 1.8;
-  const NSEG = 84;
+  const NSEG = 128;
   const rockAt = (x, y, z, t) => { // outward displacement (m) of the shell at its base position
     const big = fbm3(x * 0.32, y * 0.32, z * 0.32, 3);
     const ridge = 1 - Math.abs(vnoise3(x * 0.95 + 40, y * 0.95, z * 0.95));
@@ -240,9 +277,9 @@ export function buildMine(ctx) {
     return { t, hw, H, n };
   };
   const zs = [];
-  for (let z = 0.7; z > -L; z -= 0.3) zs.push(z);
-  for (let z = -L; z > zEnd; z -= 0.36) zs.push(z);
-  for (let i = 0; i <= 16; i++) { const k = 1 - 0.7 * (i / 16); zs.push(zEnd - Math.sqrt(1 - k * k) * CAP); } // shrink evenly to 30 %; a rock patch closes the rest
+  for (let z = 0.7; z > -L; z -= 0.2) zs.push(z);
+  for (let z = -L; z > zEnd; z -= 0.24) zs.push(z);
+  for (let i = 1; i <= 22; i++) { const k = 1 - 0.7 * (i / 22); zs.push(zEnd - Math.sqrt(1 - k * k) * CAP); } // shrink evenly to 30 %; a rock patch closes the rest
   const NP = NSEG + 3; // skirt + arch(NSEG+1) + skirt
   const grid = [], dgrid = [], ugrid = [], vgrid = [];
   for (const lz of zs) {
@@ -263,14 +300,24 @@ export function buildMine(ctx) {
       // displacement direction: away from the ring centre (horizontal for the skirt)
       let dx = bx, dy = j === 0 || j === NP - 1 ? 0 : (by - cy) * 0.8;
       const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
-      let d = rockAt(bx, Math.max(0, by), lz, P.t);
-      const floorZone = by < 2.2 && lz > zEnd - 0.01;
-      d = Math.max(d, floorZone ? -0.02 : -0.08);
-      if (by > P.H * 0.8) d = Math.max(d, -0.06);
-      let px = bx + dx * d, py = by + dy * d, pz = lz;
-      if (prev) arc += Math.hypot(px - prev[0], py - prev[1]); // texture u: arc of the unshrunk ring
-      prev = [px, py];
-      if (k < 1) { px = px * k; py = -0.3 + (py + 0.3) * k; pz = lz - (1 - k) * 0.25 * rockAt(bx * 0.5, by, lz, 1); }
+      let px, py, pz, d;
+      if (k < 1) {
+        // back dome: shrink the base ring toward the floor centre, then displace with noise sampled where the point
+        // really is (sampling the unshrunk ring would stretch the bumps into radial streaks)
+        const sx = bx * k, sy = -0.3 + (by + 0.3) * k, sz = lz;
+        let ox = sx, oy = sy + 0.3, oz = (sz - zEnd) * 1.4;
+        const ol = Math.hypot(ox, oy, oz) || 1; ox /= ol; oy /= ol; oz /= ol;
+        d = Math.max(-0.05, rockAt(sx, Math.max(0, sy), sz, 1));
+        px = sx + ox * d; py = sy + oy * d; pz = sz + oz * d;
+      } else {
+        d = rockAt(bx, Math.max(0, by), lz, P.t);
+        const floorZone = by < 2.2 && lz > zEnd - 0.01;
+        d = Math.max(d, floorZone ? -0.02 : -0.08);
+        if (by > P.H * 0.8) d = Math.max(d, -0.06);
+        px = bx + dx * d; py = by + dy * d; pz = lz;
+      }
+      if (prev) arc += Math.hypot(px - prev[0], py - prev[1], pz - prev[2]); // texture u: arc length along the ring
+      prev = [px, py, pz];
       ring.push(V(px, py, pz)); dr.push(d); ur.push(arc);
     }
     grid.push(ring); dgrid.push(dr); ugrid.push(ur); vgrid.push(lz - (1 - k) * 3.2); // v keeps running over the back dome
@@ -302,77 +349,65 @@ export function buildMine(ctx) {
     // candle soot on the den roof
     const sd = Math.hypot(x - (soot.x - f.x), z - (soot.z - f.z));
     if (y > 2.6 && sd < 2.6) rockCol.lerp(cSoot, sstep(2.6, 0.4, sd) * sstep(2.6, 4.2, y) * 0.8);
-    return rockCol.multiplyScalar(0.9 + rng() * 0.2);
-  };
-  const ctr = new THREE.Vector3(), nn = new THREE.Vector3(), ee1 = new THREE.Vector3(), ee2 = new THREE.Vector3(), refv = new THREE.Vector3();
-  const tri = (a, bb, c, da, db, dc, ua, ub, uc, zc) => {
-    ctr.copy(a).add(bb).add(c).divideScalar(3);
-    ee1.subVectors(bb, a); ee2.subVectors(c, a); nn.crossVectors(ee1, ee2).normalize();
-    refv.set(0, profile(Math.max(zc, zEnd)).H * 0.42, Math.max(ctr.z, zEnd - 0.3)).sub(ctr);
-    let A = a, B = bb, Cc = c, UA = ua, UB = ub, UC = uc;
-    if (nn.dot(refv) < 0) { B = c; Cc = bb; UB = uc; UC = ub; nn.negate(); }
-    const col = paint(ctr.x, ctr.y, ctr.z, (da + db + dc) / 3, nn.y);
-    pushTri(rockB, W(A.x, A.y, A.z), W(B.x, B.y, B.z), W(Cc.x, Cc.y, Cc.z), col, UA, UB, UC);
+    return rockCol.multiplyScalar(0.93 + vnoise3(x * 2.7, y * 2.7, z * 2.7) * 0.09);
   };
   const US = 0.42;
-  for (let i = 0; i < zs.length - 1; i++) {
-    for (let j = 0; j < NP - 1; j++) {
-      const a = grid[i][j], bq = grid[i][j + 1], c = grid[i + 1][j + 1], d = grid[i + 1][j];
-      const da = dgrid[i][j], db = dgrid[i][j + 1], dc = dgrid[i + 1][j + 1], dd = dgrid[i + 1][j];
-      const uv = (ii, jj) => [ugrid[ii][jj] * US, vgrid[ii] * US];
-      if ((i + j) % 2) {
-        tri(a, bq, c, da, db, dc, uv(i, j), uv(i, j + 1), uv(i + 1, j + 1), zs[i]);
-        tri(a, c, d, da, dc, dd, uv(i, j), uv(i + 1, j + 1), uv(i + 1, j), zs[i]);
-      } else {
-        tri(a, bq, d, da, db, dd, uv(i, j), uv(i, j + 1), uv(i + 1, j), zs[i]);
-        tri(bq, c, d, db, dc, dd, uv(i, j + 1), uv(i + 1, j + 1), uv(i + 1, j), zs[i]);
-      }
+  {
+    const pts = [], uvs = [], ds = [], idx = [];
+    zs.forEach((lz, i) => grid[i].forEach((p, jj) => { pts.push(p); uvs.push([ugrid[i][jj] * US, vgrid[i] * US]); ds.push(dgrid[i][jj]); }));
+    for (let i = 0; i < zs.length - 1; i++) for (let jj = 0; jj < NP - 1; jj++) {
+      const a = i * NP + jj, bq = a + 1, c = a + NP + 1, d = a + NP;
+      if ((i + jj) % 2) idx.push(a, bq, c, a, c, d); else idx.push(a, bq, d, bq, c, d);
     }
+    const ref = new THREE.Vector3();
+    surfaces.push([smoothSurface(f, pts, uvs, idx, (p) => ref.set(0, profile(Math.max(p.z, zEnd)).H * 0.42, Math.max(p.z, zEnd - 0.3)).sub(p),
+      (p, n, i) => paint(p.x, p.y, p.z, ds[i], n.y)), rockMat]);
   }
-
   // the last bit of the back wall: a rough patch of rock just behind the smallest ring
   {
-    const zb = zEnd - Math.sqrt(1 - 0.09) * CAP - 0.08, S = 0.28;
-    const pz = (x, y) => zb - 0.1 - Math.abs(fbm3(x * 0.8, y * 0.8, 7, 3)) * 0.55 - Math.max(0, 1.2 - Math.hypot(x, y - 0.6)) * 0.25;
-    for (let x = -3.4; x < 3.4; x += S) for (let y = -0.3; y < 2.6; y += S) {
-      const q = [[x, y], [x + S, y], [x + S, y + S], [x, y + S]].map(([a, c]) => V(a, c, pz(a, c)));
-      for (const [i0, i1, i2] of [[0, 1, 2], [0, 2, 3]]) {
-        const A = q[i0], B = q[i1], Cc = q[i2];
-        ee1.subVectors(B, A); ee2.subVectors(Cc, A); nn.crossVectors(ee1, ee2).normalize();
-        const flip = nn.z < 0;
-        const cxy = A.clone().add(B).add(Cc).divideScalar(3);
-        const col = paint(cxy.x, cxy.y, cxy.z, 0.3 + (zb - cxy.z), flip ? -nn.y : nn.y);
-        const P = [A, B, Cc].map((p) => W(p.x, p.y, p.z)), U = [A, B, Cc].map((p) => [p.x * US, p.y * US]);
-        if (flip) pushTri(rockB, P[0], P[2], P[1], col, U[0], U[2], U[1]); else pushTri(rockB, P[0], P[1], P[2], col, U[0], U[1], U[2]);
-      }
-    }
+    const zb = zEnd - Math.sqrt(1 - 0.09) * CAP - 0.08, S = 0.2;
+    const pzf = (x, y) => zb - 0.1 - Math.abs(fbm3(x * 0.8, y * 0.8, 7, 3)) * 0.55 - Math.max(0, 1.2 - Math.hypot(x, y - 0.6)) * 0.25;
+    const NX = Math.round(6.8 / S), NY = Math.round(2.9 / S), pts = [], uvs = [], idx = [];
+    for (let iy = 0; iy <= NY; iy++) for (let ix = 0; ix <= NX; ix++) { const x = -3.4 + ix * S, y = -0.3 + iy * S; pts.push(V(x, y, pzf(x, y))); uvs.push([x * US, y * US]); }
+    for (let iy = 0; iy < NY; iy++) for (let ix = 0; ix < NX; ix++) { const a = iy * (NX + 1) + ix; idx.push(a, a + 1, a + NX + 2, a, a + NX + 2, a + NX + 1); }
+    surfaces.push([smoothSurface(f, pts, uvs, idx, () => V(0, 0, 1), (p, n) => paint(p.x, p.y, p.z, 0.3 + (zb - p.z), n.y)), rockMat]);
   }
 
   // ------------------------------------------------------------ floor: packed dirt, gravel, damp rut between the rails
   const shaft = { x: 3.2, z: z1 + 3.2, s: 1.6 };
-  const FC = 0.4;
+  const FC = 0.3;
   const fh = (x, z) => 0.02 + fbm3(x * 1.7, 0, z * 1.7, 2) * 0.018;
   const cDirt = C('#5a4e42'), cGravel = C('#6c655b'), cDamp = C('#3a322a'), cTrod = C('#4a4038');
   const fcol = new THREE.Color();
-  for (let z = 0.8; z > zEnd - CAP; z -= FC) {
-    for (let x = -6.8; x < 6.8; x += FC) {
-      const cx = x + FC / 2, cz = z - FC / 2;
+  {
+    const pts = [], uvs = [], idx = [], vmap = new Map();
+    const vert = (ix, iz) => {
+      const k = ix * 100000 + iz;
+      if (vmap.has(k)) return vmap.get(k);
+      const x = -6.9 + ix * FC, z = 0.8 - iz * FC;
+      pts.push(V(x, fh(x, z), z)); uvs.push([x * 0.5, z * 0.5]); vmap.set(k, pts.length - 1);
+      return pts.length - 1;
+    };
+    const NZ = Math.ceil((0.8 - (zEnd - CAP)) / FC), NX = Math.ceil(13.8 / FC);
+    for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) {
+      const cx = -6.9 + (ix + 0.5) * FC, cz = 0.8 - (iz + 0.5) * FC;
       const hw = mineHalfWidth(Math.max(cz, zEnd)) + 0.75 + Math.max(0, cz + 1.2) * 0.4;
       if (Math.abs(cx) > hw) continue;
       if (Math.abs(cx - shaft.x) < shaft.s - 0.05 && Math.abs(cz - shaft.z) < shaft.s - 0.05) continue;
+      const a = vert(ix, iz), bq = vert(ix + 1, iz), c = vert(ix + 1, iz + 1), d = vert(ix, iz + 1);
+      idx.push(a, bq, c, a, c, d);
+    }
+    const floorCol = (p) => {
+      const cx = p.x, cz = p.z;
       const n = fbm3(cx * 0.5, 3, cz * 0.5, 2);
       fcol.copy(cDirt).lerp(cGravel, sat(n + 0.4));
-      const edge = sstep(mineHalfWidth(Math.max(cz, zEnd)) - 0.7, mineHalfWidth(Math.max(cz, zEnd)), Math.abs(cx));
-      fcol.lerp(cGravel, edge * 0.6);
-      if (cz > -L && Math.abs(cx) < 0.75) fcol.lerp(cDamp, 0.45 + fbm3(cx * 2, 1, cz * 0.7, 2) * 0.4);
-      if (cz < -L && Math.hypot(cx + 0.4, (cz - (z0 - 8)) * 0.6) < 3.2) fcol.lerp(cTrod, 0.5); // worn around the table
-      for (let t = 0; t < 2; t++) {
-        const p = t ? [[x, z], [x + FC, z - FC], [x, z - FC]] : [[x, z], [x + FC, z], [x + FC, z - FC]];
-        const col = fcol.clone().multiplyScalar(0.84 + rng() * 0.3);
-        const pts = p.map(([px, pz]) => W(px, fh(px, pz), pz));
-        pushTri(floorB, pts[0], pts[1], pts[2], col, [p[0][0] * 0.5, p[0][1] * 0.5], [p[1][0] * 0.5, p[1][1] * 0.5], [p[2][0] * 0.5, p[2][1] * 0.5]);
-      }
-    }
+      const mhw = mineHalfWidth(Math.max(cz, zEnd));
+      fcol.lerp(cGravel, sstep(mhw - 0.7, mhw, Math.abs(cx)) * 0.6);
+      if (cz > -L) fcol.lerp(cDamp, sstep(0.85, 0.5, Math.abs(cx)) * (0.45 + fbm3(cx * 2, 1, cz * 0.7, 2) * 0.4));
+      if (cz < -L) fcol.lerp(cTrod, sstep(3.4, 2.4, Math.hypot(cx + 0.4, (cz - (z0 - 8)) * 0.6)) * 0.5); // worn around the table
+      return fcol.multiplyScalar(0.9 + vnoise3(cx * 3.3, 0, cz * 3.3) * 0.12);
+    };
+    surfaces.push([smoothSurface(f, pts, uvs, idx, () => V(0, 1, 0), floorCol), floorMat]);
   }
   // puddles (glossy, catch the flashlight)
   const puddle = (x, z, r, sx = 1) => {
@@ -384,10 +419,12 @@ export function buildMine(ctx) {
   for (const [x, z, r, sx] of [[0.1, -7.5, 0.5, 0.9], [-0.35, -14.2, 0.38, 1.3], [0.4, -23.6, 0.55, 0.8], [-0.1, -31, 0.45, 1.1], [0.2, -36.5, 0.32, 1], [-4.2, z0 - 14.5, 0.6, 1.4], [2.0, z0 - 2.0, 0.4, 1.2]]) puddle(x, z, r, sx);
 
   // rubble along the wall bases, and a couple of old falls
+  const stones = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => rockGeometry(rng, 1, false, 1, 4100 + i * 7)); // smooth low-poly stones
+  const boulders = [0, 1, 2, 3, 4].map((i) => rockGeometry(rng, 1, true, 3, 5200 + i * 11));
+  const stoneTint = C('#a89e90');
+  const stoneMat = rockMaterial(), stoneB = new GeoBuilder();
   const rubble = (x, z, s, col) => {
-    const g = blobGeometry(s, 0, rng, 0.35, 0.6 + rng() * 0.3);
-    rockB.addGeometry(g, mat4(x, s * 0.3, z, rng() * 6).premultiply(f.m), col || jitter(C('#6a6258'), rng, 0.2));
-    g.dispose();
+    stoneB.addGeometry(stones[(rng() * stones.length) | 0], mat4(x, s * 0.08, z, rng() * 6, s * (0.9 + rng() * 0.4), s * (0.7 + rng() * 0.4), s).premultiply(f.m), col || jitter(stoneTint, rng, 0.15), { multiplyVertexColor: true });
   };
   for (let z = -1; z > zEnd + 0.5; z -= 0.45) for (const sgn of [-1, 1]) {
     if (rng() < 0.35) continue;
@@ -551,9 +588,8 @@ export function buildMine(ctx) {
   for (let i = 0; i < 26; i++) {
     const a = (i / 25) * Math.PI;
     const r = 3.2 + rng() * 1.6;
-    const g = blobGeometry(1.3 + rng() * 0.9, 1, rng, 0.3, 0.8);
-    rockB.addGeometry(g, mat4(Math.cos(a) * r, Math.sin(a) * r * 1.1 + 0.4, -0.4 - rng() * 0.8, rng() * 6).premultiply(f.m), (x, y) => (y > 0.4 ? C('#6a645a') : C('#544e46')));
-    g.dispose();
+    const sc = 1.3 + rng() * 0.9;
+    stoneB.addGeometry(boulders[i % boulders.length], mat4(Math.cos(a) * r, Math.sin(a) * r * 1.1 + 0.4, -0.4 - rng() * 0.8, rng() * 6, sc * 1.05, sc * 0.95, sc, (rng() - 0.5) * 0.6, (rng() - 0.5) * 0.6).premultiply(f.m), C('#bcb4a8'), { multiplyVertexColor: true });
   }
   woodB.boxAt(w + 0.6, 0.22, 0.05, 0, 2.2, 0.45, PAL.plank, 0, 0, 0.12, f.m);
   woodB.boxAt(1.4, 0.22, 0.05, -0.9, 0.9, 0.45, PAL.plank, 0, 0, -0.25, f.m);
@@ -585,9 +621,8 @@ export function buildMine(ctx) {
     }
     for (const s of [-1, 1]) { body(0.16, 0.12, 0.1, 0, 0.42, s * 0.74, iron); metalB.addGeometry(new THREE.TorusGeometry(0.05, 0.012, 4, 10), mat4(0, 0.4, s * 0.83, 0, 1, 1, 1, Math.PI / 2).premultiply(cm), iron); }
     for (let i = 0; i < 16; i++) {
-      const g = blobGeometry(0.08 + rng() * 0.09, 0, rng, 0.3);
-      rockB.addGeometry(g, mat4((rng() - 0.5) * 0.6, 1.0 + rng() * 0.12 - Math.abs(rng() - 0.5) * 0.2, (rng() - 0.5) * 0.9, rng() * 6).premultiply(cm), jitter(i % 5 ? C('#5e574e') : C('#8a5a36'), rng, 0.15));
-      g.dispose();
+      const sc = 0.08 + rng() * 0.09;
+      stoneB.addGeometry(stones[i % stones.length], mat4((rng() - 0.5) * 0.6, 1.0 + rng() * 0.12 - Math.abs(rng() - 0.5) * 0.2, (rng() - 0.5) * 0.9, rng() * 6, sc).premultiply(cm), jitter(i % 5 ? C('#857c70') : C('#b07850'), rng, 0.15), { multiplyVertexColor: true });
     }
   }
 
@@ -767,11 +802,11 @@ export function buildMine(ctx) {
       for (const s of [-1, 1]) { woodB.beam(W(cx0 - 0.36, 0.0, cz0 + e * 0.85 + s * 0.12), W(cx0 + 0.36, 0.4, cz0 + e * 0.85 - s * 0.12), 0.03, frame, null, 5); }
     }
     for (let i = 0; i < 6; i++) b.boxAt(0.74, 0.02, 0.33, cx0, 0.4 - Math.sin(((i + 0.5) / 6) * Math.PI) * 0.05, cz0 - 0.83 + i * 0.33, canvas, 0, 0, 0, f.m);
-    const bg = blobGeometry(0.5, 2, rng, 0.08, 0.16);
+    const bg = softBlob(0.5, 3, rng, 0.05, 0.16);
     b.addGeometry(bg, mat4(cx0 + 0.02, 0.44, cz0 + 0.25, 0.05, 0.85, 1, 1.6).premultiply(f.m), (x, y) => (y > 0.0 ? blanket : C('#2e3426')));
     bg.dispose();
     for (let i = 0; i < 4; i++) b.boxAt(0.015, 0.3 - (i % 2) * 0.05, 0.28, cx0 + 0.47 + i * 0.006, 0.31, cz0 - 0.1 + i * 0.27, C('#2e3426'), (i % 2 ? 0.12 : -0.1), 0, 0.3 + (i % 2) * 0.08, f.m); // blanket hanging over the edge
-    b.addGeometry(blobGeometry(0.25, 1, rng, 0.06, 0.35), mat4(cx0, 0.5, cz0 - 0.72, 0.1, 1.1, 1, 0.7).premultiply(f.m), C('#bab0a0'));
+    b.addGeometry(softBlob(0.25, 3, rng, 0.04, 0.35), mat4(cx0, 0.5, cz0 - 0.72, 0.1, 1.1, 1, 0.7).premultiply(f.m), C('#bab0a0'));
     for (const s of [-1, 1]) {
       b.boxAt(0.11, 0.13, 0.28, cx0 + 0.6 + s * 0.08, 0.065, cz0 - 0.5 + s * 0.03, C('#2e2218'), 0.2 + s * 0.1, 0, 0, f.m);
       b.cylAt(0.05, 0.055, 0.18, 8, cx0 + 0.6 + s * 0.08, 0.2, cz0 - 0.44 + s * 0.03, C('#2e2218'), 0, 0, 0, f.m);
@@ -780,7 +815,7 @@ export function buildMine(ctx) {
   }
   // coat on a nail in the cribbing post
   metalB.beam(W(-cribX + 0.12, 1.8, z0 - 5), W(-cribX + 0.28, 1.82, z0 - 5), 0.015, PAL.iron, null, 4);
-  b.addGeometry(blobGeometry(0.26, 1, rng, 0.1, 2.3), mat4(-cribX + 0.32, 1.27, z0 - 5, 0, 0.55, 1, 1).premultiply(f.m), C('#3e3a30'));
+  b.addGeometry(softBlob(0.26, 3, rng, 0.06, 2.3), mat4(-cribX + 0.32, 1.27, z0 - 5, 0, 0.55, 1, 1).premultiply(f.m), C('#3e3a30'));
   b.cylAt(0.13, 0.13, 0.012, 14, -cribX + 0.36, 1.86, z0 - 5, C('#2e2820'), 0, 0, 1.3, f.m); // cap on the nail
   // bottles by the cot: glass that catches the light
   for (let i = 0; i < 11; i++) {
@@ -897,7 +932,8 @@ export function buildMine(ctx) {
   }
 
   ctx.addMesh(rockB, { mat: rockMat });
-  ctx.addMesh(floorB, { mat: floorMat, cast: false });
+  ctx.addMesh(stoneB, { mat: stoneMat });
+  for (const [g, m] of surfaces) { const mesh = new THREE.Mesh(g, m); mesh.castShadow = m !== floorMat; mesh.receiveShadow = true; ctx.root.add(mesh); }
   ctx.addMesh(woodB, { mat: woodMat });
   ctx.addMesh(metalB, { mat: metalMat });
   ctx.addMesh(glossB, { mat: glossMat, cast: false });
