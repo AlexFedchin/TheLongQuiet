@@ -226,6 +226,49 @@ export function createTerrain() {
   return { group, material: mat, normals, colors, sampleHeight };
 }
 
+// The rim, seen from the basin: big triangles, so the detail is painted per pixel. Rock strata band the steep faces,
+// noise in the normal picks out ridges and gullies inside each facet, and the forest band below the treeline is mottled
+// into dark clumps of trees rather than one flat carpet.
+function farTerrainMaterial() {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  mat.customProgramCacheKey = () => 'farTerrain';
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        float fh(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+        float fn(vec2 x){ vec2 i=floor(x); vec2 f=fract(x); f=f*f*(3.0-2.0*f);
+          return mix(mix(fh(i),fh(i+vec2(1,0)),f.x),mix(fh(i+vec2(0,1)),fh(i+vec2(1,1)),f.x),f.y); }
+        float ff(vec2 p){ return fn(p) * 0.55 + fn(p * 2.1 + 3.7) * 0.3 + fn(p * 4.3 + 9.1) * 0.15; }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        #ifdef USE_FOG
+          vec3 fw = vFogWorldPos;
+          vec3 wn = normalize(cross(dFdx(fw), dFdy(fw)));
+          if (wn.y < 0.0) wn = -wn;
+          float steep = smoothstep(0.25, 0.6, 1.0 - wn.y);
+          float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+          float green = smoothstep(0.0, 0.03, diffuseColor.g - diffuseColor.r);
+          // strata: tilted bands of lighter and darker rock on the steep faces
+          float band = sin(fw.y * 0.3 + ff(fw.xz * 0.006) * 14.0 + fw.x * 0.012) * (0.55 + 0.45 * ff(fw.xz * 0.02 + 5.0));
+          diffuseColor.rgb *= mix(1.0, 0.88 + 0.18 * smoothstep(-0.5, 0.7, band), steep * (1.0 - green) * smoothstep(0.85, 0.5, lum));
+          // forest band: clumps of dark crowns with paler gaps
+          float clump = ff(fw.xz * 0.045);
+          diffuseColor.rgb *= mix(1.0, 0.7 + 0.45 * smoothstep(0.3, 0.75, clump), green);
+        #endif`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        #ifdef USE_FOG
+        {
+          // ridges and gullies inside each big facet: a world-space noise gradient tilts the normal
+          vec2 q = vFogWorldPos.xz * 0.012;
+          float e = 0.35, n0 = ff(q);
+          vec2 gr = vec2(ff(q + vec2(e, 0.0)) - n0, ff(q + vec2(0.0, e)) - n0) / e;
+          vec3 pw = vec3(-gr.x, 0.0, -gr.y) * 0.9;
+          normal = normalize(normal + (viewMatrix * vec4(pw, 0.0)).xyz);
+        }
+        #endif`);
+  };
+  return mat;
+}
+
 function createFarTerrain(nearMat) {
   // Grid spacing grows with distance: ~20 m just past the play area, ~45 m at the horizon. Each quad is split along
   // whichever diagonal fits the true surface better, so triangle edges follow the aretes instead of stair-stepping.
@@ -258,7 +301,10 @@ function createFarTerrain(nearMat) {
     c.lerp(PAL.alpine, smoothstep(150, 220, h));
     c.lerp(PAL.rock, Math.max(smoothstep(0.3, 0.5, slope), smoothstep(200, 260, h) * 0.8));
     c.lerp(PAL.rockDark, smoothstep(0.55, 0.8, slope) * 0.6);
-    c.lerp(PAL.snow, smoothstep(280, 340, h + fbm(nB, x * 0.004, z * 0.004, 2) * 40) * smoothstep(0.6, 0.3, slope));
+    // July snow: only what lingers on north faces and in gullies (the pale caps on every summit read as plastic)
+    const north = smoothstep(0.15, -0.35, nz), gully = smoothstep(0.1, 0.5, fbm(nB, x * 0.011 + 7, z * 0.011, 2));
+    c.lerp(PAL.snow, smoothstep(270, 340, h + fbm(nB, x * 0.004, z * 0.004, 2) * 40) * smoothstep(0.6, 0.3, slope) * Math.max(north * 0.9, gully * 0.6));
+    c.multiplyScalar(0.9 + fbm(nB, x * 0.02, z * 0.02, 2) * 0.2); // broad mottling
     // Halvorsen's shoulder and the slopes under it carry a fir forest up to the tower; the summit behind stays rock
     const dl = Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z);
     if (dl < 520) {
@@ -302,7 +348,7 @@ function createFarTerrain(nearMat) {
   g.setAttribute('color', new THREE.BufferAttribute(colr, 3));
   g.setIndex(ind);
   g.computeBoundingSphere();
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const m = new THREE.Mesh(g, farTerrainMaterial());
   m.receiveShadow = false;
   m.matrixAutoUpdate = false;
   return { mesh: m, sample };

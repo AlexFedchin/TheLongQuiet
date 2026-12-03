@@ -28,7 +28,9 @@ export const ATMOS = {
   uMistColor: { value: new THREE.Color(0.7, 0.72, 0.78) },
   uFogBreak: { value: 0 }, // 0..1: how much the main fog is broken up into banks (heavy fog weather)
 };
-ATMOS.uFogTime = ATMOS.uTime; // the same clock under its own name: materials declare their own uTime
+// the same clock and night factor under their own names: materials declare their own uTime / uNight
+ATMOS.uFogTime = ATMOS.uTime;
+ATMOS.uFogNight = ATMOS.uNight;
 export const TSHADOW = { half: 700 }; // world area the terrain shadow texture covers (-half..half on x and z)
 
 export const FOG_GLSL = /* glsl */ `
@@ -49,6 +51,7 @@ uniform float uMistBase;
 uniform vec3 uMistColor;
 uniform float uFogBreak;
 uniform float uFogTime;
+uniform float uFogNight;
 float lqH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float lqN(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(lqH(i), lqH(i + vec2(1, 0)), f.x), mix(lqH(i + vec2(0, 1)), lqH(i + vec2(1, 1)), f.x), f.y); }
@@ -94,6 +97,8 @@ vec3 lqApplyFog(vec3 col, vec3 wpos) {
   float mext = 1.0 - exp(-max(mistAmt, 0.0));
   float sunAmt = pow(max(dot(rd, uSunDir), 0.0), 5.0);
   vec3 fogCol = mix(uFogColor, uSunFogColor, sunAmt * smoothstep(uVolNear * 0.6, uVolNear * 1.2, dist));
+  // aerial perspective in layers: the far ridges go cooler and paler than the near ones, so they separate even at dusk
+  fogCol = mix(fogCol, fogCol * vec3(0.88, 0.96, 1.14) + vec3(0.015, 0.025, 0.05), smoothstep(450.0, 3200.0, dist) * (1.0 - uFogNight * 0.7));
   fogCol += vec3(0.55, 0.6, 0.8) * uLightning * 0.3;
   col = mix(col, uMistColor, mext);
   return mix(col, fogCol, ext);
