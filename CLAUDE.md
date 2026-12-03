@@ -36,7 +36,14 @@ Firewood is dropped, not placed: `makePile(groundAt, frame)` in `firewood.js` se
 - Debug staging extras: `lcam=x,y,z&llook=x,y,z` (camera in the cabin's local frame), `lamp`, `stovelit`, `campfire`, `note=<id>` (open a note full screen).
 - Animation captures: `node scripts/dev/snaps.mjs name "debug&...&passdoor=3000" 3300,3700` (screenshots at exact ms after staging; staging params `holde`, `passdoor`, `sit`+`sitat`, `sleep`, `wake`, `stovelit`, `lookat=<poi>`); `python scripts/dev/grid.py out.png cols imgs...` for an unlabelled frame strip.
 
+- **Light & atmosphere systems** (visual audit, Dec 2026): flashlight, cabin lantern and campfire cast shadows; the flashlight's cone is also marched in the volumetric pass (`renderer.spot`, density set in the main loop: fog/rain/mine only). Half-res ambient obscurance (`aoMat` in renderer.js, off on low). Ground mist is a second height layer hugging the ground under the camera (`uMist`, `uMistBase`, banks from `lqBanks`), heavy fog is broken into banks (`uFogBreak`). Rain: puddles in trail ruts (terrain `aPath` attribute), wet sheen in `lqApplyFog`. Lit cabin windows: emissive glass + additive spill patches (no extra lights). Moon rises 20:50; moonless nights have a skyglow floor (night keys in timeofday.js).
+- **Old structures** use `weatheredMaterial({ baseY, streak, rust, moss, grime })` from propkit.js (per-pixel streaks, ground grime, moss in world space) — use it for any new weathered build. Conifers come in variants (`fir2..4`, `spruce2..3`, `variantOf` in vegetation.js); broadleaf crowns are many small lumps with soft normals around the crown centre (big faceted blobs self-shadow into hard facets).
+
 ## Gotchas learned the hard way
+
+- Shadow-casting lights keep `castShadow = true` permanently and gate the cost with `shadow.autoUpdate` / `shadow.needsUpdate`: toggling `castShadow` changes the shadow count in every program and recompiles all materials (a hitch).
+- The fog chunk (`FOG_GLSL`) is injected into almost every material: never declare a uniform there that materials also declare themselves (`uTime`, `uNight`...). Use aliases (`uFogTime`, `uFogNight` = the same ATMOS objects).
+- A rock from `rockGeometry` is ~0.75 x size x sy tall and sits ~0.2 below its origin: stacked courses must step by that, or they float as "pancakes".
 
 - three.js caches shader programs by `onBeforeCompile.toString()`. Any material patched via `onBeforeCompile` whose source text is shared must set `customProgramCacheKey` (see grass.js, vegetation.js, terrain.js, `patchMaterial` in atmosphere.js) — otherwise materials silently share the wrong shader.
 - In three r187 `vColor` is a vec4 in some paths: assign `vColor.rgb`.

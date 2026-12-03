@@ -4,7 +4,7 @@ import { GeoBuilder, mat4, textTexture, blobGeometry } from '../engine/geo.js';
 import { makeRng } from './noise.js';
 import { POI, MINE, TOWER_FAR, LOOKOUT, RESERVOIR, heightAt, farHeight, buildWorld, PATHS, catmull, creekSurfaceAt } from './layout.js';
 import { rockGeometry } from './vegetation.js';
-import { PAL, C, V, frameAt, signBoard } from './propkit.js';
+import { PAL, C, V, frameAt, signBoard, weatheredMaterial } from './propkit.js';
 import { woodHeap, logRound, chips } from './firewood.js';
 import { buildCabin } from './cabin.js';
 import { buildDamHouse } from './interiors.js';
@@ -60,6 +60,28 @@ export function createProps(colliders, quality, farSample) {
   buildCarvedTree(ctx);
   buildPOIs(ctx);
   return { group: root, interactables, dynamic, lights, anims };
+}
+
+// a fieldstone at world (x, z), half sunk where it lies
+function stoneAt(b, rng, x, z, size, color, { sy = 0.7, sx = 1, sz = 1, y, ry = rng() * 6.28, sink = 0.3 } = {}) {
+  const g = rockGeometry(rng, 1, false, 1);
+  const gy = y ?? heightAt(x, z);
+  b.addGeometry(g, mat4(x, gy - size * sy * sink, z, ry, size * sx, size * sy, size * sz), color);
+  g.dispose();
+}
+// a square post standing in the ground at world (x, z), h above the ground, sunk 0.3 m
+function post(b, x, z, h, w, color, { lean = 0, dir = 0 } = {}) {
+  const g = heightAt(x, z);
+  b.beam(V(x, g - 0.3, z), V(x + Math.cos(dir) * lean * h, g + h, z + Math.sin(dir) * lean * h), w, color, null, 4);
+}
+
+// a round log (bark furrows), axis along y, for the old structures
+function barkCyl(r, len) {
+  const g = new THREE.CylinderGeometry(r * 0.95, r, len, 8, Math.max(1, Math.round(len / 0.8)));
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), k = 1 + 0.06 * Math.sin(a * 7 + y * 1.3) + 0.04 * Math.sin(y * 3.1 + a * 2); p.setXYZ(i, x * k, y, z * k); }
+  g.computeVertexNormals();
+  return g;
 }
 
 // ------------------------------------------------------------------ TRUCK + YARD
@@ -172,6 +194,7 @@ function buildOuthouse(ctx, b, at, rot, rng) {
 
 // ------------------------------------------------------------------ REPEATERS
 function buildRepeater(ctx, k) {
+  const rng = ctx.rng;
   const key = k === 'D' ? 'damHouse' : 'repeater' + k;
   const P = POI[key];
   let px = P.x, pz = P.z;
@@ -235,7 +258,27 @@ function buildRepeater(ctx, k) {
   b.boxAt(0.6, 0.4, 0.4, -1.5, 0.45, -0.6, C('#3a3a36'), 0, 0, 0, f.m);
   b.beam(f.toWorld(1.2, 0.5, 0.2), f.toWorld(0.6, 0.6, 0.1), 0.03, PAL.black, null, 4);
   b.beam(f.toWorld(0.6, 0.6, 0.1), f.toWorld(0.3, H - 1, 0.05), 0.03, PAL.black, null, 4);
-  ctx.addMesh(b);
+  // ten years unattended: louvred vents, hinges and a padlocked hasp on the cabinet, a stencilled plate; grey conduit
+  // from the cabinet down into the pad and up the tower leg with straps; a ground rod with its copper lead gone green;
+  // a gravel apron round the pad with weeds and needles in it
+  for (let i = 0; i < 5; i++) b.boxAt(0.4, 0.018, 0.03, 1.6, 0.45 + i * 0.05, 0.495, C('#3a4438'), 0, 0.4, 0, f.m);
+  for (const y of [0.45, 1.45]) b.cylAt(0.018, 0.018, 0.1, 6, 1.17, y, 0.5, PAL.metal, 0, 0, 0, f.m);
+  b.boxAt(0.05, 0.08, 0.03, 2.0, 1.12, 0.51, PAL.iron, 0, 0, 0, f.m); b.cylAt(0.025, 0.025, 0.03, 8, 2.0, 1.04, 0.53, C('#8a7a48'), Math.PI / 2, 0, 0, f.m);
+  b.boxAt(0.22, 0.1, 0.005, 1.6, 1.25, 0.505, C('#c8b878'), 0, 0, 0, f.m);
+  const conduit = C('#8a8c86');
+  b.beam(f.toWorld(1.4, 0.28, 0.2), f.toWorld(1.4, 0.32, 0.25), 0.05, conduit, null, 6);
+  b.beam(f.toWorld(1.4, 0.3, 0.2), f.toWorld(0.95, 0.3, 0.05), 0.05, conduit, null, 6);
+  b.beam(f.toWorld(0.95, 0.3, 0.05), f.toWorld(0.85, 3.0, 0.02), 0.045, conduit, null, 6);
+  for (let y = 0.8; y < 3; y += 0.7) b.boxAt(0.08, 0.03, 0.08, 0.88, y, 0.03, PAL.metal, 0, 0, 0, f.m);
+  { const gp = f.toWorld(-0.9, 0, 1.3); const gy = heightAt(gp.x, gp.z); b.beam(V(gp.x, gy - 0.3, gp.z), V(gp.x, gy + 0.2, gp.z), 0.03, C('#8a6a3a'), null, 6);
+    b.beam(V(gp.x, gy + 0.15, gp.z), f.toWorld(-0.45, 0.3, 0.5), 0.012, C('#5a8a6a'), null, 3); }
+  for (let i = 0; i < 46; i++) {
+    const a = rng() * 6.28, r = 1.75 + rng() * 0.9, lx = Math.cos(a) * r, lz = Math.sin(a) * r;
+    if (Math.abs(lx) < 1.7 && Math.abs(lz) < 1.7) continue;
+    const p = f.toWorld(lx, 0, lz);
+    stoneAt(b, rng, p.x, p.z, 0.05 + rng() * 0.08, C('#8a867c').multiplyScalar(0.8 + rng() * 0.3), { sy: 0.5, sink: 0.4 });
+  }
+  ctx.addMesh(b, { mat: weatheredMaterial({ baseY: f.y + 0.25, streak: 0.7, rust: 0.6, moss: 0.5, grime: 0.7 }) });
   // status lamp
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.2, 0.1) }));
   lamp.position.copy(f.toWorld(1.35, 1.55, 0.5));
@@ -270,39 +313,90 @@ function buildStation(ctx) {
   b.boxAt(W, 0.06, D, 0, 0.32, 0, PAL.plankDark, 0, 0, 0, f.m);
   // broken floor planks
   for (let i = 0; i < 10; i++) if (rng() > 0.3) b.boxAt(W * (0.3 + rng() * 0.6), 0.04, 0.5, (rng() - 0.5) * 2, 0.37, -D / 2 + 0.3 + i * 0.6, PAL.plank.clone().multiplyScalar(0.7 + rng() * 0.3), (rng() - 0.5) * 0.1, 0, 0, f.m);
-  // stone lower walls with broken log upper walls of varying height
+  // fieldstone lower walls laid in courses, broken round-log walls above them (each course one log running as far as
+  // it still stands), notched ends at the corners
   const walls = [[V(-W / 2, 0.3, -D / 2), V(W / 2, 0.3, -D / 2)], [V(W / 2, 0.3, -D / 2), V(W / 2, 0.3, D / 2)], [V(W / 2, 0.3, D / 2), V(-W / 2, 0.3, D / 2)], [V(-W / 2, 0.3, D / 2), V(-W / 2, 0.3, -D / 2)]];
+  const fsc = () => PAL.stone.clone().lerp(PAL.stoneDark, rng() * 0.7).multiplyScalar(0.85 + rng() * 0.25);
   walls.forEach(([a, c], wi) => {
     const L = a.distanceTo(c);
     const dir = c.clone().sub(a).normalize();
-    for (let u = 0; u < L; u += 0.5) {
-      const hgt = wi === 2 && u > 3 && u < 4.5 ? 0 : 0.6 + Math.abs(Math.sin(u * 1.3 + wi)) * (wi === 0 ? 2.2 : 1.2);
-      if (hgt <= 0) continue;
-      for (let y = 0; y < hgt; y += 0.32) {
-        const p = a.clone().addScaledVector(dir, u + 0.25);
-        const isLog = y > 0.9;
-        b.boxAt(isLog ? 0.52 : 0.5, 0.3, isLog ? 0.26 : 0.4, p.x, p.y + y + 0.15, p.z, isLog ? PAL.log2.clone().multiplyScalar(0.8 + rng() * 0.35) : PAL.stone.clone().lerp(PAL.stoneDark, rng()).multiplyScalar(0.85 + rng() * 0.25), Math.atan2(-dir.z, dir.x), 0, 0, f.m);
+    const ry = Math.atan2(-dir.z, dir.x);
+    const hgt = (u) => (wi === 2 && u > 3 && u < 4.5 ? 0 : 0.6 + Math.abs(Math.sin(u * 1.3 + wi)) * (wi === 0 ? 2.2 : 1.2));
+    // stone courses up to 0.9 m
+    for (let y = 0, k = 0; y < 0.9; y += 0.3, k++) {
+      for (let u = (k % 2) * 0.22; u < L; u += 0.44) {
+        if (hgt(u) <= y) continue;
+        const p = f.toWorld(0, 0, 0).set(0, 0, 0).copy(a).addScaledVector(dir, u + 0.2).applyMatrix4(f.m);
+        stoneAt(b, rng, p.x, p.z, 0.25, fsc(), { y: p.y + y + 0.08, sy: 1.45, sx: 1.7, sz: 1.3, ry: f.rot + ry + (rng() - 0.5) * 0.15, sink: 0 });
+      }
+    }
+    // log courses above: one log per course per standing stretch
+    for (let y = 1.05, k = 0; y < 3.4; y += 0.3, k++) {
+      let u0 = -1;
+      for (let u = 0; u <= L + 0.01; u += 0.1) {
+        const up = u < L && hgt(u) > y;
+        if (up && u0 < 0) u0 = u;
+        if (!up && u0 >= 0) {
+          const ext = (u0 < 0.05 ? 0.25 : 0) + (u > L - 0.05 ? 0.25 : 0);
+          const s0 = a.clone().addScaledVector(dir, u0 - (u0 < 0.05 ? 0.25 : 0)), s1 = a.clone().addScaledVector(dir, u + (u > L - 0.05 ? 0.25 : 0));
+          void ext;
+          const lc = PAL.log2.clone().lerp(C('#8a8070'), 0.35).multiplyScalar(0.75 + rng() * 0.35);
+          b.addGeometry(barkCyl(0.13, s0.distanceTo(s1)), new THREE.Matrix4().compose(s0.clone().add(s1).multiplyScalar(0.5).applyMatrix4(f.m).add(V(0, y - 0.3 + (k % 2) * 0.02, 0)),
+            new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), s1.clone().sub(s0).normalize().transformDirection(f.m)), V(1, 1, 1)), lc);
+          u0 = -1;
+        }
       }
     }
   });
-  // chimney intact
-  for (let i = 0; i < 16; i++) b.boxAt(1.2 - (i > 11 ? 0.3 : 0), 0.4, 1.0, -W / 2 + 0.6, 0.5 + i * 0.4, 0, PAL.stone.clone().lerp(PAL.stoneDark, rng()), i * 0.03, 0, 0, f.m);
+  // the chimney still stands: fieldstone courses in running bond, tapering, a few stones gone from the top
+  {
+    const cx = -W / 2 + 0.6;
+    for (let i = 0; i < 22; i++) {
+      const wdt = i > 16 ? 0.75 : 1.1, y = 0.42 + i * 0.3;
+      for (let j = 0; j < 4; j++) {
+        if (i > 19 && rng() < 0.4) continue;
+        const lx = cx - wdt / 2 + 0.2 + (j % 2) * (wdt - 0.4) + ((i % 2) - 0.5) * 0.08, lz = (j < 2 ? -0.32 : 0.32);
+        const p = f.toWorld(lx, 0, lz);
+        stoneAt(b, rng, p.x, p.z, 0.3, fsc(), { y: f.y + y, sy: 1.35, sx: 1.25, sz: 1.05, ry: f.rot + (rng() - 0.5) * 0.12, sink: 0 });
+      }
+    }
+    b.boxAt(0.5, 0.5, 0.45, cx + 0.3, 0.7, 0, PAL.black, 0, 0, 0, f.m); // firebox mouth
+  }
   // collapsed roof beams
   for (let i = 0; i < 6; i++) {
     const x = -W / 2 + 1.2 + i * 1.2;
     b.beam(f.toWorld(x, 0.4, -D / 2 + 0.3), f.toWorld(x + 0.3, 2.4 - (i % 3) * 0.6, D / 2 - 0.8), 0.18, PAL.log, null, 6);
   }
-  b.boxAt(4, 0.12, 3, 1.4, 1.0, 0.8, PAL.roof.clone().multiplyScalar(0.7), 0.2, 0.3, 0.25, f.m);
+  { // a fallen section of roof: boards with rows of cedar shingles, some slipped, moss in the laps
+    const rm = new THREE.Matrix4().compose(V(1.4, 1.0, 0.8), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, 0.2, 0.25, 'YXZ')), V(1, 1, 1)).premultiply(f.m);
+    b.boxAt(4, 0.06, 3, 0, 0, 0, PAL.plankDark, 0, 0, 0, rm);
+    for (let r = 0; r < 9; r++) for (let k = 0; k < 14; k++) {
+      if (rng() < 0.12) continue;
+      b.boxAt(0.27 + rng() * 0.06, 0.025, 0.42, -1.85 + k * 0.285, 0.05 + r * 0.004, -1.3 + r * 0.32 + (rng() - 0.5) * 0.04, C('#6a5444').lerp(C('#8a8070'), rng() * 0.6).multiplyScalar(0.8 + rng() * 0.3), (rng() - 0.5) * 0.08, 0.08, 0, rm);
+    }
+  }
   // rusty stove, bed frame, desk with logbook
-  b.boxAt(0.7, 0.7, 0.6, -W / 2 + 1.6, 0.7, 1.4, PAL.rust, 0.2, 0, 0.1, f.m);
-  b.boxAt(1.9, 0.08, 0.9, 2.5, 0.7, -1.9, PAL.rust, 0, 0, 0, f.m);
-  for (const [x, z] of [[1.6, -2.3], [3.4, -2.3], [1.6, -1.5], [3.4, -1.5]]) b.boxAt(0.05, 0.4, 0.05, x, 0.5, z, PAL.rust, 0, 0, 0, f.m);
+  { // potbelly stove, toppled a little; the pipe fallen beside it
+    const sm = new THREE.Matrix4().compose(V(-W / 2 + 1.6, 0.36, 1.4), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.2, 0.12)), V(1, 1, 1)).premultiply(f.m);
+    b.cylAt(0.26, 0.3, 0.55, 12, 0, 0.38, 0, PAL.rust, 0, 0, 0, sm);
+    b.cylAt(0.31, 0.31, 0.06, 12, 0, 0.66, 0, C('#4a2a1c'), 0, 0, 0, sm);
+    b.cylAt(0.18, 0.2, 0.18, 10, 0, 0.78, 0, PAL.rust, 0, 0, 0, sm);
+    for (let k = 0; k < 4; k++) b.beam(V(Math.cos(k * 1.57) * 0.22, 0.12, Math.sin(k * 1.57) * 0.22).applyMatrix4(sm), V(Math.cos(k * 1.57) * 0.28, -0.05, Math.sin(k * 1.57) * 0.28).applyMatrix4(sm), 0.04, PAL.iron, null, 4);
+    b.beam(f.toWorld(-W / 2 + 1.9, 0.42, 1.0), f.toWorld(-W / 2 + 3.1, 0.38, 0.2), 0.12, C('#3a2a20'), null, 8);
+  }
+  { // iron bedstead with sagging springs
+    const ir = C('#4a3226');
+    for (const z of [-2.3, -1.5]) { b.beam(f.toWorld(1.6, 0.68, z), f.toWorld(3.4, 0.66, z), 0.04, ir, null, 6); }
+    for (const x of [1.6, 3.4]) { b.beam(f.toWorld(x, 0.66, -2.3), f.toWorld(x, 0.66, -1.5), 0.04, ir, null, 6); for (const z of [-2.3, -1.5]) b.beam(f.toWorld(x, 0.33, z), f.toWorld(x, x < 2 ? 1.2 : 0.95, z), 0.04, ir, null, 6); }
+    b.beam(f.toWorld(1.6, 1.15, -2.3), f.toWorld(1.6, 1.15, -1.5), 0.035, ir, null, 6);
+    for (let i = 0; i < 9; i++) { const x = 1.75 + i * 0.19; b.beam(f.toWorld(x, 0.66, -2.28), f.toWorld(x, 0.6 - Math.sin(i / 8 * Math.PI) * 0.05, -1.9), 0.012, ir, null, 3); b.beam(f.toWorld(x, 0.6 - Math.sin(i / 8 * Math.PI) * 0.05, -1.9), f.toWorld(x, 0.66, -1.52), 0.012, ir, null, 3); }
+  }
   b.boxAt(1.2, 0.06, 0.7, -0.6, 1.1, -2.2, PAL.plank, 0, 0, 0, f.m);
   for (const [x, z] of [[-1.15, -2.5], [-0.05, -2.5], [-1.15, -1.9], [-0.05, -1.9]]) b.boxAt(0.06, 0.75, 0.06, x, 0.72, z, PAL.plankDark, 0, 0, 0, f.m);
   b.boxAt(0.32, 0.05, 0.24, -0.6, 1.16, -2.15, C('#5a2a22'), 0.2, 0, 0, f.m); // logbook
   // sign post
   b.boxAt(0.12, 2.0, 0.12, 0, 1.0, D / 2 + 3, PAL.plankDark, 0, 0, 0, f.m);
-  ctx.addMesh(b);
+  ctx.addMesh(b, { mat: weatheredMaterial({ baseY: P.y, streak: 0.55, rust: 0.5, moss: 0.55, grime: 0.7 }) });
   const tex = textTexture([{ t: 'KESTREL CREEK', size: 46 }, { t: 'GUARD STATION', size: 38 }, { t: 'EST. 1931', size: 24 }], { w: 512, h: 256, bg: '#5a3a24', fg: '#d8c8a0', border: '#d8c8a0' });
   signBoard(ctx.root, tex, f, 0, 1.8, D / 2 + 3.09, 0, 1.4, 0.7, { d: 0.05, rz: 0.06, back: true });
   ctx.box(f, 0, 0, W / 2 + 0.2, D / 2 + 0.2, 0, -2, 0.35, {});
@@ -319,39 +413,81 @@ function buildStation(ctx) {
 
 // ------------------------------------------------------------------ CAMPSITE
 function buildCampsite(ctx) {
+  // Left in a hurry, years ago: an A-frame tent fallen in at the back, its canvas sagging between the ridge and the
+  // ground and torn at the door, a sleeping bag still inside; a ring of fire-blackened stones over ash and charred
+  // ends; the cooler's lid knocked askew; a folding chair on its side; a shirt on a sagging line; a child's boot.
   const P = POI.campsite;
   const f = frameAt(P.x, P.z, 0.8, P.y);
   const b = new GeoBuilder();
-  // collapsed A-frame tent
-  const tc = PAL.canvas.clone().multiplyScalar(0.8);
-  const t1 = [f.toWorld(-1, 0.05, -1.2), f.toWorld(1, 0.05, -1.2), f.toWorld(0, 1.1, -1.0), f.toWorld(0, 0.7, 1.2)];
-  b.tri(t1[0], t1[2], t1[3], tc); b.tri(t1[0], t1[3], t1[2], tc.clone().multiplyScalar(0.7));
-  b.tri(t1[1], t1[3], t1[2], tc); b.tri(t1[1], t1[2], t1[3], tc.clone().multiplyScalar(0.7));
-  b.tri(f.toWorld(1, 0.05, -1.2), f.toWorld(1.1, 0.05, 1.3), f.toWorld(0, 0.7, 1.2), tc.clone().multiplyScalar(0.9));
-  b.tri(f.toWorld(1, 0.05, -1.2), f.toWorld(0, 0.7, 1.2), f.toWorld(1.1, 0.05, 1.3), tc.clone().multiplyScalar(0.6));
-  b.beam(f.toWorld(0, 0, -1.05), f.toWorld(0, 1.12, -1.0), 0.03, PAL.metal);
-  // fire ring
-  for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28; b.boxAt(0.3, 0.2, 0.25, 2.5 + Math.cos(a) * 0.7, 0.08, 1 + Math.sin(a) * 0.7, PAL.stoneDark, a, 0, 0, f.m); }
-  // cooler & camp chair (tipped)
-  b.boxAt(0.6, 0.38, 0.38, 3.6, 0.19, -0.6, C('#3a6a8a'), 0.4, 0, 0, f.m);
-  b.boxAt(0.62, 0.06, 0.4, 3.6, 0.4, -0.6, PAL.white, 0.4, 0, 0, f.m);
-  const cm = new THREE.Matrix4().compose(V(1.9, 0.25, 2.4), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.6, 1.3)), V(1, 1, 1)).premultiply(f.m);
-  b.boxAt(0.5, 0.04, 0.5, 0, 0, 0, C('#2a5a3a'), 0, 0, 0, cm);
-  b.boxAt(0.5, 0.5, 0.04, 0, 0.25, -0.25, C('#2a5a3a'), 0, 0, 0, cm);
-  // child's yellow boot
-  b.boxAt(0.1, 0.18, 0.1, -1.6, 0.09, 1.5, PAL.yellow, 0.3, 0, 0, f.m);
-  b.boxAt(0.1, 0.06, 0.2, -1.6, 0.03, 1.56, PAL.yellow, 0.3, 0, 0, f.m);
-  // rusted lantern
-  b.cylAt(0.08, 0.1, 0.25, 8, 3.1, 0.12, 1.8, PAL.rust, 0, 0, 0.4, f.m);
-  // tin box under a flat rock
-  b.boxAt(0.3, 0.12, 0.2, -2.4, 0.06, -1.0, PAL.rust, 0.5, 0, 0, f.m);
-  b.boxAt(0.7, 0.14, 0.55, -2.55, 0.18, -1.05, PAL.stone, 0.8, 0.1, 0.25, f.m);
-  // clothesline with faded shirt
-  b.beam(f.toWorld(-3, 1.7, 2.6), f.toWorld(2.2, 1.6, 3.4), 0.01, PAL.rope);
-  b.boxAt(0.45, 0.5, 0.02, -0.6, 1.4, 3.02, C('#6a7a9a'), -0.15, 0, 0.1, f.m);
-  b.cylAt(0.06, 0.08, 1.8, 6, -3, 0.9, 2.6, PAL.plankDark, 0, 0, 0, f.m);
-  b.cylAt(0.06, 0.08, 1.7, 6, 2.2, 0.85, 3.4, PAL.plankDark, 0, 0, 0, f.m);
-  ctx.addMesh(b);
+  const rng = ctx.rng;
+  const G = (lx, lz) => { const w = f.toWorld(lx, 0, lz); return heightAt(w.x, w.z) - f.y; };
+  // ---- tent: two sagging canvas panels (grids) from the ridge to the ground, both sides drawn
+  const canvas = PAL.canvas.clone().multiplyScalar(0.78), stain = C('#4a3424');
+  const ridge = (t) => V(0, 1.1 + (0.38 - 1.1) * Math.pow(t, 1.4) - Math.sin(t * Math.PI) * 0.12, -1.0 + t * 2.2);
+  for (const side of [-1, 1]) {
+    const NU = 6, NV = 8, pts = [];
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+      const t = j / NV, u = i / NU, r = ridge(t);
+      const gx = side * (1.0 + t * 0.15), gz = r.z + (side > 0 ? t * 0.15 : 0);
+      const x = r.x + (gx - r.x) * u, z = r.z + (gz - r.z) * u;
+      let y = r.y + (G(gx, gz) + 0.04 - r.y) * u - Math.sin(u * Math.PI) * (0.1 + t * 0.18); // the canvas sags between ridge and ground
+      y = Math.max(y, G(x, z) + 0.03);
+      pts.push(f.toWorld(x, y, z));
+    }
+    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+      const a = pts[j * (NU + 1) + i], c = pts[j * (NU + 1) + i + 1], d = pts[(j + 1) * (NU + 1) + i + 1], e = pts[(j + 1) * (NU + 1) + i];
+      const col = canvas.clone().lerp(stain, (i / NU) * 0.35 + (j / NV) * 0.1); // damp and dirt creep up from the ground edge
+      b.quad(a, c, d, e, col); b.quad(a, e, d, c, col.clone().multiplyScalar(0.7));
+    }
+  }
+  // torn door flap hanging from the front pole, the pole, guy lines to stakes
+  b.tri(f.toWorld(0, 1.08, -1.02), f.toWorld(-0.55, 0.25, -1.25), f.toWorld(-0.1, 0.05, -1.3), canvas.clone().multiplyScalar(0.85));
+  b.tri(f.toWorld(0, 1.08, -1.02), f.toWorld(-0.1, 0.05, -1.3), f.toWorld(-0.55, 0.25, -1.25), canvas.clone().multiplyScalar(0.6));
+  b.beam(f.toWorld(0, G(0, -1.05), -1.05), f.toWorld(0, 1.12, -1.0), 0.03, PAL.metal, null, 6);
+  for (const s of [-1, 1]) { const st = f.toWorld(s * 0.6, G(s * 0.6, -2.2) + 0.12, -2.2); b.beam(f.toWorld(0, 1.1, -1.0), st, 0.008, PAL.rope, null, 3); b.beam(st, st.clone().add(V(0, -0.3, 0)), 0.03, PAL.plankDark, null, 4); }
+  // sleeping bag lump inside the door
+  { const p = f.toWorld(0.1, G(0.1, 0.2) + 0.1, 0.2); b.addGeometry(blobGeometry(1, 1, rng, 0.08, 1), mat4(p.x, p.y, p.z, f.rot + 0.2, 0.3, 0.14, 0.85), C('#3e4a36')); }
+  // ---- fire ring: blackened stones on a disc of ash, charred ends of wood
+  const fx = 2.5, fz = 1;
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * 6.28 + rng() * 0.2, p = f.toWorld(fx + Math.cos(a) * 0.7, 0, fz + Math.sin(a) * 0.7);
+    stoneAt(b, rng, p.x, p.z, 0.2 + rng() * 0.07, PAL.stoneDark.clone().lerp(PAL.black, 0.2 + rng() * 0.35), { sy: 0.7, sink: 0.35 });
+  }
+  { const g = new THREE.CircleGeometry(0.62, 16); g.rotateX(-Math.PI / 2); const p = f.toWorld(fx, 0, fz); b.addGeometry(g, mat4(p.x, heightAt(p.x, p.z) + 0.03, p.z), C('#3a3632')); g.dispose(); }
+  for (let i = 0; i < 4; i++) { const a = rng() * 6.28, p0 = f.toWorld(fx + Math.cos(a) * 0.1, 0, fz + Math.sin(a) * 0.1), p1 = f.toWorld(fx + Math.cos(a) * 0.5, 0, fz + Math.sin(a) * 0.5); p0.y = heightAt(p0.x, p0.z) + 0.06; p1.y = heightAt(p1.x, p1.z) + 0.07; b.beam(p0, p1, 0.07, C('#1e1a18'), null, 6); }
+  // ---- cooler, lid knocked askew; folding chair on its side
+  b.boxAt(0.6, 0.36, 0.38, 3.6, G(3.6, -0.6) + 0.18, -0.6, C('#3a5e78'), 0.4, 0, 0, f.m);
+  b.boxAt(0.56, 0.02, 0.34, 3.6, G(3.6, -0.6) + 0.36, -0.6, PAL.white, 0.4, 0, 0, f.m);
+  b.boxAt(0.62, 0.06, 0.4, 3.75, G(3.6, -0.6) + 0.4, -0.45, C('#e2ddd0'), 0.75, 0.15, 0.08, f.m);
+  for (const s of [-1, 1]) b.boxAt(0.04, 0.06, 0.12, 3.6 + s * 0.31 * Math.cos(0.4), G(3.6, -0.6) + 0.3, -0.6 - s * 0.31 * Math.sin(0.4), PAL.black, 0.4, 0, 0, f.m);
+  {
+    const cm = new THREE.Matrix4().compose(V(1.9, G(1.9, 2.4) + 0.27, 2.4), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.6, 1.35)), V(1, 1, 1)).premultiply(f.m);
+    const al = C('#a8aaa6'), web = [C('#3e6a48'), C('#d8d4c4')];
+    for (const s of [-1, 1]) { b.beam(V(s * 0.25, -0.25, -0.25).applyMatrix4(cm), V(s * 0.25, -0.25, 0.25).applyMatrix4(cm), 0.025, al, null, 5); b.beam(V(s * 0.25, -0.25, -0.25).applyMatrix4(cm), V(s * 0.25, 0.3, -0.3).applyMatrix4(cm), 0.025, al, null, 5); }
+    for (let i = 0; i < 5; i++) { b.boxAt(0.5, 0.012, 0.07, 0, -0.24, -0.2 + i * 0.1, web[i % 2], 0, 0, 0, cm); b.boxAt(0.5, 0.07, 0.012, 0, -0.15 + i * 0.1, -0.27, web[i % 2], 0, 0, 0, cm); }
+  }
+  // ---- the boot: a small yellow rubber boot on its side, rounded toe
+  { const bm = new THREE.Matrix4().compose(V(-1.6, G(-1.6, 1.5) + 0.05, 1.5), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.3, 1.45)), V(1, 1, 1)).premultiply(f.m);
+    b.cylAt(0.055, 0.06, 0.2, 10, 0, 0.1, 0, PAL.yellow, 0, 0, 0, bm); b.boxAt(0.1, 0.06, 0.16, 0, 0.03, 0.06, PAL.yellow, 0, 0, 0, bm); b.cylAt(0.05, 0.05, 0.1, 10, 0, 0.03, 0.14, PAL.yellow, Math.PI / 2, 0, 0, bm); b.cylAt(0.06, 0.06, 0.02, 10, 0, 0.2, 0, C('#3a3a36'), 0, 0, 0, bm); }
+  // ---- rusted lantern, a tin cup, a frying pan in the grass
+  b.cylAt(0.08, 0.1, 0.25, 8, 3.1, G(3.1, 1.8) + 0.08, 1.8, PAL.rust, 0, 0, 1.2, f.m);
+  b.cylAt(0.04, 0.035, 0.08, 10, 2.9, G(2.9, 0.1) + 0.04, 0.1, C('#5a6a72'), 0, 0, 0, f.m);
+  b.cylAt(0.13, 0.11, 0.035, 14, 1.6, G(1.6, 0.3) + 0.02, 0.3, PAL.iron, 0, 0, 0.1, f.m); b.beam(f.toWorld(1.72, G(1.6, 0.3) + 0.04, 0.3), f.toWorld(2.0, G(2.0, 0.35) + 0.03, 0.35), 0.03, PAL.iron, null, 4);
+  // ---- tin box under a flat rock (Lily's drawing)
+  b.boxAt(0.3, 0.12, 0.2, -2.4, G(-2.4, -1.0) + 0.06, -1.0, PAL.rust, 0.5, 0, 0, f.m);
+  { const p = f.toWorld(-2.55, 0, -1.05); stoneAt(b, rng, p.x, p.z, 0.42, PAL.stone, { y: heightAt(p.x, p.z) + 0.16, sy: 0.3, sx: 1.0, sz: 0.75, ry: 0.8 + f.rot, sink: 0 }); }
+  // ---- clothesline: a sagging line between two posts, a faded shirt hanging from it
+  const pa = f.toWorld(-3, G(-3, 2.6) + 1.75, 2.6), pb = f.toWorld(2.2, G(2.2, 3.4) + 1.65, 3.4);
+  const lineAt = (t) => pa.clone().lerp(pb, t).add(V(0, -Math.sin(t * Math.PI) * 0.22, 0));
+  for (let i = 0; i < 8; i++) b.beam(lineAt(i / 8), lineAt((i + 1) / 8), 0.01, PAL.rope, null, 3);
+  { const t0 = 0.43, c = lineAt(t0), dir = pb.clone().sub(pa).normalize(), shirt = C('#6a7a96');
+    const NW = 4, NH = 5, pts = [];
+    for (let j = 0; j <= NH; j++) for (let i = 0; i <= NW; i++) { const u = i / NW - 0.5, v = j / NH; pts.push(c.clone().addScaledVector(dir, u * 0.48).add(V(0, -v * 0.55 + Math.abs(u) * 0.04, Math.sin(v * 3 + u * 2) * 0.03))); }
+    for (let j = 0; j < NH; j++) for (let i = 0; i < NW; i++) { const a = pts[j * (NW + 1) + i], q = pts[j * (NW + 1) + i + 1], d = pts[(j + 1) * (NW + 1) + i + 1], e = pts[(j + 1) * (NW + 1) + i]; const cc = shirt.clone().multiplyScalar(0.85 + rng() * 0.15); b.quad(a, q, d, e, cc); b.quad(a, e, d, q, cc.clone().multiplyScalar(0.75)); }
+  }
+  post(b, pa.x, pa.z, 1.8, 0.12, PAL.plankDark, {});
+  post(b, pb.x, pb.z, 1.7, 0.12, PAL.plankDark, {});
+  ctx.addMesh(b, { mat: weatheredMaterial({ baseY: P.y, streak: 0.25, rust: 0.6, moss: 0.3, grime: 0.6 }) });
   ctx.box(f, 0, 0, 1.1, 1.3, 0, -1, 1.1, { walk: false });
   ctx.box(f, 3.6, -0.6, 0.35, 0.25, 0.4, -1, 0.45, { walk: false });
   ctx.interact('campsite_tent', f.toWorld(0, 0.6, 1.6), { label: 'Examine tent', radius: 2.2, report: true });
@@ -454,7 +590,7 @@ function buildBridge(ctx) {
       ctx.box(f, lx, sz * 1.05, 0.45, 0.06, 0, yAt(lx) - 0.5, yAt(lx) + 1.1, { walk: false });
     }
   }
-  ctx.addMesh(b);
+  ctx.addMesh(b, { mat: weatheredMaterial({ baseY: water, streak: 0.4, rust: 0.1, moss: 0.6, grime: 0.8 }) });
   POI.bridge.ends = [f.toWorld(xa - 1.5, 0, 0), f.toWorld(xb + 1.5, 0, 0)]; // for the walk-across test
 }
 
@@ -487,8 +623,19 @@ function buildDam(ctx) {
   for (let i = -2; i <= 2; i++) {
     b.boxAt(3.6, 3, 0.4, i * 5, -1.4, -2.3, PAL.rust.clone().multiplyScalar(0.9), 0, 0, 0, f.m);
     b.boxAt(0.8, 4.5, 1.2, i * 5 + 2.4, 1.6, -2.3, PAL.concreteDark, 0, 0, 0, f.m);
+    // gate hoist: a steel A-frame over each gate with its drum and chain, rust running down from the gate seat
+    for (const s of [-1, 1]) b.beam(f.toWorld(i * 5 + s * 1.5, 0.3, -2.3), f.toWorld(i * 5, 3.3, -2.3), 0.12, PAL.rust, null, 4);
+    b.cylAt(0.28, 0.28, 0.5, 12, i * 5, 3.25, -2.3, C('#4a3a30'), 0, 0, Math.PI / 2, f.m);
+    b.beam(f.toWorld(i * 5, 3.0, -2.3), f.toWorld(i * 5, 0.2, -2.35), 0.04, PAL.iron, null, 4);
+    for (let k = 0; k < 3; k++) b.boxAt(0.12 + k * 0.05, 2.4 + k * 0.8, 0.02, i * 5 - 1 + k * 0.9, -1.4 - k * 0.4, -2.52, C('#6a3a24'), 0, 0, 0, f.m);
   }
-  ctx.addMesh(b);
+  // expansion joints down the downstream face, every 8 m (dark lines with a little seep below each)
+  for (let x = -L / 2 + 8; x < L / 2 - 2; x += 8) for (let i = 0; i < 8; i++) {
+    const z1 = 2 + i * 2.2, top = -0.02 - i * 0.9;
+    b.boxAt(0.06, 0.92, 0.02, x, top - 0.45, z1 + 0.01, C('#4a4842'), 0, 0, 0, f.m);
+    b.boxAt(0.06, 0.02, 2.2, x, top + 0.005, z1 - 1.1, C('#5a5850'), 0, 0, 0, f.m);
+  }
+  ctx.addMesh(b, { mat: weatheredMaterial({ baseY: RESERVOIR.level - 2, streak: 1.0, rust: 0.4, moss: 0.45, grime: 0.6 }) });
   ctx.box(f, 0, 0, L / 2, 2, 0, -60, 0.3);
   ctx.box(f, 0, 1.9, L / 2, 0.1, 0, 0, 2.5, { walk: false });
   ctx.box(f, 0, -1.9, L / 2, 0.1, 0, 0, 2.5, { walk: false });
@@ -499,55 +646,115 @@ function buildDam(ctx) {
 
 // ------------------------------------------------------------------ DROWNED TOWN
 function buildTown(ctx) {
+  // Old Orrin, flooded in 1958 and shown again when the reservoir is drawn down: fieldstone foundations under a skin of
+  // pale silt, chimney stubs, fallen silver timbers, a rusted '50s sedan sunk to its axles, stumps with a silt ring
+  // (the waterline of thirty years), and the cemetery the water never quite took.
   const T = POI.town;
   const rng = ctx.rng;
   const b = new GeoBuilder();
+  const silt = C('#a49680'), siltD = C('#857862'), timber = C('#8e877a');
+  const fs = () => PAL.stone.clone().lerp(C('#b4a88c'), 0.4).lerp(PAL.stoneDark, rng() * 0.45).multiplyScalar(0.84 + rng() * 0.22);
   const foundations = [[-14, -8, 6, 8, 0.2], [-2, -14, 7, 5, 0.1], [10, -6, 5, 6, -0.15], [-10, 8, 8, 6, 0.3], [6, 10, 6, 5, 0], [18, 6, 4, 4, 0.5]];
   for (const [ox, oz, w, d, r] of foundations) {
     const f = frameAt(T.x + ox, T.z + oz, r);
     const walls = [[-w / 2, -d / 2, w / 2, -d / 2], [w / 2, -d / 2, w / 2, d / 2], [w / 2, d / 2, -w / 2, d / 2], [-w / 2, d / 2, -w / 2, -d / 2]];
-    for (const [ax, az, cx, cz] of walls) {
+    walls.forEach(([ax, az, cx, cz], wi) => {
       const L = Math.hypot(cx - ax, cz - az);
-      for (let u = 0; u < L; u += 0.6) {
-        if (rng() < 0.15) continue;
-        const t = (u + 0.3) / L;
-        const hh = 0.25 + rng() * 0.5;
-        b.boxAt(0.58, hh, 0.4, ax + (cx - ax) * t, hh / 2 - 0.1, az + (cz - az) * t, PAL.stone.clone().lerp(C('#c2b79d'), 0.4).multiplyScalar(0.8 + rng() * 0.2), Math.atan2(-(cz - az), cx - ax), 0, 0, f.m);
+      for (let u = 0.2; u < L; u += 0.42 + rng() * 0.12) {
+        if (rng() < 0.1) { u += 0.4; continue; } // a gap where stones were carried off
+        const t = u / L, lx = ax + (cx - ax) * t, lz = az + (cz - az) * t;
+        const p = f.toWorld(lx, 0, lz);
+        const courses = 1 + (rng() < 0.55 ? 1 : 0) + (u < 0.8 || u > L - 0.8 ? 1 : 0);
+        let y = heightAt(p.x, p.z) - 0.12;
+        for (let k = 0; k < courses; k++) {
+          const sz = 0.26 + rng() * 0.14;
+          // a rock is ~0.75 x size x sy tall and sits ~0.2 below its origin: courses that touch
+          stoneAt(b, rng, p.x + (rng() - 0.5) * 0.08, p.z + (rng() - 0.5) * 0.08, sz, fs(), { y: y + sz * 0.18, sy: 0.95, sx: 1.25, ry: Math.atan2(-(cz - az), cx - ax) + (rng() - 0.5) * 0.3, sink: 0 });
+          y += sz * 0.66;
+        }
       }
+      if (wi === 2) { const p = f.toWorld(0, 0, d / 2 + 0.35); stoneAt(b, rng, p.x, p.z, 0.55, fs(), { sy: 0.25, sx: 1.4, sz: 0.7, ry: r, sink: 0.2 }); } // doorstep
+    });
+    // chimney stub: courses of fieldstone, the top ones tumbled
+    if (rng() < 0.6) {
+      const n = 4 + ((rng() * 4) | 0);
+      for (let k = 0; k < n; k++) for (let j = 0; j < 4; j++) {
+        if (k === n - 1 && rng() < 0.5) continue;
+        const lx = -w / 2 + 0.45 + (j % 2) * 0.48 + (k % 2) * 0.12, lz = -0.25 + (j >> 1) * 0.5;
+        const p = f.toWorld(lx, 0, lz);
+        stoneAt(b, rng, p.x, p.z, 0.27, fs(), { y: heightAt(p.x, p.z) - 0.05 + k * 0.24 + 0.07, sy: 1.25, sx: 1.35, sz: 1.15, ry: r + (rng() - 0.5) * 0.2, sink: 0 });
+      }
+      for (let k = 0; k < 5; k++) { const p = f.toWorld(-w / 2 + 0.7 + (rng() - 0.3) * 2, 0, (rng() - 0.5) * 2); stoneAt(b, rng, p.x, p.z, 0.22 + rng() * 0.1, fs(), { sink: 0.4 }); } // fallen
     }
-    if (rng() < 0.5) for (let i = 0; i < 4; i++) b.boxAt(0.9, 0.4, 0.8, -w / 2 + 0.6, 0.2 + i * 0.4, 0, PAL.stoneDark, 0, 0, 0, f.m);
+    // a fallen sill or joist or two, bleached and half buried
+    for (let k = 0; k < 2; k++) {
+      if (rng() < 0.3) continue;
+      const a = f.toWorld((rng() - 0.5) * w * 0.8, 0, (rng() - 0.5) * d * 0.8), q = rng() * 6.28, L = 1.6 + rng() * 2;
+      const e = V(a.x + Math.cos(q) * L, 0, a.z + Math.sin(q) * L);
+      a.y = heightAt(a.x, a.z) + 0.04; e.y = heightAt(e.x, e.z) + 0.04;
+      b.beam(a, e, 0.17, timber.clone().multiplyScalar(0.85 + rng() * 0.2), null, 4);
+    }
     ctx.colliders.addCircle(T.x + ox, T.z + oz, 0.01);
   }
-  // stumps of the cleared forest
+  // stumps of the cleared forest: flared roots, grey weathered tops, a pale silt ring where the water stood
   for (let i = 0; i < 40; i++) {
     const a = rng() * 6.28, r = 20 + rng() * 40;
     const x = T.x + Math.cos(a) * r, z = T.z + Math.sin(a) * r;
     const y = heightAt(x, z);
     if (y < RESERVOIR.level + 0.1) continue;
-    b.cylAt(0.25 + rng() * 0.2, 0.35 + rng() * 0.2, 0.5, 7, x, y + 0.15, z, C('#8a7a66'));
+    const r0 = 0.25 + rng() * 0.2, h = 0.4 + rng() * 0.35;
+    const g = new THREE.CylinderGeometry(r0, r0 * 1.35, h, 8, 3);
+    b.addGeometry(g, mat4(x, y + h / 2 - 0.05, z, rng() * 6), (lx, ly) => (ly > h / 2 - 0.02 ? C('#9a9284') : ly < -h / 2 + 0.16 ? silt : C('#6a5a48').multiplyScalar(0.9 + rng() * 0.2)));
+    g.dispose();
+    for (let k = 0; k < 4; k++) { const q = k * 1.57 + rng(); b.addGeometry(new THREE.ConeGeometry(r0 * 0.4, r0 * 2.2, 5), mat4(x + Math.cos(q) * r0 * 1.1, y + 0.06, z + Math.sin(q) * r0 * 1.1, -q, 1, 1, 1, 0, -(Math.PI / 2 + 0.25)), siltD); }
     ctx.colliders.addCircle(x, z, 0.35);
   }
-  // rusted car
+  // the sedan: a rounded '50s body, rusted through, sunk to the axles in silt and listing
   {
     const f = frameAt(T.x + 2, T.z + 2, 1.1);
-    b.boxAt(1.8, 0.6, 4.2, 0, 0.45, 0, PAL.rust, 0, 0, 0.08, f.m);
-    b.boxAt(1.6, 0.6, 1.9, 0, 1.0, -0.2, PAL.rust.clone().multiplyScalar(0.8), 0, 0, 0.08, f.m);
-    b.boxAt(1.5, 0.4, 1.8, 0, 1.02, -0.2, PAL.black, 0, 0, 0.08, f.m);
+    const m = new THREE.Matrix4().compose(V(0, -0.18, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.04, 0, 0.09)), V(1, 1, 1)).premultiply(f.m);
+    const rustA = PAL.rust.clone(), rustB = C('#5a3424'), paint = C('#5e7470');
+    const rc = () => (rng() < 0.25 ? paint.clone().multiplyScalar(0.8 + rng() * 0.2) : rustA.clone().lerp(rustB, rng()));
+    const body = blobGeometry(1, 2, rng, 0.03, 1);
+    b.addGeometry(body, mat4(0, 0.55, 0, 0, 0.95, 0.42, 2.25).premultiply(m), () => rc());
+    body.dispose();
+    const cab = blobGeometry(1, 2, rng, 0.03, 1);
+    b.addGeometry(cab, mat4(0, 0.98, -0.15, 0, 0.78, 0.36, 1.05).premultiply(m), () => rc());
+    cab.dispose();
+    for (const s of [-1, 1]) {
+      b.boxAt(0.02, 0.32, 1.1, s * 0.74, 1.0, -0.15, PAL.black, 0, 0, s * -0.25, m); // empty window holes
+      for (const z of [-1.35, 1.3]) {
+        b.cylAt(0.4, 0.4, 0.3, 14, s * 0.82, 0.35, z, rustB, 0, 0, Math.PI / 2, m); // wheel arch skirt
+        b.cylAt(0.32, 0.32, 0.22, 12, s * 0.8, 0.3, z, PAL.black, 0, 0, Math.PI / 2, m); // rotted tyre
+      }
+    }
+    b.boxAt(0.9, 0.3, 0.02, 0, 1.02, -0.85, PAL.black, 0, -0.5, 0, m); // windscreen hole
+    b.boxAt(1.95, 0.12, 0.12, 0, 0.42, -2.25, C('#8a8478'), 0, 0, 0, m); // pitted bumpers
+    b.boxAt(1.95, 0.12, 0.12, 0, 0.42, 2.22, C('#8a8478'), 0, 0, 0, m);
+    for (let k = 0; k < 10; k++) { const p = f.toWorld((rng() - 0.5) * 3, 0, (rng() - 0.5) * 5.5); b.addGeometry(blobGeometry(0.35 + rng() * 0.3, 1, rng, 0.3, 0.35), mat4(p.x, heightAt(p.x, p.z), p.z), silt); } // silt drifted against it
     ctx.box(f, 0, 0, 0.95, 2.15, 0, -1, 1.4, { walk: false });
   }
-  // fence posts & cemetery
+  // fence posts & cemetery: leaning grey posts, round-topped and cross headstones, lichened, some fallen
   for (let i = 0; i < 14; i++) {
     const x = T.x - 26 + i * 2.2, z = T.z + 20 + Math.sin(i) * 0.5;
-    const y = heightAt(x, z);
     if (rng() < 0.25) continue;
-    b.boxAt(0.12, 1.0, 0.12, x, y + 0.4, z, C('#7a6a58'), 0, rng() * 0.2, rng() * 0.2);
+    post(b, x, z, 0.9 + rng() * 0.2, 0.12, C('#8a8274').multiplyScalar(0.85 + rng() * 0.2), { lean: (rng() - 0.5) * 0.25, dir: rng() * 6.28 });
   }
   for (let i = 0; i < 9; i++) {
     const x = T.x - 22 + (i % 3) * 2.2 + rng() * 0.5, z = T.z + 23 + Math.floor(i / 3) * 1.8;
     const y = heightAt(x, z);
-    b.boxAt(0.5, 0.7, 0.12, x, y + 0.3, z, PAL.stone.clone().lerp(PAL.white, 0.3), rng() * 0.2, 0, (rng() - 0.5) * 0.3);
+    const sc = PAL.stone.clone().lerp(PAL.white, 0.3).multiplyScalar(0.8 + rng() * 0.2);
+    const fallen = rng() < 0.2;
+    const hm = new THREE.Matrix4().compose(V(x, y + (fallen ? 0.06 : -0.05), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(fallen ? -1.5 : (rng() - 0.5) * 0.25, rng() * 0.3 - 0.15, (rng() - 0.5) * 0.2)), V(1, 1, 1));
+    const kind = i % 3;
+    if (kind === 1) { b.boxAt(0.12, 0.8, 0.1, 0, 0.4, 0, sc, 0, 0, 0, hm); b.boxAt(0.46, 0.12, 0.1, 0, 0.6, 0, sc, 0, 0, 0, hm); } // cross
+    else {
+      b.boxAt(0.5, 0.55, 0.12, 0, 0.27, 0, sc, 0, 0, 0, hm);
+      b.cylAt(0.25, 0.25, 0.12, 14, 0, 0.55, 0, sc, Math.PI / 2, 0, 0, hm); // rounded top
+      b.boxAt(0.62, 0.08, 0.2, 0, 0.04, 0, sc.clone().multiplyScalar(0.85), 0, 0, 0, hm); // plinth
+    }
   }
-  ctx.addMesh(b);
+  ctx.addMesh(b, { mat: weatheredMaterial({ baseY: heightAt(T.x, T.z), streak: 0.4, rust: 0.6, moss: 0.5, grime: 0.8 }) });
   ctx.interact('cemetery', V(T.x - 20, heightAt(T.x - 20, T.z + 24) + 0.5, T.z + 24), { label: 'Read the headstones', radius: 3 });
   // wooden sign
   const sf = frameAt(T.x - 30, T.z - 20, 0.9);

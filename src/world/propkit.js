@@ -165,3 +165,47 @@ export function texturedBox(parent, texture, f, w, h, d, x, y, z, ry = 0, rx = 0
   parent.add(m);
   return m;
 }
+
+// Weathering for the old structures, painted per pixel in world space so even a single big box face gets it: dark
+// water / rust streaks running down vertical faces from their tops, a grime band near the ground (splash and damp),
+// moss and lichen on faces that look up, and a broad mottle so no surface is one flat colour.
+// baseY: the ground level of the site (world y) the grime band rises from.
+export function weatheredMaterial({ baseY = 0, streak = 0.6, rust = 0.3, moss = 0.35, grime = 0.6, key = 'w' } = {}) {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const u = { uWBase: { value: baseY }, uWParams: { value: new THREE.Vector4(streak, rust, moss, grime) } };
+  mat.userData.weather = u;
+  mat.customProgramCacheKey = () => 'weathered';
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, u);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform float uWBase; uniform vec4 uWParams;
+        float wh(vec2 p){ p = fract(p*vec2(127.1,311.7)); p += dot(p,p+34.5); return fract(p.x*p.y); }
+        float wnz(vec2 x){ vec2 i=floor(x); vec2 f=fract(x); f=f*f*(3.0-2.0*f);
+          return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        #ifdef USE_FOG
+        {
+          vec3 wp = vFogWorldPos;
+          vec3 wn = normalize(cross(dFdx(wp), dFdy(wp)));
+          if (dot(wn, cameraPosition - wp) < 0.0) wn = -wn;
+          float vert = 1.0 - abs(wn.y);
+          float along = dot(wp.xz, normalize(vec2(-wn.z, wn.x) + 1e-4)); // runs across the face
+          // streaks: thin, irregular, longer from the top down
+          float st = smoothstep(0.58, 0.9, wnz(vec2(along * 5.0, wp.y * 0.25)) * (0.6 + 0.6 * wnz(vec2(along * 1.3, wp.y * 0.9 + 4.0))));
+          st *= vert * uWParams.x;
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.55, 0.48) + vec3(0.07, 0.035, 0.01) * uWParams.y * 2.0, st);
+          // grime band rising from the ground
+          float low = 1.0 - smoothstep(0.0, 0.9 + 0.5 * wnz(vec2(along * 0.8, 1.0)), wp.y - uWBase);
+          diffuseColor.rgb *= 1.0 - low * 0.32 * uWParams.w;
+          // moss / lichen on faces that look up (and a little on the shady low parts)
+          float up = smoothstep(0.45, 0.9, wn.y) + low * vert * 0.4;
+          float mm = smoothstep(0.45, 0.8, wnz(wp.xz * 1.7 + wp.y * 0.6) * 0.7 + wnz(wp.xz * 6.0) * 0.3) * up * uWParams.z;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.34, 0.18) * (0.8 + 0.4 * wnz(wp.xz * 9.0)), mm * 0.75);
+          // broad mottle
+          diffuseColor.rgb *= 0.88 + 0.24 * wnz(wp.xz * 0.9 + wp.y * 0.5);
+        }
+        #endif`);
+  };
+  return mat;
+}
