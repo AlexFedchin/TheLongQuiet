@@ -30,6 +30,9 @@ def setup():
 def generate(line, k):
     d = line['dir']
     style = d.get('style', '').strip().strip('()')
+    # in prompt (continuation) mode the model reads a "(style)" prefix aloud: there the calm reference alone sets the tone
+    if d.get('voxcpm_mode') == 'prompt':
+        style = ''
     text = (f'({style})' if style else '') + plain(line['spoken'])
     import torch
     torch.manual_seed(3000 + k)  # voxcpm has no seed argument
