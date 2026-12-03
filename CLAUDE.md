@@ -43,6 +43,7 @@ Firewood is dropped, not placed: `makePile(groundAt, frame)` in `firewood.js` se
 - PCF shadow maps are depth textures with compare mode; sample with `sampler2DShadow` (used by the volumetric pass and dust motes).
 - Terrain is a 2 m height grid (`layout.js`); `heightAt` matches the mesh triangles exactly. Trails get graded profiles (`gradeTrails`) — after map edits run `node scripts/dev/slopes.mjs` so trail grades stay well under the 125% climb limit.
 - Story sequences are async; saving is blocked while `story.busy` or a dialogue is playing.
+- Loading a save / new game / quit to title calls `Game.leaveCurrentGame()`: a new timing epoch (`newEpoch`) makes every pending `wait` and fade of the old game never resolve, and `dlg.reset()` drops its conversation and choice. So anything a sequence awaits must be a `wait`, a fade or a dialogue, or it may carry on into the loaded game.
 - Use `TIMING`/`wait` from `src/engine/timing.js` for any delay in story/UI so the automated test can fast-forward it.
 
 ## Sounds & music (real recordings)
