@@ -135,7 +135,24 @@ export const MINE = {
   width: 3.2,
   height: 3.0,
   chamber: { len: 18, w: 12, h: 4.4 },
+  flare: 3, // the tunnel opens into the chamber over this many metres
 };
+
+// Walkable half-width of the mine at local z (0 at the mouth, negative into the hill): tunnel, flare, chamber.
+export function mineHalfWidth(lz) {
+  if (lz >= -MINE.length) return MINE.width / 2;
+  const u = Math.min(1, (-MINE.length - lz) / MINE.flare), t = u * u * (3 - 2 * u);
+  return MINE.width / 2 + (MINE.chamber.w / 2 - MINE.width / 2) * t;
+}
+// Inverse of mineHalfWidth over the flare: the most +z local z where the half-width reaches hw (null if never).
+export function mineZForHalfWidth(hw) {
+  if (hw <= MINE.width / 2) return 0;
+  if (hw > MINE.chamber.w / 2) return null;
+  const t = (hw - MINE.width / 2) / (MINE.chamber.w / 2 - MINE.width / 2);
+  let a = 0, b = 1;
+  for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (m * m * (3 - 2 * m) < t) a = m; else b = m; }
+  return -MINE.length - b * MINE.flare;
+}
 
 const nA = makeNoise2D(11);
 const nB = makeNoise2D(23);
@@ -789,9 +806,8 @@ export function forestDensity(x, z) {
 
 export function insideMine(x, z, pad = 0) {
   const lx = x - MINE.mouth.x, lz = z - MINE.mouth.z;
-  if (lz <= 0.5 && lz >= -MINE.length) return Math.abs(lx) < MINE.width / 2 + pad;
-  if (lz < -MINE.length && lz >= -(MINE.length + MINE.chamber.len)) return Math.abs(lx) < MINE.chamber.w / 2 + pad;
-  return false;
+  if (lz > 0.5 || lz < -(MINE.length + MINE.chamber.len)) return false;
+  return Math.abs(lx) < mineHalfWidth(lz) + pad;
 }
 
 export { hash2, nA, nB, nC, nD, nE, waterShapeD };

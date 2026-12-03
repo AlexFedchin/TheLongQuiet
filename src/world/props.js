@@ -7,7 +7,8 @@ import { rockGeometry } from './vegetation.js';
 import { PAL, C, V, frameAt, signBoard } from './propkit.js';
 import { woodHeap, logRound, chips } from './firewood.js';
 import { buildCabin } from './cabin.js';
-import { buildDamHouse, buildMine } from './interiors.js';
+import { buildDamHouse } from './interiors.js';
+import { buildMine } from './mine.js';
 import { buildPOIs } from './pois.js';
 
 export function createProps(colliders, quality) {

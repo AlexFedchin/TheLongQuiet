@@ -1,5 +1,5 @@
 // Spatial-hash collision: circles (trunks, rocks) and oriented boxes (walls, floors, furniture).
-import { heightAt, insideMine, POI, MINE } from '../world/layout.js';
+import { heightAt, insideMine, POI, MINE, mineHalfWidth, mineZForHalfWidth } from '../world/layout.js';
 
 const CELL = 8;
 
@@ -105,19 +105,18 @@ export class Colliders {
         }
       }
     }
-    // mine walls
+    // mine walls: tunnel, the flare where it opens up, chamber (shape shared with the rock shell via mineHalfWidth)
     let lx = pos.x - MINE.mouth.x, lz = pos.z - MINE.mouth.z;
-    const L = MINE.length, CL = MINE.chamber.len;
-    if (lz < -0.3 && lz > -(L + CL) - 2 && Math.abs(lx) < 14) {
-      const hwT = MINE.width / 2 - radius, hwC = MINE.chamber.w / 2 - radius;
-      if (lz > -L - radius && Math.abs(lx) > hwT) {
-        if (lz < -L + 0.6) lz = -L - radius; // chamber front wall
-        else lx = Math.max(-hwT, Math.min(hwT, lx));
+    const zEnd = -(MINE.length + MINE.chamber.len);
+    if (lz < -0.3 && lz > zEnd - 2 && Math.abs(lx) < 14) {
+      const ax = Math.abs(lx), hw = mineHalfWidth(lz) - radius;
+      if (ax > hw) {
+        // push sideways, or back into the chamber when the flare wall is closer that way
+        const zFit = mineZForHalfWidth(ax + radius);
+        if (zFit !== null && lz - zFit > 0 && lz - zFit < ax - hw) lz = zFit;
+        else lx = Math.sign(lx || 1) * hw;
       }
-      if (lz <= -L - radius + 1e-6) {
-        lx = Math.max(-hwC, Math.min(hwC, lx));
-        lz = Math.max(lz, -(L + CL) + radius);
-      }
+      lz = Math.max(lz, zEnd + radius);
       pos.x = MINE.mouth.x + lx; pos.z = MINE.mouth.z + lz;
     }
   }
