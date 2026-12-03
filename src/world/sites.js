@@ -701,11 +701,12 @@ export function buildBlind(ctx) {
       quad2(b, a, c, c.clone().add(V(0, -drop, 0)).add(sag), a.clone().add(V(0, -drop - 0.06, 0)).add(sag), tone(burlap, 0.85 + ((i * 3) % 4) * 0.06));
     }
   }
-  // corner posts carrying a corrugated tin roof, rusting
-  for (const [x, z] of corners) b.boxAt(0.07, 0.85, 0.07, x * 1.04, H + 1.2, z * 1.04, PAL.plankDark, 0, 0, 0, f.m);
+  // corner posts carrying a corrugated tin roof, rusting; the roof clears a standing head (eye 1.68 m + bob)
+  const RH = 2.2;
+  for (const [x, z] of corners) b.boxAt(0.07, RH - 0.81, 0.07, x * 1.04, H + (RH + 0.75) / 2, z * 1.04, PAL.plankDark, 0, 0, 0, f.m);
   for (let k = 0; k < 16; k++) {
     const x = -1.2 + (k + 0.5) * 0.15;
-    b.boxAt(0.08, 0.02, 2.5, x, H + 1.66 + (k % 2) * 0.025, 0, (lx, ly, lz, v) => mix(C('#7a7a72'), C('#7a4a30'), wn2(v.x * 1.5, v.y, v.z * 1.5) * 1.3 - 0.2), 0, 0.12, 0, f.m);
+    b.boxAt(0.08, 0.02, 2.5, x, H + RH + (k % 2) * 0.025, 0, (lx, ly, lz, v) => mix(C('#7a7a72'), C('#7a4a30'), wn2(v.x * 1.5, v.y, v.z * 1.5) * 1.3 - 0.2), 0, 0.12, 0, f.m);
   }
   // inside: folding stool, thermos, a tin can on the rail; hoist rope and bucket hanging on the side
   b.boxAt(0.36, 0.03, 0.32, 0.25, H + 0.42, -0.4, PAL.rust, 0, 0, 0, f.m);

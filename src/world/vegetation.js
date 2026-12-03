@@ -465,9 +465,13 @@ export function createVegetation(colliders, quality = 'high') {
   }
   // hand-placed boulders for landmarks
   [[44, -150, 2.4], [32, -136, 1.6], [50, -130, 1.3], [-330, 40, 1.8], [-360, 10, 2.2], [360, -250, 2.0], [330, -230, 1.4],
-    [46, 328, 2.6], [30, 316, 1.7], [-244, -364, 2.0], [-282, -370, 1.6], [-30, 140, 1.4], [-176, 196, 1.1]].forEach(([x, z, s]) => rocks.push({ x, z, s, v: (x & 3), ry: x * 0.1 }));
+    [46, 328, 2.6], [30, 316, 1.7], [-244, -364, 2.0], [-282, -370, 1.6], [-30, 140, 1.4], [-176, 196, 1.1]].forEach(([x, z, s]) => rocks.push({ x, z, s, v: (x & 3), ry: x * 0.1, hand: true }));
   for (const r of rocks) {
-    const y = heightAt(r.x, r.z) - r.s * 0.12;
+    // settle on the lowest ground under the footprint, so the downhill side of a rock on a bank does not float
+    let lo = heightAt(r.x, r.z);
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; lo = Math.min(lo, heightAt(r.x + Math.cos(a) * r.s * 0.95, r.z + Math.sin(a) * r.s * 0.95)); }
+    if (!r.hand && heightAt(r.x, r.z) - lo > r.s * 0.6) continue; // on a cut bank it would sink out of sight (and its collider stay)
+    const y = lo - r.s * 0.12;
     const c = getChunk(r.x, r.z);
     (c.items['rock' + r.v] ||= []).push({ m: mat4(r.x, y, r.z, r.ry, r.s, r.s * (0.8 + (r.v % 2) * 0.3), r.s * 1.1) });
     if (r.s > 0.6) colliders.addCircle(r.x, r.z, r.s * 0.95);

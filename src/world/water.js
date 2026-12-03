@@ -114,7 +114,10 @@ void main() {
     float bx = vn((q + vec2(e, 0.0)) * 1.3) * 0.6 + vn((q + vec2(e, 0.0)) * 3.1 + 5.0) * 0.4;
     float bz = vn((q + vec2(0.0, e)) * 1.3) * 0.6 + vn((q + vec2(0.0, e)) * 3.1 + 5.0) * 0.4;
     w0 = a;
-    n = normalize(vec3((a - bx) / e * 0.9, 1.0, (a - bz) / e * 0.9));
+    // gentle flow ripples on top of the lake's wind waves; steeper normals swung every ripple between the grey
+    // horizon and the blue zenith and read as a blotchy gradient
+    vec2 sl = waveSlope(p, dist) * 0.6 - vec2((a - bx) / e, (a - bz) / e) * 0.22 * (1.0 - smoothstep(10.0, 40.0, dist));
+    n = normalize(vec3(-sl.x, 1.0, -sl.y));
   } else {
     vec2 sl = waveSlope(p, dist);
     if (uWet > 0.01) {
@@ -131,6 +134,8 @@ void main() {
   vec3 horizon = mix(uFogColor, uSunFogColor, pow(sd, 5.0));
   vec3 sky = mix(horizon, mix(uSkyHorizon, uSkyTop, pow(clamp(R.y, 0.0, 1.0), 0.5)), smoothstep(0.0, 0.3, R.y));
   sky = mix(sky, sky * vec3(0.35, 0.42, 0.38), smoothstep(0.18, 0.0, R.y) * 0.75 * (1.0 - uNight * 0.5)); // tree line
+  // a creek runs under the trees: it mirrors banks and canopy far more than open sky
+  if (uCreek > 0.5) sky = mix(sky, sky * vec3(0.42, 0.5, 0.42), (0.35 + 0.4 * smoothstep(0.55, 0.0, R.y)) * (1.0 - uNight * 0.5));
   // planar reflection, pushed around by the wave normal
   if (uReflOn > 0.5) {
     vec2 ruv = vReflUv.xy / vReflUv.w + n.xz * 0.022 * (1.0 - smoothstep(8.0, 160.0, dist));
@@ -147,7 +152,14 @@ void main() {
   // sun: a tight hot core plus glitter on the wave facets around it
   float sdl = max(dot(R, uLightDir), 0.0);
   float glint = pow(sdl, 900.0) * 9.0 + pow(sdl, 90.0) * 0.35;
-  float sparkle = step(0.93, hh(floor(p * 9.0) + floor(uTime * 6.0))) * pow(sdl, 24.0) * 2.5 * (1.0 - smoothstep(20.0, 120.0, dist));
+  // glitter: a few cells hold a small round point that twinkles in and out (not the whole cell, which read as squares)
+  vec2 sp = p * 9.0, sc = floor(sp);
+  float sh = hh(sc), sOn = step(0.9, hh(sc + 17.3));
+  vec2 so = vec2(hh(sc + 3.1), hh(sc + 9.7)) * 0.6 + 0.2;
+  float saa = max(fwidth(sp.x), fwidth(sp.y));
+  float spot = smoothstep(0.14 + saa, 0.0, length(fract(sp) - so)) * (1.0 - smoothstep(0.35, 1.0, saa));
+  float tw = pow(max(sin((uTime * 1.6 + sh * 9.0) * 3.14159), 0.0), 6.0);
+  float sparkle = sOn * spot * tw * pow(sdl, 24.0) * 4.0 * (1.0 - smoothstep(20.0, 120.0, dist));
   float tsh = 1.0;
 #ifdef USE_FOG
   tsh = lqTerrainShadow(vWorld); // no sun glitter when the sun is behind the ridge
@@ -174,7 +186,9 @@ function makeMat(creek, shallow, deep, tex, refl) {
     vertexShader: VERT,
     fragmentShader: FRAG,
     transparent: true,
-    depthWrite: false,
+    // writes depth: the volumetric light marches to the surface, not on through the water to the bed (that underwater
+    // stretch caught the shadow map and drew a hard haze edge across the lake)
+    depthWrite: true,
     fog: true,
     uniforms: {
       ...fogUniforms(),
