@@ -197,20 +197,24 @@ export class UI {
     tx.textContent = text;
   }
 
+  cancelChoice() { /* replaced while a choice is open */ }
+
   choose(options, timeout = 0, silentIdx = -1) {
     return new Promise((resolve) => {
       if (TIMING.fast) { setTimeout(() => resolve(TIMING.pick ? TIMING.pick(options) : 0), 5); return; }
       const box = this.layers.hud.querySelector('#choices');
       box.innerHTML = '';
       let done = false;
-      const finish = (i) => {
+      const finish = (i, cancel = false) => {
         if (done) return;
         done = true;
+        this.cancelChoice = () => {};
         window.removeEventListener('keydown', onKey);
         box.innerHTML = '';
         clearInterval(timer);
-        resolve(i);
+        if (!cancel) resolve(i);
       };
+      this.cancelChoice = () => finish(-1, true); // a load/new game drops the old game's question unanswered
       options.forEach((t, i) => {
         const c = el('div', 'choice', `<span class="key">${i + 1}</span><span>${t}</span>`);
         c.onclick = () => finish(i);

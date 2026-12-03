@@ -373,6 +373,18 @@ export async function runAutotest(game) {
     await tick(300);
     expect(S.s.phase === 'sleep4' && S.s.day === 4 && S.s.relays.D, 'story state restored after load');
     expect(Math.hypot(game.player.pos.x - data.player.x, game.player.pos.z - data.player.z) < 0.5, 'player position restored after load');
+    // loading mid-conversation: the old conversation (and the sequence awaiting it) must stop, not carry on in the new game
+    let leaked = false;
+    S.run(async () => {
+      await S.say([{ s: 'J', t: 'A conversation from the old game.', pause: 150 }, { choice: [{ t: 'Old reply A' }, { t: 'Old reply B' }] }]);
+      leaked = true;
+    });
+    await tick(100);
+    expect(game.dlg.busy, 'a conversation is playing before the load');
+    await game.loadSlot('slot3');
+    await tick(2500);
+    expect(!leaked && !game.dlg.busy && !document.querySelector('#choices').children.length, 'loading a save stops the conversation in progress (no leftover lines or choices)');
+    expect(S.canSave(), 'the loaded game is free to save (no stuck sequence)');
     // the start-of-day autosave is taken before June's morning call: loading it must replay the call
     await game.loadSlot('auto');
     await until(() => S.s.day === 4 && S.s.phase === 'toD' && S.s.objective === 'relayD', 'loading the day-start autosave replays the morning call');

@@ -50,14 +50,34 @@ export class Dialogue {
     log('SAY', 'cut off by a new line');
   }
 
+  // Drop everything from the old game (save loaded, new game, back to title): the playing line is cut, its choice box
+  // removed, and neither it nor the queued conversations ever resolve, so the sequences waiting on them stop there.
+  reset() {
+    this.gen = (this.gen || 0) + 1;
+    if (this.cur) this.cur.aborted = true;
+    if (this.handle) { this.handle.stop(); this.handle = null; }
+    this.queue = [];
+    this.cur = null;
+    this.busy = false;
+    this.last = null;
+    if (this.radioOpen) { this.radioOpen = false; this.audio.squelch(false); }
+    this.audio.setStatic?.(0, 0.1);
+    this.ui.cancelChoice();
+    this.ui.subtitle(null);
+    log('SAY', 'dialogue reset (old game left behind)');
+  }
+
   async pump() {
     this.busy = true;
+    const gen = this.gen;
     while (this.queue.length) {
       const item = this.queue.shift();
       this.cur = item;
       this.last = { key: item.key, t: gameNow() };
       await this.runLines(item.lines);
+      if (gen !== this.gen) return; // reset while this was playing: a new game owns the dialogue now
       if (!item.aborted || !this.queue.length || !this.queue[0].interruptible) await this.closeRadio();
+      if (gen !== this.gen) return;
       this.cur = null;
       item.resolve(!item.aborted);
     }
@@ -142,6 +162,7 @@ export class Dialogue {
     const silentIdx = opts.findIndex((o) => o.silent);
     const timeout = node.timeout ?? (silentIdx >= 0 ? 14 : 0);
     const idx = await this.ui.choose(opts.map((o) => o.t), timeout, silentIdx);
+    if (this.cur && this.cur.aborted) return;
     const o = opts[idx] || opts[opts.length - 1];
     this.lastChoice = opts[idx] ? idx : opts.length - 1;
     log('CHOICE', `picked ${idx + 1}/${opts.length}${opts[idx] ? '' : ' (timeout/fallback)'}: ${o.t}`, opts.map((x) => x.t.slice(0, 40)));

@@ -13,8 +13,14 @@ export function setPaused(p) {
 // milliseconds of unpaused time
 export const gameNow = () => (TIMING.paused ? pausedAt : performance.now()) - pausedMs;
 
+// Loading a save (or a new game / quitting to the title) starts a new epoch: waits begun before it never resolve, so
+// whatever story sequence or conversation was running in the old game just stops instead of carrying on in the new one.
+let epoch = 0;
+export const newEpoch = () => ++epoch;
+export const currentEpoch = () => epoch;
+
 export const wait = (s) => new Promise((r) => {
-  const end = gameNow() + s * 1000 * TIMING.scale;
-  const tick = () => { const left = end - gameNow(); if (left <= 0) r(); else setTimeout(tick, Math.min(Math.max(left, 1), 100)); };
+  const end = gameNow() + s * 1000 * TIMING.scale, ep = epoch;
+  const tick = () => { if (ep !== epoch) return; const left = end - gameNow(); if (left <= 0) r(); else setTimeout(tick, Math.min(Math.max(left, 1), 100)); };
   tick();
 });

@@ -35,7 +35,7 @@ import { ANIMAL_NAMES } from './story/side.js';
 import { Music } from './audio/music.js';
 import { VoiceBank } from './audio/voice.js';
 import { playIntro, holdShot } from './cinematic.js';
-import { TIMING, setPaused, wait as gameWait } from './engine/timing.js';
+import { TIMING, setPaused, wait as gameWait, newEpoch, currentEpoch } from './engine/timing.js';
 import { runAutotest } from './autotest.js';
 import { createTerrainShadow } from './engine/terrainShadow.js';
 import { listSaves, writeSave, readSave, latestSave, loadSettings, saveSettings } from './save.js';
@@ -242,6 +242,7 @@ class Game {
     this.audio.init();
     this.audio.resume();
     await this.fadeOut(1.5);
+    this.leaveCurrentGame();
     this.ui.hideTitle();
     this.ui.hidePanel();
     this.state = 'cinematic';
@@ -283,6 +284,17 @@ class Game {
     return true;
   }
 
+  // Stop everything the game in progress had running: story sequences and their waits (new timing epoch), the
+  // conversation and any open choice, camera animations. Called after the fade-out of a load / new game / quit to title.
+  leaveCurrentGame() {
+    newEpoch();
+    this.dlg.reset();
+    this.story.busy = false;
+    this.tickers.length = 0;
+    this.camPose = null;
+    log('STATE', 'left the game in progress (sequences and dialogue stopped)');
+  }
+
   async loadSlot(slot) {
     const data = await readSave(slot);
     if (!data) { log('LOAD', 'slot empty or unreadable: ' + slot); return; }
@@ -292,12 +304,12 @@ class Game {
     setPaused(false);
     this.pausedFrom = null;
     await this.fadeOut(1.2);
+    this.leaveCurrentGame();
     this.ui.hideTitle();
     this.ui.hidePanel();
     this.audio.stopMusic();
     this.music.stop(2);
     if (this.player.seat) this.player.stand();
-    this.dlg.queue = [];
     this.camPose = null;
     this.tickers.length = 0;
     this.renderer.post.uLids.value = 0; this.renderer.post.uBlur.value = 0;
@@ -367,9 +379,8 @@ class Game {
     this.pausedFrom = null;
     if (this.audio.ctx) this.audio.ctx.resume();
     await this.fadeOut(1);
+    this.leaveCurrentGame();
     this.audio.stopMusic();
-    this.dlg.queue = [];
-    this.ui.subtitle(null);
     this.ui.toggleMap(false);
     this.ui.showJournal(false, this.story);
     this.showTitle();
@@ -640,7 +651,9 @@ class Game {
 
   // ------------------------------------------------------------ fades
   fadeTo(target, time) {
-    return new Promise((resolve) => {
+    const ep = currentEpoch();
+    return new Promise((done) => {
+      const resolve = () => { if (ep === currentEpoch()) done(); }; // a fade from the old game doesn't resume its sequence
       const u = this.renderer.post.uFade;
       const from = u.value;
       const t0 = performance.now();
