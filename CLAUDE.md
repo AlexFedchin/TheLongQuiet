@@ -8,6 +8,7 @@ First-person narrative game (three.js + Vite, packaged with Electron). See READM
    - `npm test` / `node scripts/test.mjs` — automated playthrough of all five days (fast-forwarded) + save/load round trip. Must end with `[TEST] DONE all passed`.
    - `node scripts/shots.mjs name "debug&…"` — screenshots into `captures/` (git-ignored). Look at them before claiming a visual change works.
    - Capture window is 1600x900; `LQ_SIZE=WxH` overrides it. The loading-screen key art is an in-game screenshot: `sh scripts/dev/keyart.sh` re-shoots it.
+   - Capture/test runs keep their own saves and settings (`<userData>/saves-capture`, `settings-capture.json`), so the playthrough never touches the player's slots.
    - `npm start` opens a visible window — that is for the user to play, don't use it for testing.
 2. **Commit and push after every change**, without asking (remote `origin` = github.com/AlexFedchin/TheLongQuiet, branch `main`).
 3. **Report results as an Artifact page**, mostly visual (screenshots, before/after). **Every visual change gets a before/after comparison slider** (drag to wipe between the two images, same camera/hash for both): capture the "before" shots *before* editing, with `node scripts/shots.mjs before_x "…"`, then `after_x` with the identical hash. Every page uses the game's style (dusk palette: deep plum `#1b1220` background, warm cream `#f4ead6` text, ember accent `#e8794a`, June orange `#ffb36b`; Josefin Sans headings with wide letter-spacing, Cormorant Garamond italic for captions) and its title starts with **"The Long Quiet — "**.

@@ -67,6 +67,7 @@ export class UI {
     m.innerHTML = '';
     items.forEach((it, i) => {
       const b = el('button', null, it.label);
+      if (it.note) b.appendChild(el('span', 'note', it.note));
       b.disabled = !!it.disabled;
       b.style.animationDelay = `${0.8 + i * 0.12}s`;
       b.onclick = () => { this.sound?.click(); it.action(); };

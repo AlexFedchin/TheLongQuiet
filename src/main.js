@@ -209,7 +209,7 @@ class Game {
     if (this.music.playing !== 'title') this.music.play('title', { fadeIn: 4, gain: 1.6 });
     const latest = await latestSave();
     this.ui.showTitle([
-      { label: 'Continue', disabled: !latest, action: () => this.loadSlot(latest.slot) },
+      { label: 'Continue', note: latest ? `Day ${['', 'One', 'Two', 'Three', 'Four', 'Five'][latest.meta.day] || latest.meta.day} · ${latest.meta.clock}` : '', disabled: !latest, action: () => this.loadSlot(latest.slot) },
       { label: 'New Game', action: () => this.newGame() },
       { label: 'Load Game', action: () => this.loadMenu(() => this.ui.hidePanel()) },
       { label: 'Settings', action: () => this.ui.settingsPanel(this.settings, (s, k) => this.onSettingChange(s, k), () => this.ui.hidePanel()) },

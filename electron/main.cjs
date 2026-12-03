@@ -19,7 +19,8 @@ if (CAPTURE) {
 }
 
 const savesDir = () => {
-  const dir = path.join(app.getPath('userData'), 'saves');
+  // test/capture runs keep their own saves (the playthrough autosaves up to day 5 and round-trips slot 3)
+  const dir = path.join(app.getPath('userData'), CAPTURE ? 'saves-capture' : 'saves');
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 };
@@ -97,11 +98,11 @@ ipcMain.handle('saves:delete', (_e, slot) => {
   return true;
 });
 ipcMain.handle('settings:read', () => {
-  const file = path.join(app.getPath('userData'), 'settings.json');
+  const file = path.join(app.getPath('userData'), CAPTURE ? 'settings-capture.json' : 'settings.json');
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
 });
 ipcMain.handle('settings:write', (_e, data) => {
-  fs.writeFileSync(path.join(app.getPath('userData'), 'settings.json'), JSON.stringify(data));
+  fs.writeFileSync(path.join(app.getPath('userData'), CAPTURE ? 'settings-capture.json' : 'settings.json'), JSON.stringify(data));
   return true;
 });
 ipcMain.on('app:quit', () => app.quit());
