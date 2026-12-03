@@ -346,7 +346,7 @@ export class Story {
     }
     if (id === 'bed') return { label: this.canSleep() ? 'Sleep' : this.restTarget() ? (this.s.day >= 3 ? 'Rest until dark' : 'Rest until evening') : 'Sleep (not yet)' };
     if (id === 'chop_wood') return this.s.objective === 'chop' ? { label: 'Split firewood', hold: 2.4 } : { label: 'Split firewood' };
-    if (id === 'cook') return this.s.objective === 'cook' ? { label: 'Cook dinner', hold: 3 } : { label: 'Heat something up' };
+    if (id === 'cook') return this.s.objective === 'cook' && !this.s.flags.cooked ? { label: 'Cook dinner', hold: 3 } : { label: 'Heat something up' };
     if (id.startsWith('lily_stone_') && this.s.lily.includes(+id.slice(-1))) return { label: 'Look at the painted stone' };
     if (id === 'radio_base') return { label: 'Use base radio' };
     return null;
@@ -1075,8 +1075,9 @@ export class Story {
       return true;
     }
     if (id === 'cook') {
-      if (s.objective !== 'cook') { think(CHORE_THOUGHTS.cookLater); return true; }
+      if (s.objective !== 'cook' || s.flags.cooked) { think(CHORE_THOUGHTS.cookLater); return true; } // once: the objective only moves on after June's call
       s.flags.cooked = true;
+      g.setInteractEnabled('cook', false);
       this.run(async () => {
         await this.say([{ s: 'N', t: CHORE_THOUGHTS.cook }]);
         if (s.inv.radio) await this.say(DAY1_COOKED);
@@ -1128,7 +1129,8 @@ export class Story {
 
   onRocker() {
     const rest = this.restTarget();
-    if (!rest || this.busy) return;
+    if (this.busy) return;
+    if (!rest) { this.remark([{ s: 'N', t: CHORE_THOUGHTS.rockerSit }]); return; } // nothing to wait for: just the view
     this.run(async () => {
       await this.say([{ choice: [{ t: '[Watch the day go by]' }, { t: '[Just sit for a minute]' }] }]);
       if (this.g.dlg.lastChoice !== 0 || !this.g.player.seat) return;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {
-  GRID, buildWorld, heightAt, farHeight, pathAt, creekAt, meadowAt, burnAt, birchAt, forestDensity,
+  GRID, buildWorld, heightAt, farHeight, LOOKOUT, pathAt, creekAt, meadowAt, burnAt, birchAt, forestDensity,
   waterLevelAt, LAKE, RESERVOIR, waterShapeD, MINE, POI, nB, nC, nE, groundPatchAt, PATCH_COLORS,
 } from './layout.js';
 import { smoothstep, clamp, fbm } from './noise.js';
@@ -232,6 +232,12 @@ function createFarTerrain(nearMat) {
     c.lerp(PAL.rock, Math.max(smoothstep(0.3, 0.5, slope), smoothstep(200, 260, h) * 0.8));
     c.lerp(PAL.rockDark, smoothstep(0.55, 0.8, slope) * 0.6);
     c.lerp(PAL.snow, smoothstep(280, 340, h + fbm(nB, x * 0.004, z * 0.004, 2) * 40) * smoothstep(0.6, 0.3, slope));
+    // Halvorsen's shoulder and the slopes under it carry a fir forest up to the tower; the summit behind stays rock
+    const dl = Math.hypot(x - LOOKOUT.x, z - LOOKOUT.z);
+    if (dl < 520) {
+      const w = smoothstep(520, 260, dl) * smoothstep(LOOKOUT.top + 26, LOOKOUT.top + 4, h + fbm(nB, x * 0.02, z * 0.02, 2) * 18) * smoothstep(0.95, 0.6, slope);
+      c.lerp(C('#2e3a25'), w * 0.9);
+    }
     colr[idx * 3] = c.r; colr[idx * 3 + 1] = c.g; colr[idx * 3 + 2] = c.b;
   }
   // diagonal per quad: 0 = b-cc (triangles a,cc,b / b,cc,d), 1 = a-d (triangles a,cc,d / a,d,b)

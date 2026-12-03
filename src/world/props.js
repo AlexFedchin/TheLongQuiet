@@ -2,16 +2,17 @@
 import * as THREE from 'three';
 import { GeoBuilder, mat4, textTexture, blobGeometry } from '../engine/geo.js';
 import { makeRng } from './noise.js';
-import { POI, MINE, TOWER_FAR, RESERVOIR, heightAt, farHeight, buildWorld, PATHS, catmull, creekSurfaceAt } from './layout.js';
+import { POI, MINE, TOWER_FAR, LOOKOUT, RESERVOIR, heightAt, farHeight, buildWorld, PATHS, catmull, creekSurfaceAt } from './layout.js';
 import { rockGeometry } from './vegetation.js';
 import { PAL, C, V, frameAt, signBoard } from './propkit.js';
 import { woodHeap, logRound, chips } from './firewood.js';
 import { buildCabin } from './cabin.js';
 import { buildDamHouse } from './interiors.js';
 import { buildMine } from './mine.js';
+import { buildCampfire } from './campfire.js';
 import { buildPOIs } from './pois.js';
 
-export function createProps(colliders, quality) {
+export function createProps(colliders, quality, farSample) {
   buildWorld();
   const rng = makeRng(99);
   const root = new THREE.Group();
@@ -22,7 +23,7 @@ export function createProps(colliders, quality) {
   const anims = [];
 
   const ctx = {
-    rng, root, mat, colliders, interactables, dynamic, lights, anims,
+    rng, root, mat, colliders, interactables, dynamic, lights, anims, farSample,
     addMesh(b, opts = {}) {
       const m = new THREE.Mesh(b.build(), opts.mat || mat);
       m.castShadow = opts.cast !== false;
@@ -92,41 +93,81 @@ function buildTruckAndYard(ctx) {
   ctx.colliders.addCircle(hc.x, hc.z, 0.95);
   for (let i = 0; i < 4; i++) {
     const p = cf.toWorld(-6.6 + (i % 2) * 0.5, 0, 0.2 + i * 0.32);
-    logRound(y, M(p.x, heightAt(p.x, p.z) + (i === 3 ? 0.42 : 0.19), p.z, i === 3 ? 0.3 : -Math.PI / 2, rng() * 6, 0), rng, 0.4, 0.13 + rng() * 0.05, 9);
+    const r = 0.13 + rng() * 0.05, g0 = minGround(p.x, p.z, r);
+    // three stand on end, bedded on their lowest edge; the fourth lies on its side
+    logRound(y, i === 3 ? M(p.x, g0 + r * 0.92, p.z, 0, rng() * 6, 0) : M(p.x, g0 + 0.2 - 0.025, p.z, -Math.PI / 2, rng() * 6, 0), rng, 0.4, r, 9);
   }
   // chopping block: a big weathered round, sunk a little into the ground, its top scored by old cuts
-  const cb = cf.toWorld(-6, 0, 1.5), gy = heightAt(cb.x, cb.z);
+  const cb = cf.toWorld(-6, 0, 1.5), gy = minGround(cb.x, cb.z, 0.34) + 0.03;
   logRound(y, M(cb.x, gy + 0.2, cb.z, -Math.PI / 2, 0.3, 0), rng, 0.5, 0.34, 11);
   for (let i = 0; i < 7; i++) y.boxAt(0.16 + rng() * 0.12, 0.006, 0.008, cb.x + (rng() - 0.5) * 0.25, gy + 0.453, cb.z + (rng() - 0.5) * 0.25, C('#5a4028'), rng() * 3.14);
   POI.chop = { x: cb.x, z: cb.z, y: gy, top: gy + 0.45 };
   chips(y, rng, cb.x, cb.z, heightAt, 1.5, 70);
   ctx.colliders.addCircle(cb.x, cb.z, 0.4);
-  // fire ring
-  const fr = cf.toWorld(3.5, 0, 12);
-  const fy = heightAt(fr.x, fr.z);
-  for (let i = 0; i < 11; i++) {
-    const a = (i / 11) * Math.PI * 2;
-    y.boxAt(0.35, 0.22, 0.28, fr.x + Math.cos(a) * 0.8, fy + 0.08, fr.z + Math.sin(a) * 0.8, PAL.stone.clone().multiplyScalar(0.8 + (i % 3) * 0.1), a);
-  }
-  y.boxAt(0.6, 0.04, 0.6, fr.x, fy + 0.03, fr.z, PAL.black);
-  for (const a of [0.4, 2.3, 4.2]) {
-    const bx = fr.x + Math.cos(a) * 2.2, bz = fr.z + Math.sin(a) * 2.2;
-    y.beam(V(bx - Math.sin(a) * 0.9, heightAt(bx, bz) + 0.25, bz + Math.cos(a) * 0.9), V(bx + Math.sin(a) * 0.9, heightAt(bx, bz) + 0.25, bz - Math.cos(a) * 0.9), 0.4, PAL.log, null, 8);
-    ctx.colliders.addCircle(bx, bz, 0.5);
-  }
+  // fire pit (lightable, with log benches): see campfire.js
+  const fr = cf.toWorld(3.5, 0, 12), fy = heightAt(fr.x, fr.z);
+  buildCampfire(ctx, fr.x, fr.z, Math.atan2(cf.z - fr.z, cf.x - fr.x));
   POI.firering = { x: fr.x, z: fr.z, y: fy };
-  // outhouse
-  const of = frameAt(cf.toWorld(-6, 0, -8).x, cf.toWorld(-6, 0, -8).z, cf.rot);
-  y.boxAt(1.3, 2.2, 1.3, 0, 1.1, 0, PAL.plank, 0, 0, 0, of.m);
-  y.boxAt(1.5, 0.1, 1.6, 0, 2.3, 0.05, PAL.roof, 0, -0.15, 0, of.m);
-  y.boxAt(0.12, 0.25, 0.02, 0, 1.8, 0.66, PAL.black, 0, 0, 0, of.m);
-  ctx.box(of, 0, 0, 0.7, 0.7, 0, -1, 2.4, { walk: false });
+  // outhouse: board-and-batten privy on stone piers (level on the slope), shed roof, crescent moon in the door
+  buildOuthouse(ctx, y, cf.toWorld(-6, 0, -8), cf.rot, rng);
   ctx.addMesh(y);
-  // campfire light (lit on certain evenings)
-  const fl = new THREE.PointLight(0xff8a3a, 0, 12, 1.8);
-  fl.position.set(fr.x, fy + 0.6, fr.z);
-  ctx.root.add(fl);
-  ctx.lights.push({ light: fl, kind: 'campfire', base: 0 });
+}
+
+// lowest ground under a disc (so a thing standing there touches the ground all round, sunk on the high side)
+function minGround(x, z, r) {
+  let g = heightAt(x, z);
+  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; g = Math.min(g, heightAt(x + Math.cos(a) * r, z + Math.sin(a) * r)); }
+  return g;
+}
+
+function buildOuthouse(ctx, b, at, rot, rng) {
+  const W2 = 0.65, D2 = 0.65;
+  const c = Math.cos(rot), s = Math.sin(rot), G = (lx, lz) => heightAt(at.x + lx * c + lz * s, at.z - lx * s + lz * c);
+  const corners = [[-W2, -D2], [W2, -D2], [-W2, D2], [W2, D2]];
+  const gs = corners.map(([x, z]) => G(x, z)), base = Math.min(Math.max(...gs) + 0.06, gs.reduce((a, v) => a + v, 0) / 4 + 0.12); // dug into the slope a little, on stones below
+  const f = frameAt(at.x, at.z, rot, base);
+  const stone = (i) => PAL.stone.clone().lerp(PAL.stoneDark, 0.3 + ((i * 0.37) % 1) * 0.5);
+  // piers: flat stones stacked from below the ground up to the sill at each corner and mid-sides
+  let n = 0;
+  for (const [x, z] of [...corners, [0, -D2], [0, D2]]) {
+    const g = G(x, z) - base;
+    for (let yy = g - 0.12; yy < -0.02; yy += 0.11) b.boxAt(0.3 + (n % 3) * 0.04, Math.min(0.11, -0.02 - yy), 0.26, x, yy + Math.min(0.11, -0.02 - yy) / 2, z, stone(n++), (n * 0.7) % 1, 0, 0, f.m);
+  }
+  // sills and floor
+  const sill = PAL.plankDark.clone().multiplyScalar(0.8);
+  for (const z of [-D2, D2]) b.boxAt(W2 * 2 + 0.1, 0.12, 0.12, 0, 0.04, z, sill, 0, 0, 0, f.m);
+  for (const x of [-W2, W2]) b.boxAt(0.12, 0.12, D2 * 2, x, 0.04, 0, sill, 0, 0, 0, f.m);
+  b.boxAt(W2 * 2, 0.04, D2 * 2, 0, 0.12, 0, PAL.plankDark, 0, 0, 0, f.m);
+  // walls: vertical boards with hairline gaps, weathered to different greys, battens over the joints
+  const Hf = 2.2, Hb = 1.95, hAt = (z) => Hb + ((z + D2) / (2 * D2)) * (Hf - Hb);
+  const board = (i) => C('#7a6a56').lerp(C('#8e8a80'), ((i * 0.618) % 1) * 0.7).multiplyScalar(0.8 + ((i * 0.31) % 1) * 0.25);
+  let bi = 0;
+  for (const sx of [-1, 1]) for (let z = -D2 + 0.07; z < D2; z += 0.145) { const h = hAt(z) - 0.1; b.boxAt(0.025, h, 0.14, sx * (W2 + 0.012), 0.1 + h / 2, z, board(bi++), 0, 0, 0, f.m); }
+  for (let x = -W2 + 0.07; x < W2; x += 0.145) { const h = Hb - 0.1; b.boxAt(0.14, h, 0.025, x, 0.1 + h / 2, -(D2 + 0.012), board(bi++), 0, 0, 0, f.m); }
+  // front: two narrow boards either side of the door, the door, a header board
+  const dw = 0.78;
+  for (const sx of [-1, 1]) b.boxAt(W2 - dw / 2, Hf - 0.1, 0.025, sx * (dw / 2 + (W2 - dw / 2) / 2), 0.1 + (Hf - 0.1) / 2, D2 + 0.012, board(bi++), 0, 0, 0, f.m);
+  b.boxAt(dw, Hf - 1.95, 0.025, 0, 1.95 + (Hf - 1.95) / 2, D2 + 0.012, board(bi++), 0, 0, 0, f.m);
+  const door = C('#6e5a44');
+  for (let x = -dw / 2 + 0.065; x < dw / 2; x += 0.13) b.boxAt(0.125, 1.8, 0.03, x, 0.14 + 0.9, D2 + 0.03, door.clone().multiplyScalar(0.85 + ((x * 7.3) % 0.2)), 0, 0, 0, f.m);
+  for (const yy of [0.35, 1.7]) b.boxAt(dw - 0.06, 0.1, 0.025, 0, yy, D2 + 0.055, door.clone().multiplyScalar(0.75), 0, 0, 0, f.m);
+  const zb = Math.atan2(1.35, dw - 0.12);
+  b.boxAt(Math.hypot(1.35, dw - 0.12), 0.09, 0.022, 0, 1.025, D2 + 0.055, door.clone().multiplyScalar(0.72), 0, 0, zb, f.m);
+  // crescent moon: a dark disc with a board-coloured disc offset over it
+  const moon = (r, ox, col, dz) => { for (let k = 0; k < 14; k++) { const a0 = (k / 14) * 6.283, a1 = ((k + 1) / 14) * 6.283; b.tri(f.toWorld(ox, 1.62, D2 + dz), f.toWorld(ox + Math.cos(a0) * r, 1.62 + Math.sin(a0) * r, D2 + dz), f.toWorld(ox + Math.cos(a1) * r, 1.62 + Math.sin(a1) * r, D2 + dz), col); } };
+  moon(0.075, 0.02, C('#120e0c'), 0.047); moon(0.07, 0.055, door, 0.0475);
+  b.cylAt(0.012, 0.012, 0.06, 6, 0.3, 1.0, D2 + 0.08, PAL.iron, Math.PI / 2, 0, 0, f.m); // latch peg
+  for (const yy of [0.4, 1.65]) b.boxAt(0.2, 0.03, 0.012, -dw / 2 + 0.08, yy, D2 + 0.07, PAL.iron, 0, 0, 0, f.m); // strap hinges
+  // shed roof: boards running front to back with tar paper and battens, overhanging all round
+  const ang = Math.atan2(Hf - Hb, 2 * D2), mid = (Hf + Hb) / 2 + 0.08, len = (2 * D2 + 0.5) / Math.cos(ang);
+  b.boxAt(W2 * 2 + 0.36, 0.04, len, 0, mid, 0.05, C('#3a3632'), 0, -ang, 0, f.m);
+  for (let x = -W2 - 0.12; x <= W2 + 0.13; x += 0.28) b.boxAt(0.04, 0.03, len, x, mid + 0.035, 0.05, C('#2c2926'), 0, -ang, 0, f.m);
+  b.boxAt(W2 * 2 + 0.38, 0.12, 0.03, 0, Hf + 0.02, D2 + 0.27, PAL.plankDark, 0, 0, 0, f.m); // fascia
+  // a vent hole high in the side wall, a toilet-paper can on a nail, a worn path stone at the door
+  b.boxAt(0.03, 0.12, 0.18, W2 + 0.03, Hb - 0.2, 0, C('#100c0a'), 0, 0, 0, f.m);
+  const ps = f.toWorld(0, 0, D2 + 0.45);
+  b.boxAt(0.5, 0.06, 0.35, ps.x, heightAt(ps.x, ps.z) + 0.01, ps.z, PAL.stone.clone().multiplyScalar(0.9), rot + 0.2, 0, 0);
+  ctx.box(f, 0, 0, W2 + 0.05, D2 + 0.05, 0, -1.5, 2.4, { walk: false });
 }
 
 // ------------------------------------------------------------------ REPEATERS
@@ -136,14 +177,34 @@ function buildRepeater(ctx, k) {
   let px = P.x, pz = P.z;
   if (k === 'D') { px += 4.5; pz -= 6; }
   const toTower = Math.atan2(TOWER_FAR.x - px, TOWER_FAR.z - pz);
-  const f = frameAt(px, pz, toTower, heightAt(px, pz) - 0.05);
+  // the pad is poured level: its top just clears the highest ground under it, and on a slope its downhill face shows
+  // as a deep concrete footing going into the ground (nothing floats)
+  const cs = Math.cos(toTower), sn = Math.sin(toTower), G = (lx, lz) => heightAt(px + lx * cs + lz * sn, pz - lx * sn + lz * cs);
+  let gmax = -1e9, gmin = 1e9;
+  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const g = G(i * 0.8, j * 0.8); gmax = Math.max(gmax, g); gmin = Math.min(gmin, g); }
+  const f = frameAt(px, pz, toTower, gmax - 0.17);
   const b = new GeoBuilder();
   const steel = C('#9a9c96'), steelD = C('#6e706a');
-  b.boxAt(3.2, 0.3, 3.2, 0, 0.1, 0, PAL.concrete, 0, 0, 0, f.m);
+  const padBot = gmin - f.y - 0.3;
+  b.boxAt(3.2, 0.25 - padBot, 3.2, 0, (0.25 + padBot) / 2, 0, PAL.concrete, 0, 0, 0, f.m);
+  b.boxAt(3.26, 0.04, 3.26, 0, 0.24, 0, PAL.concrete.clone().multiplyScalar(1.06), 0, 0, 0, f.m); // trowelled top edge
+  for (let i = 0; i < 9; i++) { const u = (i / 8 - 0.5) * 2.9; b.boxAt(0.012, 0.004, 0.5 + (i % 3) * 0.2, u, 0.262, (i % 2 - 0.5) * 0.8, PAL.concrete.clone().multiplyScalar(0.7), 0.3 * (i % 2 ? 1 : -1), 0, 0, f.m); } // hairline cracks
+  // guy wires to three anchor blocks in the ground, turnbuckles at the bottom
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + Math.PI / 3, ax = Math.cos(a) * 6.5, az = Math.sin(a) * 6.5, ag = G(ax, az) - f.y;
+    b.boxAt(0.45, 0.5, 0.45, ax, ag - 0.12, az, PAL.concrete.clone().multiplyScalar(0.9), a, 0, 0, f.m);
+    { const w = f.toWorld(ax, 0, az); ctx.colliders.addCircle(w.x, w.z, 0.3); }
+    b.beam(f.toWorld(ax, ag + 0.13, az), f.toWorld(ax * 0.97, ag + 0.35, az * 0.97), 0.03, PAL.iron, null, 4);
+    b.beam(f.toWorld(ax * 0.97, ag + 0.35, az * 0.97), f.toWorld(Math.cos(a) * 0.45, 9.25, Math.sin(a) * 0.45), 0.012, C('#7c7e78'), null, 3);
+  }
   const H = 12, r0 = 0.9, r1 = 0.25;
   const legs = [0, 1, 2].map((i) => (i / 3) * Math.PI * 2);
   const at = (a, y) => { const r = r0 + (r1 - r0) * (y / H); return V(Math.cos(a) * r, y + 0.25, Math.sin(a) * r).applyMatrix4(f.m); };
-  for (const a of legs) b.beam(at(a, 0), at(a, H), 0.07, steel, null, 4);
+  for (const a of legs) {
+    b.beam(at(a, 0), at(a, H), 0.07, steel, null, 4);
+    b.boxAt(0.26, 0.03, 0.26, Math.cos(a) * r0, 0.265, Math.sin(a) * r0, steelD, -a, 0, 0, f.m); // base plate
+    for (const [u, v] of [[-0.09, -0.09], [0.09, -0.09], [-0.09, 0.09], [0.09, 0.09]]) b.cylAt(0.014, 0.014, 0.05, 6, Math.cos(a) * r0 + u, 0.29, Math.sin(a) * r0 + v, PAL.iron, 0, 0, 0, f.m); // anchor nuts
+  }
   for (let y = 0; y < H; y += 1.5) {
     for (let i = 0; i < 3; i++) {
       const a0 = legs[i], a1 = legs[(i + 1) % 3];
@@ -188,7 +249,7 @@ function buildRepeater(ctx, k) {
   const tex = textTexture([{ t: 'U.S. FOREST SERVICE', size: 30 }, { t: `KESTREL BASIN RELAY ${k}`, size: 40 }, { t: 'AUTHORIZED PERSONNEL ONLY', size: 22 }], { w: 512, h: 220, bg: '#3e5a40', fg: '#efe6c8', border: '#efe6c8' });
   signBoard(ctx.root, tex, f, -0.3, 0.95, 1.62, 0, 1.06, 0.46, { d: 0.04, edge: '#2c3a2c' });
   const sb = new GeoBuilder();
-  sb.boxAt(0.06, 0.95, 0.06, -0.3, 0.47, 1.565, PAL.plankDark, 0, 0, 0, f.m);
+  { const gp = G(-0.3, 1.565) - f.y - 0.3; sb.boxAt(0.06, 0.95 - gp, 0.06, -0.3, (0.95 + gp) / 2, 1.565, PAL.plankDark, 0, 0, 0, f.m); } // post set into the ground
   ctx.addMesh(sb);
   ctx.box(f, 0, 0, 1.1, 1.1, 0, -1, 14, { walk: false });
   ctx.box(f, 1.6, 0.2, 0.45, 0.3, 0, -1, 1.7, { walk: false });
@@ -643,21 +704,62 @@ function buildOverlook(ctx) {
 
 function buildFarTower(ctx) {
   const x = TOWER_FAR.x, z = TOWER_FAR.z;
-  const y = farHeight(x, z);
+  const y = LOOKOUT.top; // the shoulder is flat at this height for ~50 m round the tower (layout.js)
   const s = 2.2;
-  const f = frameAt(x, z, 0.4, y - 1);
+  const f = frameAt(x, z, 0.4, y);
   const b = new GeoBuilder();
-  const wood = C('#4a3a2e');
+  const wood = C('#4a3a2e'), woodL = C('#6a5a48'), conc = C('#8a867e');
   const H = 14 * s;
-  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.beam(f.toWorld(dx * 3 * s, 0, dz * 3 * s), f.toWorld(dx * 1.6 * s, H, dz * 1.6 * s), 0.35 * s, wood, null, 4);
-  for (let yy = 3 * s; yy < H; yy += 3.5 * s) {
-    const r = 3 * s + ((1.6 - 3) * s * yy) / H;
-    for (const [a, c] of [[[-1, -1], [1, 1]], [[1, -1], [-1, 1]]]) b.beam(f.toWorld(a[0] * r, yy, a[1] * r), f.toWorld(c[0] * r, yy + 3.5 * s, c[1] * r), 0.15 * s, wood, null, 4);
+  const rAt = (yy) => 3 * s + ((1.6 - 3) * s * yy) / H; // leg spread at height yy
+  // footings: concrete piers sunk into the rock, the legs bolted on top
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.boxAt(0.9 * s, 1.6 * s, 0.9 * s, dx * 3 * s, -0.5 * s, dz * 3 * s, conc, 0, 0, 0, f.m);
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.beam(f.toWorld(dx * 3 * s, 0.25 * s, dz * 3 * s), f.toWorld(dx * 1.6 * s, H, dz * 1.6 * s), 0.35 * s, wood, null, 4);
+  // girts and X-bracing on every face, section by section
+  const corner = (cx, cz, yy) => f.toWorld(cx * rAt(yy), yy, cz * rAt(yy));
+  const faces = [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]];
+  for (let yy = 1.2 * s; yy < H - 0.5; yy += 3.4 * s) {
+    const y2 = Math.min(H, yy + 3.4 * s);
+    for (const [[ax, az], [bx, bz]] of faces) {
+      b.beam(corner(ax, az, yy), corner(bx, bz, yy), 0.16 * s, wood, null, 4);
+      b.beam(corner(ax, az, yy), corner(bx, bz, y2), 0.11 * s, wood, null, 4);
+      b.beam(corner(bx, bz, yy), corner(ax, az, y2), 0.11 * s, wood, null, 4);
+    }
   }
-  b.boxAt(4.4 * s, 0.4 * s, 4.4 * s, 0, H, 0, wood, 0, 0, 0, f.m);
-  b.boxAt(4 * s, 1.2 * s, 4 * s, 0, H + 0.8 * s, 0, C('#6a5a48'), 0, 0, 0, f.m);
+  // stairs: flights zigzagging up inside the frame with a landing at each turn
+  const flights = 6, fh = H / flights;
+  for (let k = 0; k < flights; k++) {
+    const y0 = k * fh, y1 = y0 + fh, sx = k % 2 ? 1 : -1, w = 0.9 * s;
+    for (const dz of [-w / 2, w / 2]) b.beam(f.toWorld(-sx * 1.0 * s, y0 + 0.2, -0.5 * s + dz), f.toWorld(sx * 1.0 * s, y1, -0.5 * s + dz), 0.08 * s, woodL, null, 4); // stringers
+    b.boxAt(0.9 * s, 0.12 * s, w * 1.4, sx * 1.15 * s, y1, -0.5 * s, woodL, 0, 0, 0, f.m); // landing
+    b.beam(f.toWorld(sx * 1.6 * s, y1, -0.5 * s - w * 0.7), f.toWorld(sx * 1.6 * s, y1 + 1.0 * s, -0.5 * s - w * 0.7), 0.06 * s, woodL, null, 4); // handrail post
+  }
+  // cab: floor, catwalk with railing all round, walls (lower boards, the window band, a header), hip roof with eaves
+  b.boxAt(5.6 * s, 0.35 * s, 5.6 * s, 0, H, 0, wood, 0, 0, 0, f.m);
+  for (const [[ax, az], [bx, bz]] of faces) {
+    const A = V(ax * 2.75 * s, 0, az * 2.75 * s), B = V(bx * 2.75 * s, 0, bz * 2.75 * s);
+    for (let t = 0; t <= 1.001; t += 0.125) { const P = A.clone().lerp(B, t); b.beam(f.toWorld(P.x, H + 0.15 * s, P.z), f.toWorld(P.x, H + 1.15 * s, P.z), 0.07 * s, woodL, null, 4); }
+    b.beam(f.toWorld(A.x, H + 1.15 * s, A.z), f.toWorld(B.x, H + 1.15 * s, B.z), 0.1 * s, woodL, null, 4);
+    b.beam(f.toWorld(A.x, H + 0.6 * s, A.z), f.toWorld(B.x, H + 0.6 * s, B.z), 0.06 * s, woodL, null, 4);
+    // knee braces under the catwalk
+    b.beam(f.toWorld(A.x * 0.55, H - 1.6 * s, A.z * 0.55), f.toWorld(A.x * 0.98, H - 0.1 * s, A.z * 0.98), 0.1 * s, wood, null, 4);
+  }
+  b.boxAt(4 * s, 1.2 * s, 4 * s, 0, H + 0.8 * s, 0, woodL, 0, 0, 0, f.m);
   b.boxAt(3.8 * s, 1.0 * s, 3.8 * s, 0, H + 1.9 * s, 0, C('#2a2a30'), 0, 0, 0, f.m);
-  b.addGeometry(new THREE.ConeGeometry(3.5 * s, 1.6 * s, 4), mat4(0, H + 3.2 * s, 0, Math.PI / 4).premultiply(f.m), C('#3a3a3a'));
+  b.boxAt(4.05 * s, 0.35 * s, 4.05 * s, 0, H + 2.55 * s, 0, woodL, 0, 0, 0, f.m);
+  b.addGeometry(new THREE.ConeGeometry(3.9 * s, 1.5 * s, 4), mat4(0, H + 3.45 * s, 0, Math.PI / 4).premultiply(f.m), C('#3a3a3a'));
+  b.beam(f.toWorld(0, H + 4.1 * s, 0), f.toWorld(0, H + 5.6 * s, 0), 0.05 * s, C('#2a2a2a'), null, 4); // lightning rod
+  b.beam(f.toWorld(1.6 * s, H + 2.6 * s, 1.6 * s), f.toWorld(1.6 * s, H + 6.4 * s, 1.6 * s), 0.06 * s, C('#5a5a5a'), null, 4); // radio mast
+  b.beam(f.toWorld(1.1 * s, H + 6.0 * s, 1.6 * s), f.toWorld(2.1 * s, H + 6.0 * s, 1.6 * s), 0.04 * s, C('#5a5a5a'), null, 4);
+  // on the shoulder: a woodshed with a lean-to roof, a cistern, an outhouse, the end of the trail
+  const shed = (lx, lz, w, d, h, ry) => {
+    const m = mat4(lx, 0, lz, ry).premultiply(f.m);
+    b.boxAt(w, h, d, 0, h / 2 - 0.3, 0, woodL.clone().multiplyScalar(0.85), 0, 0, 0, m);
+    b.boxAt(w + 0.6, 0.2, d + 0.6, 0, h - 0.1, 0, C('#3a3632'), 0, -0.25, 0, m);
+  };
+  shed(-12, 8, 4.5, 3, 2.6, 0.3);
+  shed(10, 14, 1.4, 1.4, 2.3, -0.2);
+  b.cylAt(1.4, 1.5, 2.4, 12, -6, 0.9, -11, C('#6e6a62'), 0, 0, 0, f.m);
+  b.addGeometry(new THREE.ConeGeometry(1.6, 0.6, 12), mat4(-6, 2.4, -11).premultiply(f.m), C('#4a4640'));
   // a far landmark: fog it less than the terrain so its silhouette survives 1.8 km of night haze
   const lightFog = (m) => {
     m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, lqApplyFog(gl_FragColor.rgb, vFogWorldPos), 0.55);\n#endif'); };
@@ -695,6 +797,38 @@ function buildFarTower(ctx) {
   ctx.root.add(sprite);
   ctx.lights.push({ kind: 'tower', mat: glowMat, sprite });
   POI.towerFar = { x, z, y: glow.position.y };
+  buildLookoutForest(ctx, x, z);
+}
+
+// Firs round Halvorsen Lookout: a ring of forest on the shoulder and the slopes under it (a clearing round the tower,
+// thinning out up the summit rock). Planted on the far terrain as it is drawn, sunk a little so none floats.
+function buildLookoutForest(ctx, cx, cz) {
+  const rng = makeRng(6060), sample = ctx.farSample || farHeight;
+  const g = new GeoBuilder();
+  const dark = C('#26331f'), mid = C('#33442a'), trunk = C('#3a2a1e');
+  g.cylAt(0.25, 0.4, 5, 5, 0, 0.5, 0, trunk);
+  for (const [y0, r, h, col] of [[2.5, 3.0, 6, dark], [5.5, 2.4, 5.5, mid], [8.5, 1.7, 5, mid], [11.2, 1.0, 4.4, dark]]) g.addGeometry(new THREE.ConeGeometry(r, h, 7), mat4(0, y0 + h / 2, 0, rng() * 3), col);
+  const geo = g.build();
+  const mats = [];
+  for (let n = 0, tries = 0; n < 720 && tries < 20000; tries++) {
+    const a = rng() * Math.PI * 2, d = 16 + Math.pow(rng(), 0.8) * 420;
+    const x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+    const h = sample(x, z);
+    const e = 2.5, sl = Math.hypot(sample(x + e, z) - sample(x - e, z), sample(x, z + e) - sample(x, z - e)) / (2 * e);
+    const ds = Math.hypot(x - LOOKOUT.summit.x, z - LOOKOUT.summit.z);
+    if (sl > 1.1 || h > LOOKOUT.top + 18 + rng() * 22 || ds < 60) continue;
+    if (d < 34 && rng() < 0.6) continue; // the clearing the tower stands in
+    if (rng() > 0.85 - Math.max(0, h - LOOKOUT.top) * 0.02) continue;
+    const k = 0.75 + rng() * 0.5;
+    mats.push(new THREE.Matrix4().compose(V(x, h - 2.2, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), rng() * 6.28), V(k * (0.85 + rng() * 0.3), k * (1 + rng() * 0.3), k)));
+    n++;
+  }
+  const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }), mats.length);
+  mats.forEach((m, i) => im.setMatrixAt(i, m));
+  im.computeBoundingSphere();
+  im.castShadow = false;
+  im.name = 'lookoutForest';
+  ctx.root.add(im);
 }
 
 function buildCarvedTree(ctx) {

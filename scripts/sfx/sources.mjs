@@ -76,6 +76,10 @@ export const SOURCES = [
   { id: 'tape_button', src: 'fs:403247', type: 'slices', n: 4, len: 0.35 },
   { id: 'ratchet', src: 'fs:551497', type: 'slices', n: 6, len: 0.12 },
   { id: 'relay', src: 'fs:131599', type: 'shot', start: 0, dur: 2.3 },
+  // relay repair: small hand-tool-on-metal sounds (tinkering, a tool room's clinks) (replaced the ratchet loop), the hum of a working relay
+  { id: 'repair_clank', src: 'fs:565602', type: 'phrases', n: 8, min: 0.08, max: 0.9, gap: 0.06, hp: 220 },
+  { id: 'repair_tink', src: 'fs:864409', type: 'phrases', n: 8, min: 0.08, max: 1.0, gap: 0.08, hp: 150 },
+  { id: 'hum', src: 'fs:453444', type: 'loop', start: 2, dur: 10, xf: 2, hp: 45, level: -22 },
   { id: 'pickup', src: 'fs:667271', type: 'shot', start: 0, dur: 1.2 },
   { id: 'squelch_open', src: 'fs:321905', type: 'shot', start: 0, dur: 0.6 },
   { id: 'squelch_close', src: 'fs:524205', type: 'shot', start: 0, dur: 1.2 },

@@ -3,13 +3,66 @@
 import * as THREE from 'three';
 import { GeoBuilder, mat4, blobGeometry } from '../engine/geo.js';
 import { POI } from './layout.js';
-import { PAL, C, V, frameAt, subFrame, logWall, chair, texturedPlane, texturedBox } from './propkit.js';
+import { PAL, C, V, frameAt, subFrame, groundY, logWall, chair, texturedPlane, texturedBox } from './propkit.js';
 import * as T from './textures.js';
 import * as Pp from './papers.js';
 import { dressCabin } from './cabinDress.js';
-import { splitPiece } from './firewood.js';
+import { makePile, splitPiece } from './firewood.js';
 
 const FY = 0.6;
+
+// Grime for the window glass, four panes' worth in one texture (each pane uses a quarter): a thin even film, heavier
+// toward the edges and the bottom, dried rain runs, specks of dust and pollen, a fly-spot or two. RGBA: alpha = dirt.
+let dirtTex = null;
+function dirtyGlassTexture() {
+  if (dirtTex) return dirtTex;
+  const S = 512, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d');
+  let seed = 4021;
+  const r = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let q = 0; q < 4; q++) {
+    const ox = (q % 2) * S / 2, oy = (1 - (q >> 1)) * S / 2, Q = S / 2; // canvas y is flipped against uv v
+    x.save(); x.beginPath(); x.rect(ox, oy, Q, Q); x.clip();
+    x.fillStyle = 'rgba(150,140,120,0.07)'; x.fillRect(ox, oy, Q, Q); // the film
+    // edges and corners: grime gathers where the cloth never reached
+    for (const [gx0, gy0, gx1, gy1, a] of [[0, 0, 0, 0.22, 0.38], [0, 1, 0, 0.7, 0.5], [0, 0, 0.18, 0, 0.3], [1, 0, 0.82, 0, 0.3]]) {
+      const g = x.createLinearGradient(ox + gx0 * Q, oy + gy0 * Q, ox + gx1 * Q, oy + gy1 * Q);
+      g.addColorStop(0, `rgba(110,100,82,${a})`); g.addColorStop(1, 'rgba(110,100,82,0)');
+      x.fillStyle = g; x.fillRect(ox, oy, Q, Q);
+    }
+    for (const [cx0, cy0] of [[0, 1], [1, 1]]) {
+      const g = x.createRadialGradient(ox + cx0 * Q, oy + cy0 * Q, 0, ox + cx0 * Q, oy + cy0 * Q, Q * 0.45);
+      g.addColorStop(0, 'rgba(95,86,70,0.55)'); g.addColorStop(1, 'rgba(95,86,70,0)');
+      x.fillStyle = g; x.fillRect(ox, oy, Q, Q);
+    }
+    // blotches of uneven film
+    for (let i = 0; i < 40; i++) {
+      const px = ox + r() * Q, py = oy + r() * Q, rr = 10 + r() * 50, g = x.createRadialGradient(px, py, 0, px, py, rr);
+      g.addColorStop(0, `rgba(140,130,110,${0.04 + r() * 0.06})`); g.addColorStop(1, 'rgba(140,130,110,0)');
+      x.fillStyle = g; x.fillRect(px - rr, py - rr, rr * 2, rr * 2);
+    }
+    // dried rain runs: thin wavering lines from the top, ending in a little bead of dirt
+    for (let i = 0; i < 26; i++) {
+      let px = ox + r() * Q, py = oy + r() * Q * 0.3;
+      const len = Q * (0.2 + r() * 0.7);
+      x.strokeStyle = `rgba(120,110,92,${0.1 + r() * 0.12})`; x.lineWidth = 0.8 + r() * 1.6;
+      x.beginPath(); x.moveTo(px, py);
+      for (let t = 0; t < len; t += 6) { px += (r() - 0.5) * 1.6; py += 6; x.lineTo(px, py); }
+      x.stroke();
+      x.fillStyle = 'rgba(100,90,72,0.3)'; x.beginPath(); x.ellipse(px, py, 1.6, 2.4, 0, 0, 6.283); x.fill();
+    }
+    // dust and pollen specks, a few fly-spots
+    for (let i = 0; i < 700; i++) {
+      x.fillStyle = r() < 0.9 ? `rgba(160,150,120,${0.1 + r() * 0.3})` : `rgba(40,34,28,${0.3 + r() * 0.4})`;
+      const s2 = 0.5 + r() * 1.4; x.fillRect(ox + r() * Q, oy + r() * Q, s2, s2);
+    }
+    x.restore();
+  }
+  dirtTex = new THREE.CanvasTexture(c);
+  dirtTex.colorSpace = THREE.SRGBColorSpace;
+  return dirtTex;
+}
 const HW = 3.5, HD = 4.5;
 const TOP = FY + 2.62; // wall top
 const RH = 1.9; // ridge rise
@@ -140,23 +193,39 @@ export function buildCabin(ctx) {
   for (const s of [-1, 1]) {
     const x0 = s * 1.4, x1 = s * (HW + 0.6);
     b.boxAt(Math.abs(x1 - x0), 0.07, 0.09, (x0 + x1) / 2, FY + 0.92, pz1 - 0.12, PAL.log, 0, 0, 0, f.m);
-    b.boxAt(Math.abs(x1 - x0), 0.05, 0.05, (x0 + x1) / 2, FY + 0.18, pz1 - 0.12, PAL.log2, 0, 0, 0, f.m);
-    for (let x = Math.min(x0, x1) + 0.2; x < Math.max(x0, x1) - 0.1; x += 0.22) b.boxAt(0.045, 0.72, 0.045, x, FY + 0.55, pz1 - 0.12, PAL.log2, 0, 0, 0, f.m);
+    // bottom rail lying on the deck, balusters standing on it up to the top rail (nothing hangs in the air)
+    b.boxAt(Math.abs(x1 - x0), 0.06, 0.08, (x0 + x1) / 2, FY + 0.03, pz1 - 0.12, PAL.log2, 0, 0, 0, f.m);
+    for (let x = Math.min(x0, x1) + 0.2; x < Math.max(x0, x1) - 0.1; x += 0.22) b.boxAt(0.045, 0.84, 0.045, x, FY + 0.48, pz1 - 0.12, PAL.log2, 0, 0, 0, f.m);
     // side rails
     b.boxAt(0.09, 0.07, pz1 - pz0, s * (HW + 0.6), FY + 0.92, (pz0 + pz1) / 2, PAL.log, 0, 0, 0, f.m);
-    for (let z = pz0 + 0.25; z < pz1 - 0.2; z += 0.22) b.boxAt(0.045, 0.72, 0.045, s * (HW + 0.6), FY + 0.55, z, PAL.log2, 0, 0, 0, f.m);
+    b.boxAt(0.08, 0.06, pz1 - pz0 - 0.1, s * (HW + 0.6), FY + 0.03, (pz0 + pz1) / 2, PAL.log2, 0, 0, 0, f.m);
+    for (let z = pz0 + 0.25; z < pz1 - 0.2; z += 0.22) b.boxAt(0.045, 0.84, 0.045, s * (HW + 0.6), FY + 0.48, z, PAL.log2, 0, 0, 0, f.m);
+  }
+  // skirt boards from the deck down into the ground along the porch front and sides (the ground falls away under it)
+  {
+    const skirt = (x, z, ry) => {
+      const gy = groundY(f, x, z), top = FY - 0.15, bot = Math.min(gy - 0.12, top - 0.05);
+      b.boxAt(0.19, top - bot, 0.03, x, (top + bot) / 2, z, PAL.plankDark.clone().multiplyScalar(0.72 + ((x * 37 + z * 11) % 1 + 1) % 1 * 0.12), ry, 0, 0, f.m);
+    };
+    for (let x = -HW - 0.6; x <= HW + 0.61; x += 0.2) if (Math.abs(x) > 0.9) skirt(x, pz1 + 0.005, 0);
+    for (const sx of [-1, 1]) for (let z = pz0 + 0.1; z < pz1; z += 0.2) skirt(sx * (HW + 0.71), z, Math.PI / 2);
   }
   for (let i = 0; i < 3; i++) {
     b.boxAt(1.7, 0.06, 0.34, 0, FY - 0.22 - i * 0.2, pz1 + 0.17 + i * 0.32, PAL.plank, 0, 0, 0, f.m);
     b.boxAt(1.6, FY - 0.22 - i * 0.2 + 0.25, 0.3, 0, (FY - 0.25 - i * 0.2 - 0.25) / 2, pz1 + 0.18 + i * 0.32, PAL.plankDark.clone().multiplyScalar(0.8), 0, 0, 0, f.m);
   }
   // porch dressing: firewood stack, mat, broom, lantern bracket
-  { // split firewood stacked against the wall: rows of uneven wedges, ends ragged, the top row half used up
-    const M = (x, y, z, rx, ry, rz) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(1, 1, 1)).premultiply(f.m);
-    const rng = ctx.rng;
-    for (let r = 0; r < 4; r++) for (let i = 0; i < 9 - (r === 3 ? 4 : 0); i++) {
-      const x = 1.78 + i * 0.165 + (r % 2) * 0.07 + (rng() - 0.5) * 0.04;
-      splitPiece(b, M(x, FY + 0.085 + r * 0.15 + (rng() - 0.5) * 0.02, HD + 0.42 + (rng() - 0.5) * 0.06, (rng() - 0.5) * 0.1, (rng() - 0.5) * 0.18, rng() * 6.28), rng, 0.4 + rng() * 0.1, 0.085 + rng() * 0.025);
+  { // split firewood stacked against the wall: laid one by one along the row, each settling on the deck or the row
+    // below (so they touch, no gaps to see through), the top row half used up
+    const rng = ctx.rng, pile = makePile(() => FY + 0.012, f.m);
+    for (let r = 0; r < 4; r++) {
+      let x = 1.8 + (r % 2) * 0.07;
+      const end = r === 3 ? 2.55 : 3.22;
+      while (x < end) {
+        const rr = 0.085 + rng() * 0.03;
+        pile.drop(b, rng() < 0.12 ? 'round' : 'split', x, HD + 0.42 + (rng() - 0.5) * 0.05, (rng() - 0.5) * 0.12, rng, { len: 0.4 + rng() * 0.1, r: rr, bark: 0.4 });
+        x += rr * 1.45 + rng() * 0.02;
+      }
     }
   }
   b.boxAt(0.9, 0.015, 0.55, 0, FY + 0.01, HD + 0.5, C('#6a5a3a'), 0, 0, 0, f.m);
@@ -547,21 +616,18 @@ export function buildCabin(ctx) {
   const cabinMesh = ctx.addMesh(b);
   void cabinMesh;
 
-  // glass panes
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0xb8c8d0, transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.3, depthWrite: false });
-  const glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), transparent: true, opacity: 0.0, depthWrite: false });
-  for (const g of glassGeo) {
+  // glass panes: old glass with the grime of years on it (thicker toward the frame and in the bottom corners, rain
+  // streaks, dust specks). No glow of its own: at night you see the room through it, lit by whatever is really burning.
+  const glassMat = new THREE.MeshStandardMaterial({ map: dirtyGlassTexture(), color: 0xffffff, transparent: true, roughness: 0.15, metalness: 0.05, depthWrite: false, side: THREE.DoubleSide });
+  glassGeo.forEach((g, i) => {
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(g.w, g.h), glassMat);
+    const uv = pane.geometry.attributes.uv; // each pane shows a different patch of the grime
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * 0.5 + (i % 2) * 0.5, uv.getY(k) * 0.5 + ((i >> 1) % 2) * 0.5);
     pane.position.copy(g.wf.toWorld(0, g.yc, 0.0));
     pane.rotation.y = g.wf.rot;
     pane.renderOrder = 3;
     ctx.root.add(pane);
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(g.w * 0.98, g.h * 0.98), glowMat);
-    glow.position.copy(g.wf.toWorld(0, g.yc, 0.045));
-    glow.rotation.y = g.wf.rot;
-    glow.renderOrder = 4;
-    ctx.root.add(glow);
-  }
+  });
 
   // door (animated) --------------------------------------------
   const db = new GeoBuilder();
@@ -742,7 +808,7 @@ export function buildCabin(ctx) {
     I(id, x, fy + 0.55, z, { label, radius: 1.4, onUse: (g) => g.sit(s) });
   }
   // porch rocking chair
-  const rcf = subFrame(f, -2.3, FY, HD + 1.4, Math.PI);
+  const rcf = subFrame(f, -2.3, FY, HD + 1.4, 0); // faces out over the yard, like the seat
   const rb = new GeoBuilder();
   for (const s of [-1, 1]) {
     for (let k = 0; k < 6; k++) {
@@ -788,10 +854,6 @@ export function buildCabin(ctx) {
     const sf = 0.8 + Math.sin(flick * 11) * 0.12 + Math.sin(flick * 23.7) * 0.08;
     stoveLight.intensity = state.stove ? 3.2 * sf : 0;
     stoveGlowMat.color.setRGB(state.stove ? 5 * sf : 0, state.stove ? 1.8 * sf : 0, state.stove ? 0.4 : 0);
-    const anyLight = lampOn || state.deskLamp || state.stove;
-    const night = 1 - g.time.daylight;
-    glowMat.opacity = anyLight ? 0.3 * night : 0;
-    glowMat.color.setRGB(1.25, 0.78, 0.4);
     // soft daylight bounce so the room isn't a cave at noon
     const dl = g.time.daylight * (1 - g.time.w.overcast * 0.5);
     bounce.intensity = dl * 3.2 * (state.doorOpen ? 1.15 : 1);

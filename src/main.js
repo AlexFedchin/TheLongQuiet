@@ -90,7 +90,7 @@ class Game {
     this.scene.add(this.veg.group);
     this.ui.progress(0.65, 'Building the cabin');
     await frame();
-    this.world = createProps(this.colliders, q);
+    this.world = createProps(this.colliders, q, terrain.sampleHeight);
     this.scene.add(this.world.group);
     this.grass = createGrass(tex.hTex, tex.dTex, q);
     this.scene.add(this.grass.group);
@@ -605,30 +605,30 @@ class Game {
     this.ui.setPrompt(null);
     log('ACT', out ? 'goes outside' : 'goes inside');
     const W = (x, y, z) => f.toWorld(x, y, z), s = out ? 1 : -1, eyeY = FY + 1.66;
-    const look = (z, x = 0) => W(x, FY + 1.45, z);
-    // the door opens inward: inside, stand clear of its swing (hinge at x -0.5)
-    const start = out ? W(0.28, eyeY, HD - 1.05) : W(0, eyeY, HD + 0.95);
-    const thru = W(0.06, eyeY - 0.02, HD + s * 0.05);
-    const end = out ? W(0, eyeY, HD + 1.3) : W(0.15, eyeY, HD - 1.25);
-    const endFwd = out ? W(0, eyeY, HD + 1.55) : W(0.15, eyeY, HD - 1.5);
-    await this.cameraPath([this.eyeKey(0), { t: 0.5, p: start, L: look(HD + s * 3) }]);
-    st.doorOpen = true;
-    this.audio.door(true);
-    this.sfxAt(0.05, 'cloth', { gain: 0.16 });
-    await gameWait(0.45);
-    for (const t of [0.12, 0.55, 0.98]) if (!TIMING.fast) gameWait(t).then(() => this.audio.footstep('wood', 0.8));
+    const look = (z, x = 0, y = FY + 1.5) => W(x, y, z);
+    // One unbroken walk: ease up to the door (the hand finds the latch, the door swings in), carry on through at an
+    // even pace, and pull it shut behind you without turning round. The door opens inward (hinge at x -0.5), so
+    // inside the path keeps clear of its swing, and going in it only closes once you are past its arc.
+    const start = out ? W(0.26, eyeY, HD - 1.0) : W(0.02, eyeY, HD + 0.9);
+    const near = out ? W(0.16, eyeY - 0.01, HD - 0.45) : W(0.04, eyeY - 0.01, HD + 0.42);
+    const thru = W(0.08, eyeY - 0.025, HD + s * 0.08);
+    const end = out ? W(0.02, eyeY - 0.005, HD + 1.0) : W(0.12, eyeY - 0.005, HD - 1.0);
+    const endFwd = out ? W(0, eyeY, HD + 1.7) : W(0.15, eyeY, HD - 1.65);
+    const T0 = 0.7; // reaching the latch
+    gameWait(T0 - 0.12).then(() => { st.doorOpen = true; this.audio.door(true); });
+    this.sfxAt(T0 - 0.2, 'cloth', { gain: 0.14 });
+    for (const t of [T0 + 0.35, T0 + 0.82, T0 + 1.3, T0 + 1.78]) if (!TIMING.fast) gameWait(t).then(() => this.audio.footstep('wood', 0.75));
+    const shut = out ? T0 + 1.35 : T0 + 1.75; // a backward reach of the hand, the eyes stay ahead
+    gameWait(shut).then(() => { st.doorOpen = false; this.sfxAt(0.05, 'cloth', { gain: 0.12 }); if (!TIMING.fast) gameWait(0.34).then(() => this.audio.door(false)); });
     await this.cameraPath([
-      { t: 0, p: start, L: look(HD + s * 3) },
-      { t: 0.6, p: thru, L: look(HD + s * 4) },
-      { t: 1.15, p: end, L: look(HD + s * 5) },
+      this.eyeKey(0),
+      { t: T0, p: start, L: look(HD + s * 0.4, 0.15, FY + 1.2) }, // eyes on the latch
+      { t: T0 + 0.5, p: near, L: look(HD + s * 2.5, 0.05, FY + 1.42) },
+      { t: T0 + 1.0, p: thru, L: look(HD + s * 4, 0, FY + 1.5) },
+      { t: T0 + 1.55, p: end, L: look(HD + s * 5, 0.05, FY + 1.52) },
+      { t: T0 + 2.25, p: endFwd, L: look(HD + s * 6, 0.1, FY + 1.55) },
     ]);
-    // reach back and pull it shut: a glance over the shoulder at the door, then on
-    gameWait(0.3).then(() => { st.doorOpen = false; if (!TIMING.fast) gameWait(0.32).then(() => this.audio.door(false)); });
-    await this.cameraPath([
-      { t: 0, p: end, L: look(HD + s * 5) },
-      { t: 0.45, p: end.clone().lerp(endFwd, 0.3), L: look(HD + s * 0.2, -0.9) },
-      { t: 0.95, p: endFwd, L: look(HD + s * 5) },
-    ]);
+    if (TIMING.fast) st.doorOpen = false;
     st.doorOpen = false;
     const dir = W(0, 0, s).sub(W(0, 0, 0));
     pl.teleport(endFwd.x, endFwd.z, Math.atan2(-dir.x, -dir.z), POI.cabin.floorY);
@@ -823,7 +823,10 @@ class Game {
           this.holdT += dt;
           const hs = this.target.it.holdSound; // per-interactable hold sound (axe strikes, sizzle), else the repair ratchet
           if (hs) { const ev = hs.every; if (hs.name && (Math.floor(this.holdT / ev) !== Math.floor((this.holdT - dt) / ev) || this.holdT === dt)) this.audio.play(hs.name, { gain: hs.gain, rate: 0.92 + Math.random() * 0.16 }); } // name null: the interactable animates its own sounds
-          else if (Math.floor(this.holdT * 6) !== Math.floor((this.holdT - dt) * 6)) this.audio.play('ratchet', { gain: 0.3, rate: 0.95 + this.holdT * 0.04 });
+          else if ((this.toolT = (this.holdT === dt ? 0.05 : (this.toolT ?? 0) - dt)) <= 0) { // tinkering in the cabinet: an uneven rhythm of small tool-on-metal sounds
+            this.audio.play(Math.random() < 0.55 ? 'repair_clank' : 'repair_tink', { gain: 0.16 + Math.random() * 0.12, rate: 0.9 + Math.random() * 0.2, pan: (Math.random() - 0.5) * 0.3, send: 0.25 });
+            this.toolT = 0.22 + Math.random() * 0.5;
+          }
           this.ui.setHold(this.holdT / hold);
           if (this.holdT >= hold) { this.holdT = 0; this.ui.setHold(0); log('ACT', 'hold complete on ' + this.target.it.id); if (this.target.it.onUse) this.target.it.onUse(this, this.target.it); else this.story.onInteract(this.target.it.id); }
         } else if (this.holdT > 0) { this.holdT = 0; this.ui.setHold(0); }
@@ -869,7 +872,9 @@ class Game {
     // audio ambience
     if (this.audio.ready) {
       const ld = waterShapeD(LAKE, camPos.x, camPos.z);
+      this.updateSoundPlaces(dt, camPos);
       this.audio.update(dt, {
+        ...this.soundPlaces,
         wind: this.time.w.wind, daylight, night: ATMOS.uNight.value, rain: this.time.w.rain,
         creek: THREE.MathUtils.smoothstep(45, 6, creekAt(camPos.x, camPos.z)),
         lake: THREE.MathUtils.smoothstep(1.5, 1.02, ld) * (ld > 0.95 ? 1 : 0.4),
@@ -879,6 +884,45 @@ class Game {
     this.tshadow.update(ATMOS.uLightDir.value);
     this.renderer.render(this.scene, this.camera, this.time.sun);
     if (this.diag) this.diagnostics(dt);
+  }
+
+  // Where the placed sounds are, left/right of the camera: the lake (the water around you, weighted by nearness),
+  // the creek, the hum of the nearest working relay and the campfire. Pan -1 = left, 1 = right.
+  updateSoundPlaces(dt, cam) {
+    const sp = this.soundPlaces ||= { lakePan: 0, creekPan: 0, hum: 0, humPan: 0, firePan: 0 };
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(this.camera.quaternion); right.y = 0; right.normalize();
+    const panTo = (dx, dz, spread = 0.85) => { const l = Math.hypot(dx, dz); return l < 1e-3 ? 0 : ((dx * right.x + dz * right.z) / l) * spread; };
+    if ((this.placeT = (this.placeT || 0) - dt) <= 0) { // the water survey is the costly part: 5 times a second
+      this.placeT = 0.2;
+      let wx = 0, wz = 0, wt = 0, cx = 0, cz = 0, ct = 0;
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2, ux = Math.sin(a), uz = Math.cos(a);
+        for (const d of [5, 12, 24, 45, 80]) {
+          const x = cam.x + ux * d, z = cam.z + uz * d;
+          if (waterShapeD(LAKE, x, z) < 1) { wx += ux / d; wz += uz / d; wt += 1 / d; }
+          if (creekAt(x, z) < 4) { cx += ux / d; cz += uz / d; ct += 1 / d; }
+        }
+      }
+      // the more one-sided the water, the harder the pan; standing on a spit with water all round it stays centred
+      this.lakeDir = wt ? { x: wx / wt, z: wz / wt } : null;
+      this.creekDir = ct ? { x: cx / ct, z: cz / ct } : null;
+    }
+    const dirPan = (d) => (d ? panTo(d.x, d.z) * Math.min(1, Math.hypot(d.x, d.z) * 1.6) : 0);
+    sp.lakePan = dirPan(this.lakeDir);
+    sp.creekPan = dirPan(this.creekDir);
+    // nearest repaired relay hums
+    let best = 1e9, bp = null;
+    for (const k of ['A', 'B', 'C', 'D']) {
+      if (!this.story.s.relays[k]) continue;
+      const P = POI[k === 'D' ? 'damHouse' : 'repeater' + k], r = P && P.relay;
+      if (!r) continue;
+      const d = Math.hypot(r.x - cam.x, r.z - cam.z);
+      if (d < best) { best = d; bp = r; }
+    }
+    sp.hum = bp ? 1 - THREE.MathUtils.smoothstep(best, 1.5, 22) : 0;
+    sp.humPan = bp ? panTo(bp.x - cam.x, bp.z - cam.z) * Math.min(1, best / 2) : 0;
+    const F = POI.firering;
+    sp.firePan = F ? panTo(F.x - cam.x, F.z - cam.z) * Math.min(1, Math.hypot(F.x - cam.x, F.z - cam.z) / 2) : 0;
   }
 
   // ------------------------------------------------------------ session log: periodic samples + anomaly checks
@@ -1087,10 +1131,13 @@ class Game {
     if (H.phase) this.story.s.phase = H.phase;
     if (H.obj) this.story.setObjective(H.obj);
     if (H.crate) { this.story.s.day = 2; this.story.s.phase = 'supplies'; this.story.applyEnvironment(); }
+    if (H.note) setTimeout(() => this.ui.showNote(this.notes[H.note]), 600); // debug: open a note full screen
     if (H.journal) setTimeout(() => this.ui.showJournal(true, this.story), 500);
     // animation staging for captures: holde (hold E on whatever is aimed at), passdoor=ms, sit=<seat id>&sitat=ms, sleep=ms, wake=ms
     if (H.holde) setTimeout(() => { this.player.keys.KeyE = true; }, parseFloat(H.holde) || 0);
     if (H.stovelit) this.world.dynamic.cabinState.stove = true;
+    if (H.lamp) this.world.dynamic.cabinState.lamp = true;
+    if (H.campfire) { const c = this.world.dynamic.campfire; c.lit = true; c.amt = 1; c.day = this.story.s.day; }
     if (H.passdoor) setTimeout(() => this.passDoor(), +H.passdoor);
     if (H.sit) setTimeout(() => { const it = this.world.interactables.find((i) => i.id === H.sit); if (it) it.onUse(this, it); }, +(H.sitat || 0));
     if (H.sleep) setTimeout(() => this.goToSleep(), +H.sleep);
@@ -1105,8 +1152,9 @@ class Game {
     if (H.say) { this.ui.showObjective('Restore Relay B on the north shore of Mirror Lake', true); this.ui.setDayLabel('Day Two · Mirror Lake'); this.ui.showObjective(null, true); this.ui.subtitle('J', 'June', "That's skip. Atmospheric skip — signals bouncing off the ionosphere. It happens in summer."); this.ui.choose(['It sounded close. Really close.', 'Okay. Weird, though.']); }
     if (H.hide) for (const n of H.hide.split(',')) this.scene.traverse((o) => { if (o.name === n) o.visible = false; });
     if (H.shot) { holdShot(this, +H.shot, parseFloat(H.st || '0')); this.ui.showHUD(false); }
-    if (H.cam) { // free debug camera: cam=x,y,z&look=x,y,z[&fov=deg]
-      const c = new THREE.Vector3(...H.cam.split(',').map(Number)), l = new THREE.Vector3(...(H.look || '0,0,0').split(',').map(Number));
+    if (H.cam || H.lcam) { // free debug camera: cam=x,y,z&look=x,y,z[&fov=deg]; lcam/llook: the same in the cabin's local frame
+      const cf = POI.cabin.frame, L = (s) => { const [a, b2, c2] = s.split(',').map(Number); return cf.toWorld(a, b2, c2); };
+      const c = H.lcam ? L(H.lcam) : new THREE.Vector3(...H.cam.split(',').map(Number)), l = H.lcam ? L(H.llook || '0,1,0') : new THREE.Vector3(...(H.look || '0,0,0').split(',').map(Number));
       if (H.fov) { this.camera.fov = +H.fov; this.camera.updateProjectionMatrix(); }
       this.player.enabled = false; this.state = 'intro'; this.ui.showHUD(false);
       this.cineUpdate = () => { this.camera.position.copy(c); this.camera.lookAt(l); };

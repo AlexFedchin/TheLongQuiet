@@ -239,8 +239,20 @@ export async function runAutotest(game) {
     await act('stove');
     expect(S.s.objective === 'cook', 'stove lit, objective: cook dinner');
     await act('cook');
+    await act('cook'); // a second go while June is still on the radio: must not cook (and queue the call) again
     await until(() => S.s.phase === 'evening1', 'dinner cooked, June suggests the porch');
     await idle();
+    expect(!S.prompt('cook').hold, 'dinner only cooks once');
+    { // the fire pit: light it, sit on a log by it, let it burn down
+      const cf = game.world.dynamic.campfire;
+      await act('campfire');
+      expect(cf.lit, 'campfire lit');
+      await act('sit_log1');
+      await until(() => !!game.player.seat, 'sitting on the log by the fire', 5);
+      game.player.stand();
+      await act('campfire');
+      expect(!cf.lit, 'campfire let burn down');
+    }
     expect(!S.canSleep() && S.restTarget(), 'too early to sleep; the day can be passed until evening');
     await act('sit_rocker');
     await until(() => S.s.phase === 'sleep1' && S.s.objective === 'sleep', 'porch time-lapse, sunset call, allowed to sleep', 30);

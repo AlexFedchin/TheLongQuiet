@@ -103,11 +103,13 @@ function porcupineModel(rng) {
 }
 
 // ---------------------------------------------------------------- behaviour
+// stride: metres travelled per gait cycle (walk, run), so legs and hops keep pace with the ground instead of a clock;
+// every: least seconds between two spawns of the kind (a deer is an occasion, not a herd)
 const KINDS = {
-  hare: { model: hareModel, walk: 1.6, run: 7.5, flee: 9, radius: 0.15, hop: true, scale: 1.25 },
-  deer: { model: deerModel, walk: 1.1, run: 9, flee: 26, radius: 0.5, scale: 1.2 },
-  chipmunk: { model: chipmunkModel, walk: 1.8, run: 4.5, flee: 5, radius: 0.08, dart: true },
-  porcupine: { model: porcupineModel, walk: 0.45, run: 0.7, flee: 4, radius: 0.25, waddle: true },
+  hare: { model: hareModel, walk: 1.2, run: 6.5, flee: 8, radius: 0.15, hop: true, scale: 1.25, stride: [0.55, 1.9], every: 45 },
+  deer: { model: deerModel, walk: 0.9, run: 8, flee: 22, radius: 0.5, scale: 1.2, stride: [1.5, 4.2], every: 300 },
+  chipmunk: { model: chipmunkModel, walk: 1.5, run: 3.5, flee: 5, radius: 0.08, dart: true, stride: [0.18, 0.32], every: 40 },
+  porcupine: { model: porcupineModel, walk: 0.35, run: 0.55, flee: 4, radius: 0.25, waddle: true, stride: [0.22, 0.26], every: 240 },
 };
 
 function habitat(kind, x, z) {
@@ -221,6 +223,7 @@ export function createWildlife(scene, colliders, veg) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = V(1, 1, 1), zero = V(0, 0, 0);
   let time = 0;
   const fwd = new THREE.Vector3();
+  const nextSpawn = { deer: 90 }; // no deer in the first minutes
 
   function update(dt, g) {
     time += dt;
@@ -232,14 +235,16 @@ export function createWildlife(scene, colliders, veg) {
     const dawnDusk = (hour > 5.2 && hour < 9.5) || (hour > 17 && hour < 21.5);
     // how many of each should be around
     const want = quiet || dread > 0.5 ? { hare: 0, deer: 0, chipmunk: 0, porcupine: 0 } : {
-      hare: rain > 0.5 ? 1 : day > 0.2 ? 4 : 1,
-      deer: rain > 0.5 ? 0 : dawnDusk ? 3 : day > 0.3 ? 1 : 0,
-      chipmunk: day > 0.4 && rain < 0.4 ? 3 : 0,
-      porcupine: hour > 16 || hour < 8 ? 2 : 1,
+      hare: rain > 0.5 ? 0 : day > 0.2 ? 2 : 1,
+      deer: rain > 0.5 ? 0 : dawnDusk ? 1 : 0, // one deer, at dawn or dusk, now and then
+      chipmunk: day > 0.4 && rain < 0.4 ? 2 : 0,
+      porcupine: hour > 17 || hour < 7 ? 1 : 0,
     };
     for (const kind of Object.keys(KINDS)) {
       const have = animals.filter((a) => a.kind === kind);
-      if (have.length < want[kind] && Math.random() < dt * 0.5) spawn(kind, player, fwd);
+      if (have.length < want[kind] && time > (nextSpawn[kind] || 0) && Math.random() < dt * 0.3) {
+        if (spawn(kind, player, fwd)) nextSpawn[kind] = time + KINDS[kind].every * (0.7 + Math.random() * 0.6);
+      }
       // recycle the ones left far behind, or surplus ones out of sight
       for (const a of have) {
         const d = Math.hypot(a.pos.x - player.x, a.pos.z - player.z);
@@ -278,11 +283,15 @@ export function createWildlife(scene, colliders, veg) {
         while (dh < -Math.PI) dh += Math.PI * 2;
         an.heading += dh * Math.min(1, dt * (an.state === 'flee' ? 8 : 3));
         speed = an.state === 'flee' ? k.run : k.walk;
-        if (k.dart && an.state === 'walk') speed *= Math.sin(an.phase * 0.7) > 0 ? 1.6 : 0.15; // stop-start scurrying
+        if (k.dart && an.state === 'walk') { // stop-start scurrying: short dashes and still pauses
+          an.dash = (an.dash ?? 0) - dt;
+          if (an.dash < -(an.pause ?? 0.8)) { an.dash = 0.35 + Math.random() * 0.6; an.pause = 0.4 + Math.random() * 1.2; }
+          speed *= an.dash > 0 ? 1.5 : 0;
+        }
       }
     }
     if (an.state === 'bristle' && an.t <= 0) { an.state = 'walk'; an.target = pickTarget(an, { x: dx / (dp || 1), z: dz / (dp || 1) }); an.t = 10; }
-    an.speed += (speed - an.speed) * Math.min(1, dt * 5);
+    an.speed += (speed - an.speed) * Math.min(1, dt * (an.kind === 'deer' ? 2.2 : k.dart ? 9 : 4));
     const nx = an.pos.x + Math.sin(an.heading) * an.speed * dt, nz = an.pos.z + Math.cos(an.heading) * an.speed * dt;
     const wl = waterLevelAt(nx, nz);
     if (wl > -1e8 && heightAt(nx, nz) > wl - 0.05 || wl < -1e8) {
@@ -291,51 +300,59 @@ export function createWildlife(scene, colliders, veg) {
       an.pos.x = p.x; an.pos.z = p.z;
     } else if (an.state !== 'flee') { an.state = 'idle'; an.t = 1; }
     an.pos.y = heightAt(an.pos.x, an.pos.z);
-    an.phase += dt * (an.speed * (k.hop ? 2.2 : k.waddle ? 9 : an.kind === 'deer' ? 2.6 : 9) + 0.6);
-    // pose
+    // gait: one cycle per stride travelled (blending walk -> run stride with speed), nothing ticks while standing
+    const runK = THREE.MathUtils.clamp((an.speed - k.walk) / Math.max(0.1, k.run - k.walk), 0, 1);
+    const stride = k.stride[0] + (k.stride[1] - k.stride[0]) * runK;
+    an.phase += (an.speed * dt) / stride;
+    const cyc = an.phase * Math.PI * 2;
+    // every pose eases toward its target, so no part ever snaps from one frame to the next
+    const sm = an.sm ||= {};
+    const ease = (key, target, rate = 6) => (sm[key] = (sm[key] ?? target) + (target - (sm[key] ?? target)) * Math.min(1, dt * rate));
     const gq = P.g;
     gq.position.copy(an.pos);
-    gq.rotation.set(0, an.heading + Math.PI, 0);
     const moving = Math.min(1, an.speed / Math.max(0.1, k.walk));
+    const idle = an.state === 'idle' || an.state === 'bristle';
+    an.idleT = idle ? (an.idleT || 0) + dt : 0;
     if (an.kind === 'hare') {
-      const hop = Math.abs(Math.sin(an.phase * Math.PI)) * moving;
-      gq.position.y += hop * (an.state === 'flee' ? 0.32 : 0.14);
-      P.body.rotation.x = Math.cos(an.phase * Math.PI) * 0.25 * moving;
-      P.hind.forEach((h) => { h.rotation.x = -Math.sin(an.phase * Math.PI) * 0.7 * moving; });
-      P.fore.forEach((f) => { f.rotation.x = Math.sin(an.phase * Math.PI) * 0.6 * moving; });
-      // idle: nibbling, ear twitches, now and then sitting up to look around
-      const sitUp = an.state === 'idle' ? Math.max(0, Math.sin(time * 0.4 + an.phase * 3)) ** 8 : 0;
-      P.body.rotation.x -= sitUp * 0.7;
-      P.head.rotation.x = an.state === 'idle' ? (0.35 + Math.sin(time * 9) * 0.05) * (1 - sitUp) : -0.1;
-      P.ears.forEach((ea, i) => { ea.rotation.x = -0.25 - (an.state === 'flee' ? 0.6 : 0) + (Math.sin(time * 3 + i * 2 + an.phase) > 0.97 ? 0.3 : 0); });
+      const hop = Math.max(0, Math.sin(cyc * 0.5)) * moving; // one hop per stride: up, then a moment on the ground
+      gq.position.y += hop * (0.1 + runK * 0.22);
+      P.body.rotation.x = Math.cos(cyc * 0.5) * (0.12 + runK * 0.15) * moving;
+      P.hind.forEach((h) => { h.rotation.x = -Math.max(0, Math.sin(cyc * 0.5)) * (0.4 + runK * 0.4) * moving; });
+      P.fore.forEach((f) => { f.rotation.x = Math.sin(cyc * 0.5 + 0.6) * (0.35 + runK * 0.3) * moving; });
+      // idle: nibbling, a slow sit-up to look around now and then, ears turning
+      const sitUp = ease('sit', idle && Math.sin(an.idleT * 0.35 + an.phase) > 0.75 ? 1 : 0, 2.5);
+      P.body.rotation.x -= sitUp * 0.6;
+      P.head.rotation.x = ease('head', idle ? 0.35 * (1 - sitUp) + Math.sin(time * 5) * 0.03 * (1 - sitUp) : -0.1, 5);
+      P.ears.forEach((ea, i) => { ea.rotation.x = ease('ear' + i, -0.25 - (an.state === 'flee' ? 0.6 : 0) + Math.pow(Math.max(0, Math.sin(time * 0.7 + i * 2.1 + an.phase * 3)), 12) * 0.35, 8); });
     } else if (an.kind === 'deer') {
-      const s = Math.sin(an.phase * Math.PI);
-      const gallop = an.state === 'flee';
-      P.legs.forEach((L, i) => { const ph = gallop ? (i < 2 ? 0 : Math.PI * 0.6) : (i === 0 || i === 3 ? 0 : Math.PI); L.rotation.x = Math.sin(an.phase * Math.PI + ph) * (gallop ? 0.8 : 0.35) * moving; });
-      gq.position.y += gallop ? Math.abs(s) * 0.25 : 0;
-      const graze = an.state === 'idle' ? Math.max(0, Math.sin(time * 0.25 + an.phase)) : 0;
-      P.neck.rotation.x = graze * 1.6 - (an.alert > 0 ? 0.2 : 0);
+      const gallop = runK > 0.4;
+      P.legs.forEach((L, i) => {
+        const ph = gallop ? (i < 2 ? 0 : Math.PI * 0.6) + (i % 2) * 0.35 : [0, Math.PI, Math.PI * 0.5, Math.PI * 1.5][i]; // walk: four-beat
+        L.rotation.x = Math.sin(cyc + ph) * (0.3 + runK * 0.45) * moving;
+      });
+      gq.position.y += (gallop ? Math.abs(Math.sin(cyc)) * 0.2 : Math.abs(Math.sin(cyc * 2)) * 0.015) * moving;
+      an.alert = ease('alert', dp < k.flee * 1.6 ? 1 : 0, 1.5);
+      // grazing: head goes down for a while, comes up to chew and look, goes down again
+      const graze = ease('graze', idle && an.alert < 0.5 && Math.sin(an.idleT * 0.22 + an.phase) > -0.2 ? 1 : 0, 1.2);
+      P.neck.rotation.x = graze * 1.5 - an.alert * 0.25 + Math.sin(cyc) * 0.04 * moving;
       P.head.rotation.x = graze * 0.4;
-      P.tail.rotation.x = gallop ? -1.2 : Math.sin(time * 4) * 0.2;
-      an.alert = dp < k.flee * 1.6 ? 1 : 0;
-      if (an.alert && an.state === 'idle') { P.neck.rotation.x = -0.25; } // head up, watching you
+      P.tail.rotation.x = ease('tail', an.state === 'flee' ? -1.2 : Math.sin(time * 1.3 + an.phase) * 0.12, 5);
     } else if (an.kind === 'chipmunk') {
-      const s = Math.abs(Math.sin(an.phase * Math.PI)) * moving;
-      gq.position.y += s * 0.05;
-      P.tail.rotation.x = -0.4 + Math.sin(an.phase * 2) * 0.3;
-      P.head.rotation.x = an.state === 'idle' ? Math.sin(time * 14 + an.phase) * 0.15 : 0;
-      P.body.rotation.x = an.state === 'idle' && Math.sin(time * 0.7 + an.phase) > 0.6 ? -0.9 : 0; // pops up on its haunches
+      gq.position.y += Math.abs(Math.sin(cyc * 0.5)) * 0.035 * moving;
+      P.tail.rotation.x = ease('tail', -0.4 + Math.sin(cyc * 0.5) * 0.25 * moving + (idle ? Math.sin(time * 2.2) * 0.1 : 0), 10);
+      P.head.rotation.x = ease('head', idle ? Math.sin(time * 3.1 + an.phase) * 0.12 : 0, 8);
+      P.body.rotation.x = ease('pop', idle && Math.sin(an.idleT * 0.5 + an.phase) > 0.7 ? -0.9 : 0, 6); // up on its haunches, then down
     } else if (an.kind === 'porcupine') {
-      const s = Math.sin(an.phase);
-      P.body.rotation.z = s * 0.06 * moving;
-      P.feet.forEach((f, i) => { f.rotation.x = Math.sin(an.phase + (i % 2 ? Math.PI : 0)) * 0.5 * moving; });
-      const bristle = an.state === 'bristle' ? 1 : 0;
-      P.body.scale.setScalar(1 + bristle * 0.12 + Math.sin(time * 1.5) * 0.01);
+      P.body.rotation.z = Math.sin(cyc) * 0.06 * moving;
+      P.feet.forEach((f, i) => { f.rotation.x = Math.sin(cyc + (i % 2 ? Math.PI : 0)) * 0.45 * moving; });
+      const bristle = ease('bristle', an.state === 'bristle' ? 1 : 0, 3);
+      P.body.scale.setScalar(1 + bristle * 0.12 + Math.sin(time * 1.2) * 0.008);
       P.head.rotation.x = bristle * 0.5;
     }
-    // tilt with the slope
+    // heading and slope tilt, both eased (the terrain's normals jump from one 2 m triangle to the next)
     const n = normalAt(an.pos.x, an.pos.z);
-    gq.rotation.x = -n[2] * 0.6 * Math.cos(an.heading) + n[0] * 0.6 * Math.sin(an.heading);
+    const pitch = ease('pitch', -n[2] * 0.6 * Math.cos(an.heading) + n[0] * 0.6 * Math.sin(an.heading), 4);
+    gq.rotation.set(pitch, an.heading + Math.PI, 0);
   }
 
   function updateFlies(dt, player, day, rain, quiet) {

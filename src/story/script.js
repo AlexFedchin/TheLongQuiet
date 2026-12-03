@@ -50,20 +50,16 @@ Check in daily.
     ],
   },
   lily_drawing: {
-    title: 'A Child\'s Drawing',
+    title: "A Child's Drawing",
     style: 'hand',
+    // page 1 is the drawing itself (crayon, drawn in src/ui/paper.js), page 2 its back, in an adult's pencil
     pages: [
-      `[A crayon drawing on lined paper, soft from years of damp. A tall tower with zig-zag lines coming off it. Two stick figures, one big, one small, holding hands. A yellow sun.]
-
-ME + DAD + THE RADIO TOWER
-by Lily, 8`,
-      `[On the back, in an adult's careful pencil:]
-
-Lil —
+      { draw: 'lily' },
+      { style: 'pencil', text: `Lil —
 If you find this, STAY PUT.
 Keep your radio on channel 3.
 Dad's coming.
-— D.`,
+— D.` },
     ],
   },
   logbook: {

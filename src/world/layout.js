@@ -58,6 +58,15 @@ export const GROUND_PATCHES = [
   { k: 'blind', face: [118, -158], at: [0, 1.2], r: 2.3, kind: 'dirt', s: 0.6 },
   { k: 'burntruck', face: [134.3, -351.7], at: [0, 0], r: 6.5, kind: 'ash' },
   { k: 'orecart', face: null, at: [0, 0], r: 4.2, kind: 'gravel', s: 0.7 },
+  // the yard (cabin frame, rot 0.35): trodden earth round the fire pit, ash in it, chips at the woodpile, the outhouse path
+  { k: 'cabin', face: [-115.71, 313.94], at: [3.5, 12], r: 2.9, kind: 'dirt', s: 0.8 },
+  { k: 'cabin', face: [-115.71, 313.94], at: [3.5, 12], r: 1.05, kind: 'ash' },
+  { k: 'cabin', face: [-115.71, 313.94], at: [-6.2, -0.6], r: 2.2, kind: 'chips', s: 0.8 },
+  { k: 'cabin', face: [-115.71, 313.94], at: [-6, -8], r: 1.7, kind: 'dirt', s: 0.7 },
+  // gravel round the relay pads, where the crews worked
+  { k: 'repeaterA', face: null, at: [0, 0], r: 3.4, kind: 'gravel', s: 0.7 },
+  { k: 'repeaterB', face: null, at: [0, 0], r: 3.4, kind: 'gravel', s: 0.7 },
+  { k: 'repeaterC', face: null, at: [0, 0], r: 3.4, kind: 'gravel', s: 0.7 },
 ];
 export const PATCH_COLORS = { dirt: '#6b5a40', chips: '#a07c50', ash: '#3c3834', mud: '#4a3e30', gravel: '#77716a' };
 export function patchFrame(k, face) {
@@ -309,17 +318,29 @@ export const PEAKS = (() => {
   }
   return out;
 })();
-// Halvorsen Lookout's peak: a broad four-sided pyramid with a small flat summit for the tower.
+// Halvorsen Lookout: the tower stands on a broad flat shoulder (a pyramid clipped at LOOKOUT_TOP, ~50 m across: wide
+// enough that the coarse far-terrain mesh is truly flat under it), and the real summit rises behind it, away from the
+// basin, so the lookout is not perched on the very top of a bald cone.
 const LOOKOUT_TOP = 464.5;
 const LOOKOUT_PEAK = (() => {
   let seed = 77;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  // H is the full summit height above sea level so its foot lies below the ground everywhere (no cliff at the rim)
-  const p = makePeak(rnd, TOWER_FAR.x, TOWER_FAR.z, LOOKOUT_TOP + 14 + 5, 0.95, 4, 0.5);
+  // H is the full height above sea level so its foot lies below the ground everywhere (no cliff at the rim)
+  const p = makePeak(rnd, TOWER_FAR.x, TOWER_FAR.z, LOOKOUT_TOP + 50 + 5, 0.95, 4, 0.5);
   p.gam = 1.25;
   p.gully = 0.035;
   return p;
 })();
+const LOOKOUT_SUMMIT = (() => {
+  let seed = 177;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  // away from the basin and off to one side, so from below the tower stands on the left shoulder of the peak
+  const a = Math.atan2(TOWER_FAR.z - 220, TOWER_FAR.x + 150) + 0.75, dx = Math.cos(a), dz = Math.sin(a);
+  const p = makePeak(rnd, TOWER_FAR.x + dx * 160, TOWER_FAR.z + dz * 160, LOOKOUT_TOP + 100 + 5, 1.05, 3, 1.9);
+  p.gam = 1.35;
+  return p;
+})();
+export const LOOKOUT = { x: TOWER_FAR.x, z: TOWER_FAR.z, top: LOOKOUT_TOP, flat: 48, summit: LOOKOUT_SUMMIT };
 
 // Spatial buckets so a height sample only tests the peaks whose footprint can reach it.
 const PB = { cell: 300, map: new Map() };
@@ -507,7 +528,9 @@ function rawHeight(x, z, opts = {}) {
   // Far lookout peak
   // (tall enough that June's cab clears the rim from the cabin, lake and meadows; flat summit for the tower)
   const lp = pyramid(LOOKOUT_PEAK, x, z);
-  if (lp > 0) h = Math.max(h, Math.min(LOOKOUT_TOP, LOOKOUT_TOP + 14 - (LOOKOUT_PEAK.H - lp)));
+  if (lp > 0) h = Math.max(h, Math.min(LOOKOUT_TOP, lp - 5));
+  const ls = pyramid(LOOKOUT_SUMMIT, x, z);
+  if (ls > 0) h = Math.max(h, ls - 5);
 
   // Cliff behind the mine
   {

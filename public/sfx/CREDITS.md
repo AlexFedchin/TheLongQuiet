@@ -71,6 +71,9 @@ Thank you to every recordist below.
 | `tape_button` | [Tape Deck Buttons and Switches](https://freesound.org/people/Nekkowe/sounds/403247/) | Nekkowe | CC0 1.0 |
 | `ratchet` | [ratchet socket wrench tool](https://freesound.org/people/AlaskaRobotics/sounds/551497/) | AlaskaRobotics | CC0 1.0 |
 | `relay` | [Kill Switch (Large Breaker Switch) .WAV](https://freesound.org/people/EchoCinematics/sounds/131599/) | EchoCinematics | CC0 1.0 |
+| `repair_clank` | [Metallic_Clanking.mp3](https://freesound.org/people/Ntar10/sounds/565602/) | Ntar10 | CC0 1.0 |
+| `repair_tink` | [Metal clanking](https://freesound.org/people/TheGims/sounds/864409/) | TheGims | CC0 1.0 |
+| `hum` | [hum electric transformer in large room1.flac](https://freesound.org/people/kyles/sounds/453444/) | kyles | CC0 1.0 |
 | `pickup` | [Cloth Grab](https://freesound.org/people/alegemaate/sounds/667271/) | alegemaate | CC0 1.0 |
 | `squelch_open` | [Walkie Talkie - Transmission Start](https://freesound.org/people/bruce965/sounds/321905/) | bruce965 | CC0 1.0 |
 | `squelch_close` | [Radio Sign Off / Squelch](https://freesound.org/people/JovianSounds/sounds/524205/) | JovianSounds | CC0 1.0 |

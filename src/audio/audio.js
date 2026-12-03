@@ -26,7 +26,8 @@ class Bed {
     this.name = name;
     this.gain = engine.ctx.createGain();
     this.gain.gain.value = 0;
-    this.gain.connect(dest);
+    this.panner = engine.ctx.createStereoPanner(); // where the source is, left/right of the listener (lake, relay hum, campfire)
+    this.gain.connect(this.panner).connect(dest);
     this.target = 0;
     this.src = null;
     this.loading = false;
@@ -37,6 +38,8 @@ class Bed {
     this.target = v;
     this.gain.gain.setTargetAtTime(v, this.e.ctx.currentTime, tc);
   }
+
+  pan(v, tc = 0.25) { this.panner.pan.setTargetAtTime(Math.max(-1, Math.min(1, v || 0)), this.e.ctx.currentTime, tc); }
 
   tick(dt) {
     if (this.target > SILENT) {
@@ -117,7 +120,7 @@ export class AudioEngine {
     const bed = (name, dest = this.outdoor) => new Bed(this, name, dest);
     this.beds = {
       wind: bed('wind'), leaves: bed('leaves'), creek: bed('creek'), lake: bed('lake'), rain: bed('rain'),
-      crickets: bed('crickets'), frogs: bed('frogs'),
+      crickets: bed('crickets'), frogs: bed('frogs'), hum: bed('hum'),
       rain_in: bed('rain_in', this.amb), room: bed('room', this.amb), mine: bed('mine', this.amb), fire: bed('fire', this.amb),
       static: bed('static', this.voice), drone: bed('drone', this.music), clock: bed('clock', this.amb),
     };
@@ -227,6 +230,9 @@ export class AudioEngine {
     B.leaves.set(wind * st.forest * 0.35 * Math.max(0, out), 0.4);
     B.creek.set(st.creek * 0.55 * Math.max(0.08, out), 0.5);
     B.lake.set(st.lake * 0.4 * Math.max(0.08, out), 0.5);
+    B.lake.pan(st.lakePan); B.frogs.pan((st.lakePan || 0) * 0.7); B.creek.pan(st.creekPan);
+    B.hum.set((st.hum || 0) * 0.55 * Math.max(0.1, out), 0.6); B.hum.pan(st.humPan);
+    B.fire.pan((st.campfire || 0) > (st.fire || 0) ? st.firePan : 0);
     B.rain.set(st.rain * 0.65 * (1 - inside), 0.6);
     B.rain_in.set(st.rain * 0.55 * st.indoor, 0.6);
     const night = st.night * (1 - st.rain * 0.8) * (1 - st.mine) * (1 - st.dread * 0.4);
@@ -234,7 +240,7 @@ export class AudioEngine {
     B.frogs.set(st.lake * Math.max(st.night, st.hour > 19 ? 0.6 : 0) * (1 - st.rain * 0.7) * 0.45 * Math.max(0.1, out), 1.5);
     B.room.set(st.indoor * 0.18, 0.5);
     B.mine.set(st.mine * 0.6, 0.6);
-    B.fire.set((st.fire || 0) * 0.5, 0.8);
+    B.fire.set(Math.max(st.fire || 0, st.campfire || 0) * 0.5, 0.8); // the stove indoors or the fire pit outside
     B.drone.set(st.dread * 0.28, 2.5);
     B.clock.set((st.clock || 0) * 0.3, 1.2);
     for (const b of Object.values(B)) b.tick(dt);

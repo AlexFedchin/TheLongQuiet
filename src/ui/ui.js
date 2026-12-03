@@ -1,3 +1,4 @@
+import { paperImage, drawLily } from './paper.js';
 import { GRID, POI, LAKE, RESERVOIR, heightAt, pathAt, waterLevelAt, buildWorld, TOWER_FAR } from '../world/layout.js';
 import { densityAt } from '../world/terrain.js';
 import { NOTES } from '../story/script.js';
@@ -241,19 +242,31 @@ export class UI {
       let page = 0;
       const render = () => {
         L.innerHTML = '';
-        const p = el('div', 'paper ' + note.style + ' interactive');
-        p.appendChild(el('div', 'ttl', note.title));
+        const pg = note.pages[page], drawn = typeof pg === 'object';
+        // a page is text, or { draw: 'lily', style } for a drawing; { text, style } overrides the note's paper style
+        const style = (drawn && pg.style) || note.style;
+        const p = el('div', 'paper ' + style + ' interactive' + (pg && pg.draw ? ' drawing' : ''));
+        if (note.title && !(pg && pg.draw)) p.appendChild(el('div', 'ttl', note.title));
         const b = el('div', 'body');
-        b.textContent = note.pages[page];
+        if (pg && pg.draw === 'lily') {
+          const cv = document.createElement('canvas');
+          cv.width = 1000; cv.height = 680;
+          b.appendChild(cv);
+          (document.fonts ? document.fonts.load('40px "Reenie Beanie"') : Promise.resolve()).then(() => drawLily(cv), () => drawLily(cv));
+        } else b.textContent = drawn ? pg.text : pg;
         p.appendChild(b);
         const nav = el('div', 'nav');
         nav.innerHTML = `<span>${note.pages.length > 1 ? `<span class="key">A</span> prev &nbsp; <span class="key">D</span> next` : ''}</span><span>${note.pages.length > 1 ? `${page + 1} / ${note.pages.length}` : ''}</span><span><span class="key">E</span> close</span>`;
         p.appendChild(nav);
         L.appendChild(p);
+        // the sheet itself: old paper painted to its size (torn edge, stains, creases), its shadow following the outline
+        const kind = pg && pg.draw ? 'school' : style === 'hand' ? 'hand' : 'typed';
+        const paint = () => { if (p.offsetWidth < 20) return requestAnimationFrame(paint); p.style.backgroundImage = `url(${paperImage(note.title + '|' + page, p.offsetWidth, p.offsetHeight, kind)})`; };
+        paint();
       };
-      render();
-      if (TIMING.fast) { setTimeout(resolve, 5); return; }
+      if (TIMING.fast) { render(); setTimeout(resolve, 5); return; }
       L.classList.remove('hidden');
+      render();
       this.modal = 'note';
       const onKey = (e) => {
         if (e.code === 'KeyD' || e.code === 'ArrowRight') { if (page < note.pages.length - 1) { page++; render(); } return; }

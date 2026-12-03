@@ -16,6 +16,25 @@ import sys
 
 from common import CACHE, ENGINES, TAKES, engine_for, export, load_direction, load_lines
 
+def brightness(path):
+    """Median spectral centroid (Hz) of the voiced frames of a take."""
+    import numpy as np
+    import soundfile as sf
+    a, sr = sf.read(path, dtype='float32')
+    if a.ndim > 1:
+        a = a.mean(1)
+    n, hop = 1024, 512
+    if len(a) < n:
+        return 9e9
+    fr = np.lib.stride_tricks.sliding_window_view(a, n)[::hop] * np.hanning(n)
+    mag = np.abs(np.fft.rfft(fr, axis=1))
+    rms = np.sqrt((fr ** 2).mean(1))
+    keep = rms > rms.max() * 0.1
+    f = np.fft.rfftfreq(n, 1 / sr)
+    cen = (mag[keep] * f).sum(1) / (mag[keep].sum(1) + 1e-9)
+    return float(np.median(cen))
+
+
 args = sys.argv[1:]
 dry = '--dry' in args
 choice = {}
@@ -30,8 +49,14 @@ if '--cast' in args:
         e = engine_for(l, direction)
         folder = os.path.join(ENGINES, e)
         takes = sorted(f for f in os.listdir(folder) if f.startswith(l['id'] + '_') and f[len(l['id']) + 1:-4].isdigit()) if os.path.isdir(folder) else []
-        # lowest word error wins; takes QA never saw rank last; ties go to the lowest take number
-        ranked = sorted(takes, key=lambda f: (qa.get((e, f[:-4]), {}).get('wer', 9), f))
+        # lowest word error wins; takes QA never saw rank last; ties go to the lowest take number.
+        # "calm_pick" lines: of the takes with a clean transcript, the most relaxed one (lowest spectral centroid:
+        # a pushed, louder voice is brighter)
+        wer = lambda f: qa.get((e, f[:-4]), {}).get('wer', 9)
+        if direction['lines'].get(l['id'], {}).get('calm_pick'):
+            ranked = sorted(takes, key=lambda f: (wer(f) > 0.12, round(wer(f), 2) if wer(f) > 0.12 else 0, brightness(os.path.join(folder, f)), f))
+        else:
+            ranked = sorted(takes, key=lambda f: (wer(f), f))
         if ranked:
             choice[l['id']] = os.path.join(folder, ranked[0])
         else:

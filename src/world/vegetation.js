@@ -38,19 +38,23 @@ function pineGeometry({ H = 18, tiers = 8, rMax = 3.4, seg = 10, rng, far = fals
     const cTop = colors.top.clone().lerp(colors.tip, f * 0.6);
     const cEdge = colors.edge.clone().lerp(colors.tip, f * 0.3);
     const cUnder = colors.under;
-    // outer skirt
+    // outer skirt: u runs round the tier (3 needle sprays per tooth), v from the trunk (0) out to the branch tips (1);
+    // notches between the teeth sit at v 0.72, so the sprays fan out to the tips
+    const rep = 1.5, var1 = 0.92 + rng() * 0.16;
+    const uvOf = (k) => [(k / ring.length) * ring.length * 0.5 / rep, k % 2 === 0 ? 1 : 0.74];
     for (let k = 0; k < ring.length; k++) {
       const p1 = ring[k], p2 = ring[(k + 1) % ring.length];
-      pushSoft(b, [apex, p2, p1], [cTop, cEdge, cEdge], H);
+      const u1 = uvOf(k), u2 = uvOf(k + 1), ua = [(u1[0] + u2[0]) / 2, 0.02];
+      pushSoft(b, [apex, p2, p1], [cTop.clone().multiplyScalar(var1), cEdge, cEdge], H, false, [ua, u2, u1]);
       // underside
-      pushSoft(b, [inner, p1, p2], [cUnder, cUnder.clone().lerp(cEdge, 0.3), cUnder.clone().lerp(cEdge, 0.3)], H, true);
+      pushSoft(b, [inner, p1, p2], [cUnder, cUnder.clone().lerp(cEdge, 0.3), cUnder.clone().lerp(cEdge, 0.3)], H, true, [ua, u1, u2]);
     }
   }
   return b.build();
 }
 
 // triangle with soft "spherical" normals around the tree axis — gives the painterly Firewatch shading
-function pushSoft(b, pts, cols, H, under = false) {
+function pushSoft(b, pts, cols, H, under = false, uvs = null) {
   for (let i = 0; i < 3; i++) {
     const p = pts[i];
     const n = new THREE.Vector3(p.x, (p.y - H * 0.42) * 0.55, p.z);
@@ -60,8 +64,49 @@ function pushSoft(b, pts, cols, H, under = false) {
     b.pos.push(p.x, p.y, p.z);
     b.nor.push(n.x, n.y, n.z);
     b.col.push(cols[i].r, cols[i].g, cols[i].b);
-    b.uv.push(0, 0);
+    if (uvs) b.uv.push(uvs[i][0], uvs[i][1]); else b.uv.push(0, 0);
   }
+}
+
+// Needle sprays for the fir and spruce skirts, multiplied over the vertex colours: v (canvas y, flipY off) runs from
+// the trunk (top rows: plain, opaque, so untextured parts such as the trunk at uv 0,0 stay as they are) out to the
+// branch tips, where the needles end raggedly (alpha cut: the silhouette edge breaks up into needle tips).
+// Tileable across u. Strokes fan outward and a little down, dark gaps between sprays, sunlit tips.
+let needleTex = null;
+function needleTexture() {
+  if (needleTex) return needleTex;
+  const W = 256, H = 256, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d'), r = makeRng(3131);
+  x.fillStyle = 'rgb(246,246,246)'; x.fillRect(0, 0, W, H);
+  // shadowed gaps between sprays (3 sprays across the tile)
+  for (let k = 0; k < 3; k++) for (const o of [-W, 0, W]) {
+    const cx = ((k + 0.5) / 3) * W + o, g = x.createLinearGradient(cx - W / 6, 0, cx + W / 6, 0);
+    g.addColorStop(0, 'rgba(110,110,110,0.32)'); g.addColorStop(0.5, 'rgba(110,110,110,0)'); g.addColorStop(1, 'rgba(110,110,110,0.32)');
+    x.fillStyle = g; x.fillRect(cx - W / 6, H * 0.06, W / 3, H);
+  }
+  // needles: short strokes along each spray's axis, fanning outward, lighter toward the tips
+  for (let i = 0; i < 5200; i++) {
+    const k = (r() * 3) | 0, v = Math.pow(r(), 0.7) * 0.98 + 0.02, spread = (r() - 0.5) * (W / 3) * (0.25 + v * 0.8);
+    const px = ((k + 0.5) / 3) * W + spread, py = v * H, len = 5 + r() * 9, ang = Math.PI / 2 + spread / W * 1.6 + (r() - 0.5) * 0.5;
+    const l = Math.min(255, 175 + v * 80 + (r() - 0.5) * 80), a = 0.45 + r() * 0.5;
+    x.strokeStyle = `rgba(${l | 0},${l | 0},${l | 0},${a})`; x.lineWidth = 0.9 + r() * 0.9;
+    for (const o of [-W, 0, W]) { x.beginPath(); x.moveTo(px + o, py); x.lineTo(px + o + Math.cos(ang) * len, py + Math.sin(ang) * len); x.stroke(); }
+  }
+  // the ragged rim: clear the alpha beyond a jagged line of needle tips
+  const img = x.getImageData(0, 0, W, H), d = img.data;
+  for (let i = 0; i < W; i++) {
+    const k = ((i / W) * 3) % 1, edge = H * (0.9 + 0.08 * Math.sin(k * Math.PI)) - Math.abs(Math.sin(i * 1.7) * Math.sin(i * 0.37)) * H * 0.07 - r() * H * 0.03;
+    for (let j = 0; j < H; j++) d[(j * W + i) * 4 + 3] = j > edge ? 0 : 255;
+  }
+  for (let j = 0; j < 14; j++) for (let i = 0; i < W; i++) { const o = (j * W + i) * 4; d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = 255; }
+  x.putImageData(img, 0, 0);
+  needleTex = new THREE.CanvasTexture(c);
+  needleTex.flipY = false;
+  needleTex.wrapS = THREE.RepeatWrapping;
+  needleTex.colorSpace = THREE.SRGBColorSpace;
+  needleTex.anisotropy = 8;
+  return needleTex;
 }
 
 // Birch bark, painted once: chalky cream bark with a faint pink-grey cast, rows of dark horizontal lenticels, black
@@ -245,8 +290,8 @@ export function logGeometry(rng, len = 7) {
 export const PUSHER = { value: new THREE.Vector4(0, 0, 1.1, 0) };
 
 // ---------------------------------------------------------------- wind material
-export function vegetationMaterial({ height = 18, sway = 0.6, flutter = 0, map = null, push = 0 } = {}) {
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map });
+export function vegetationMaterial({ height = 18, sway = 0.6, flutter = 0, map = null, push = 0, alphaTest = 0 } = {}) {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map, alphaTest });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = ATMOS.uTime;
     shader.uniforms.uWind = ATMOS.uWind;
@@ -281,7 +326,7 @@ export function vegetationMaterial({ height = 18, sway = 0.6, flutter = 0, map =
         }
         #endif` : ''}`);
   };
-  mat.customProgramCacheKey = () => `veg-${height}-${sway}-${flutter}-${map ? 'map' : ''}-${push}`;
+  mat.customProgramCacheKey = () => `veg-${height}-${sway}-${flutter}-${map ? 'map' : ''}-${push}-${alphaTest}`;
   return mat;
 }
 
@@ -292,16 +337,17 @@ export function createVegetation(colliders, quality = 'high') {
   const rng = makeRng(4242);
   const group = new THREE.Group();
   const conifer = (o) => ({
-    trunk: C('#5b3a28'), top: C(o.top), tip: C(o.tip), edge: C(o.edge), under: C(o.under),
+    // the needle texture darkens a little on average: the foliage colours are lifted to make up for it
+    trunk: C('#5b3a28'), top: C(o.top).multiplyScalar(1.25), tip: C(o.tip).multiplyScalar(1.2), edge: C(o.edge).multiplyScalar(1.25), under: C(o.under).multiplyScalar(1.2),
   });
   const firC = conifer({ top: '#3f5a33', tip: '#6d8a42', edge: '#2f4a2c', under: '#2c3c2a' });
   const spruceC = conifer({ top: '#34503c', tip: '#5a7a4a', edge: '#284434', under: '#26362c' });
   const youngC = conifer({ top: '#4e6a36', tip: '#86a048', edge: '#3a5630', under: '#30402a' });
 
   const species = {
-    fir: { near: pineGeometry({ H: 18, tiers: 8, rMax: 3.6, rng, colors: firC }), far: pineGeometry({ H: 18, rMax: 3.6, rng, far: true, colors: firC }), mat: vegetationMaterial({ height: 18, sway: 0.5 }), r: 0.42 },
-    spruce: { near: pineGeometry({ H: 20, tiers: 10, rMax: 2.7, seg: 9, rng, colors: spruceC }), far: pineGeometry({ H: 20, rMax: 2.7, rng, far: true, colors: spruceC }), mat: vegetationMaterial({ height: 20, sway: 0.45 }), r: 0.4 },
-    young: { near: pineGeometry({ H: 6, tiers: 5, rMax: 1.9, seg: 8, rng, colors: youngC }), far: pineGeometry({ H: 6, rMax: 1.9, rng, far: true, colors: youngC }), mat: vegetationMaterial({ height: 6, sway: 0.25, push: 0.45 }), r: 0.18 },
+    fir: { near: pineGeometry({ H: 18, tiers: 8, rMax: 3.6, rng, colors: firC }), far: pineGeometry({ H: 18, rMax: 3.6, rng, far: true, colors: firC }), mat: vegetationMaterial({ height: 18, sway: 0.5, map: needleTexture(), alphaTest: 0.5 }), r: 0.42 },
+    spruce: { near: pineGeometry({ H: 20, tiers: 10, rMax: 2.7, seg: 9, rng, colors: spruceC }), far: pineGeometry({ H: 20, rMax: 2.7, rng, far: true, colors: spruceC }), mat: vegetationMaterial({ height: 20, sway: 0.45, map: needleTexture(), alphaTest: 0.5 }), r: 0.4 },
+    young: { near: pineGeometry({ H: 6, tiers: 5, rMax: 1.9, seg: 8, rng, colors: youngC }), far: pineGeometry({ H: 6, rMax: 1.9, rng, far: true, colors: youngC }), mat: vegetationMaterial({ height: 6, sway: 0.25, push: 0.45, map: needleTexture(), alphaTest: 0.5 }), r: 0.18 },
     aspen: { near: aspenGeometry(rng), far: aspenGeometry(rng, true), mat: vegetationMaterial({ height: 13, sway: 0.55, flutter: 0.05, map: birchBarkTexture() }), r: 0.22 },
     snag: { near: snagGeometry(rng), far: snagGeometry(rng), mat: vegetationMaterial({ height: 15, sway: 0.08 }), r: 0.3 },
     burnt: { near: snagGeometry(rng, true), far: snagGeometry(rng, true), mat: vegetationMaterial({ height: 11, sway: 0.05 }), r: 0.3 },

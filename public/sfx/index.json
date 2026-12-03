@@ -506,6 +506,38 @@
   "loop": false,
   "dur": 2.28
  },
+ "repair_clank": {
+  "files": [
+   "repair_clank_0.ogg",
+   "repair_clank_1.ogg",
+   "repair_clank_2.ogg",
+   "repair_clank_3.ogg",
+   "repair_clank_4.ogg",
+   "repair_clank_5.ogg",
+   "repair_clank_6.ogg",
+   "repair_clank_7.ogg"
+  ],
+  "loop": false,
+  "dur": 0.68
+ },
+ "repair_tink": {
+  "files": [
+   "repair_tink_0.ogg",
+   "repair_tink_1.ogg",
+   "repair_tink_2.ogg",
+   "repair_tink_3.ogg",
+   "repair_tink_4.ogg"
+  ],
+  "loop": false,
+  "dur": 0.76
+ },
+ "hum": {
+  "files": [
+   "hum.ogg"
+  ],
+  "loop": true,
+  "dur": 10
+ },
  "pickup": {
   "files": [
    "pickup.ogg"
