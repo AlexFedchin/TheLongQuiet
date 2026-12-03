@@ -10,6 +10,7 @@ import { dressCabin } from './cabinDress.js';
 import { makePile, splitPiece } from './firewood.js';
 
 const FY = 0.6;
+const BOUNCE_WARM = new THREE.Color(0xfff2e0);
 
 // Grime for the window glass, four panes' worth in one texture (each pane uses a quarter): a thin even film, heavier
 // toward the edges and the bottom, dried rain runs, specks of dust and pollen, a fly-spot or two. RGBA: alpha = dirt.
@@ -128,7 +129,7 @@ export function buildCabin(ctx) {
     b.boxAt(0.04, h, 0.05, 0, yc, 0.02, PAL.white, 0, 0, 0, wf.m);
     b.boxAt(w, 0.05, 0.05, 0, yc - h / 2 + 0.03, 0.02, PAL.white, 0, 0, 0, wf.m);
     b.boxAt(w, 0.05, 0.05, 0, yc + h / 2 - 0.03, 0.02, PAL.white, 0, 0, 0, wf.m);
-    glassGeo.push({ wf, w, h, yc });
+    glassGeo.push({ wf, w, h, yc, cx, cz, ry });
     // curtains (inside) on a rod, tied back
     b.cylAt(0.012, 0.012, w + 0.5, 6, 0, yc + h / 2 + 0.16, -0.26, PAL.iron, 0, 0, Math.PI / 2, wf.m);
     for (const s of [-1, 1]) {
@@ -562,8 +563,17 @@ export function buildCabin(ctx) {
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; b.beam(W(tx + Math.cos(a) * 0.098, hlY - 0.1, tz + Math.sin(a) * 0.098), W(tx + Math.cos(a) * 0.07, hlY + 0.15, tz + Math.sin(a) * 0.07), 0.006, C('#5a1e18'), null, 3); }
   b.addGeometry(new THREE.TorusGeometry(0.096, 0.004, 5, 20), mat4(tx, hlY + 0.0, tz, 0, 1, 1, 1, Math.PI / 2).premultiply(f.m), C('#5a1e18'));
   ctx.root.add(lanternGlass);
-  const lanternLight = new THREE.PointLight(0xffc996, 0, 12, 1.5);
+  // a pool of light that falls off into dark corners (physical decay), with real shadows: the table, the chairs and the
+  // lantern's own cage throw them across the floor and walls. The map is only redrawn while it burns and you are near.
+  const lanternLight = new THREE.PointLight(0xffc996, 0, 8, 2);
   lanternLight.position.copy(W(tx, hlY - 0.05, tz));
+  lanternLight.castShadow = true;
+  lanternLight.shadow.mapSize.set(512, 512);
+  lanternLight.shadow.camera.near = 0.12;
+  lanternLight.shadow.camera.far = 9;
+  lanternLight.shadow.bias = -0.003;
+  lanternLight.shadow.radius = 3;
+  lanternLight.shadow.autoUpdate = false;
   ctx.root.add(lanternLight);
   // porch lantern (glows with the main lamp)
   const porchGlass = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), lanternGlowMat);
@@ -628,6 +638,58 @@ export function buildCabin(ctx) {
     pane.renderOrder = 3;
     ctx.root.add(pane);
   });
+
+  // Lamplight leaving the cabin. From outside, a lit window is the brightest thing in the forest: the grime on the glass
+  // catches the light and glows (outer face only, so from inside you still look through clean), and a warm patch with
+  // the shadow of the sash cross falls on the porch boards or the ground under each window. Both follow whatever is
+  // really burning inside (lantern, stove, desk lamp). Additive patches, not extra lights: no cost for the rest of the scene.
+  const winGlowMat = new THREE.MeshBasicMaterial({ map: dirtyGlassTexture(), color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, alphaTest: 0 });
+  winGlowMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    diffuseColor.rgb *= 0.35 + diffuseColor.a * 2.2; diffuseColor.a = 1.0;`); };
+  winGlowMat.customProgramCacheKey = () => 'cabinWinGlow';
+  const spillMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uCol: { value: new THREE.Color(0, 0, 0) } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 uCol; varying vec2 vUv;
+      void main() {
+        float u = vUv.x, v = vUv.y; // u -1..1 across the (widening) patch, v 0 at the wall .. 1 at the far end
+        float edge = smoothstep(1.0, 0.7, abs(u)) * smoothstep(0.0, 0.12, v) * smoothstep(1.0, 0.45, v);
+        float cross = 1.0 - 0.75 * (1.0 - smoothstep(0.03, 0.07, abs(u))) - 0.7 * (1.0 - smoothstep(0.025, 0.06, abs(v - 0.5)));
+        float fall = 1.0 / (1.0 + v * v * 5.0);
+        gl_FragColor = vec4(uCol * edge * cross * fall, 1.0);
+      }`,
+  });
+  const PZ1 = HD + 2.6;
+  for (const g of glassGeo) {
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(g.w, g.h), winGlowMat);
+    glow.position.copy(g.wf.toWorld(0, g.yc, 0.012));
+    glow.rotation.y = g.wf.rot;
+    glow.renderOrder = 4;
+    ctx.root.add(glow);
+    // the spill: a grid in the window's frame, each vertex dropped onto the porch deck or the terrain beneath it
+    const NU = 8, NV = 10, pos = [], uvs = [], idx = [];
+    const cr = Math.cos(g.ry), sr = Math.sin(g.ry);
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+      const v = j / NV, u = (i / NU) * 2 - 1;
+      const reach = g.cz === HD ? 2.25 : 2.9; // porch windows stop at the deck edge (beyond it the patch would hang down the skirt)
+      const half = g.w / 2 + 0.1 + v * 0.9 * reach / 2.9, du = u * half, dv = 0.25 + v * reach;
+      const lx = g.cx + du * cr + dv * sr, lz = g.cz - du * sr + dv * cr;
+      const onPorch = lz > HD - 0.1 && lz < PZ1 - 0.05 && Math.abs(lx) < HW + 0.65;
+      const ly = onPorch ? FY + 0.012 : groundY(f, lx, lz) + 0.05;
+      const w = f.toWorld(lx, ly, lz);
+      pos.push(w.x, w.y, w.z); uvs.push(u, v);
+    }
+    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i, b2 = a + 1, c2 = a + NU + 1, d = c2 + 1; idx.push(a, c2, b2, b2, c2, d); }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    sg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    sg.setIndex(idx);
+    const spill = new THREE.Mesh(sg, spillMat);
+    spill.renderOrder = 2;
+    spill.frustumCulled = false;
+    ctx.root.add(spill);
+  }
 
   // door (animated) --------------------------------------------
   const db = new GeoBuilder();
@@ -831,7 +893,7 @@ export function buildCabin(ctx) {
   const bounce = new THREE.PointLight(0xfff2e0, 0, 10, 0.9);
   bounce.position.copy(W(0, FY + 2.2, 0));
   ctx.root.add(bounce);
-  let flick = 0;
+  let flick = 0, shadowTick = 0;
   ctx.anims.push((dt2, g) => {
     dress.update(g);
     // door swing (eased both ways); it only blocks the doorway while shut
@@ -845,7 +907,9 @@ export function buildCabin(ctx) {
     const lampOn = state.lamp == null ? autoLamp : state.lamp;
     flick += dt2;
     const fl = 1 + Math.sin(flick * 7.3) * 0.03 + Math.sin(flick * 17.1) * 0.02;
-    lantern.light.intensity = lampOn ? 7.5 * fl : 0;
+    lantern.light.intensity = lampOn ? 9 * fl : 0;
+    const nearCabin = g.camera.position.distanceToSquared(lantern.light.position) < 18 * 18;
+    lantern.light.shadow.needsUpdate = lampOn && nearCabin && (++shadowTick % 3 === 0 || lantern.light.shadow.map == null);
     lanternGlowMat.color.setRGB(lampOn ? 3.2 * fl : 0.1, lampOn ? 2.1 * fl : 0.1, lampOn ? 1.0 : 0.1);
     lanternGlowMat.opacity = lampOn ? 0.85 : 0.28;
     deskLight.intensity = state.deskLamp ? 2.6 : 0;
@@ -854,9 +918,16 @@ export function buildCabin(ctx) {
     const sf = 0.8 + Math.sin(flick * 11) * 0.12 + Math.sin(flick * 23.7) * 0.08;
     stoveLight.intensity = state.stove ? 3.2 * sf : 0;
     stoveGlowMat.color.setRGB(state.stove ? 5 * sf : 0, state.stove ? 1.8 * sf : 0, state.stove ? 0.4 : 0);
-    // soft daylight bounce so the room isn't a cave at noon
+    // lamplight through the windows, seen from outside (fades in as the day light outside drops, so it never shows at noon)
+    const inside = (lampOn ? fl : 0) + (state.stove ? 0.3 * sf : 0) + (state.deskLamp ? 0.25 : 0);
+    const dark = 1 - g.time.daylight * 0.85;
+    winGlowMat.color.setRGB(1.0, 0.62, 0.3).multiplyScalar(inside * dark * 0.6);
+    spillMat.uniforms.uCol.value.setRGB(1.0, 0.6, 0.28).multiplyScalar(inside * dark * 0.42);
+    // soft daylight bounce so the room isn't a cave at noon. It takes the colour of the sky outside (warm at noon, cool
+    // and dim at dusk, gone at night), so with the lamps out the room is never brighter or warmer than the evening.
     const dl = g.time.daylight * (1 - g.time.w.overcast * 0.5);
-    bounce.intensity = dl * 3.2 * (state.doorOpen ? 1.15 : 1);
+    bounce.intensity = dl * dl * 2.6 * (state.doorOpen ? 1.15 : 1);
+    bounce.color.copy(g.time.cur.hemiSky).lerp(BOUNCE_WARM, 0.45);
     g.audio.state.fire = state.stove ? Math.max(0, 1 - g.camera.position.distanceTo(stoveLight.position) / 9) : 0;
     g.audio.state.doorOpen = state.doorOpen;
   });

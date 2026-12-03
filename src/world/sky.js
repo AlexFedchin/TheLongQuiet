@@ -79,6 +79,18 @@ void main() {
   vec3 moonCol = vec3(0.92, 0.95, 1.0) * (0.8 + 0.2 * fbm(dir.xy * 400.0));
   col += moonCol * moon * 3.0 * uMoonVis + vec3(0.3, 0.38, 0.55) * pow(max(md, 0.0), 300.0) * 0.4 * uMoonVis;
 
+  // low sun: clouds take the sunset colour from below and stay lit a while after the sun is down (twilight)
+  float lowSun = 1.0 - smoothstep(0.04, 0.38, uSunDir.y);
+  float twi = smoothstep(-0.16, 0.0, uSunDir.y);
+  float dusk = lowSun * twi * (1.0 - uNight); // uSunDir becomes the moon after dark: no sunset colour then
+  // high cirrus: thin streaks in every weather, a few even on clear days
+  if (h > 0.0) {
+    vec2 cu = dir.xz / (h + 0.06) * 0.2 + vec2(uTime * 0.0025, uTime * 0.0008);
+    float ci = fbm(vec2(cu.x * 0.55 + cu.y * 0.3, cu.y * 2.8 - cu.x * 0.4));
+    float cirr = smoothstep(0.52, 0.78, ci) * smoothstep(0.03, 0.3, h) * (1.0 - uCloudCover * 0.6) * 0.42;
+    vec3 cc = mix(uCloudLit, uSunFogColor * 1.25, dusk * 0.85) * (1.0 - uNight * 0.6);
+    col = mix(col, cc, cirr);
+  }
   // stylized clouds
   if (h > -0.02) {
     vec2 uv = dir.xz / (h + 0.11) * 0.55;
@@ -86,11 +98,14 @@ void main() {
     float n = fbm(uv * 1.1);
     float n2 = fbm(uv * 3.3 + 4.0);
     float shape = n * 0.75 + n2 * 0.25;
-    float cover = mix(0.72, 0.28, uCloudCover);
+    float cover = mix(0.7, 0.28, uCloudCover);
     float c = smoothstep(cover, cover + 0.16, shape);
     float edge = smoothstep(cover + 0.2, cover, shape) * c;
     vec3 lit = mix(uCloudShade, uCloudLit, clamp(0.35 + 0.65 * smoothstep(cover, cover + 0.35, n2 + (sd * 0.5 + 0.5) * 0.35), 0.0, 1.0));
     lit += uSunFogColor * pow(max(sd, 0.0), 6.0) * edge * 0.9 * uSunVis;
+    // dusk: undersides glow orange-pink (more toward the sun), thick cores stay darker
+    float thick = smoothstep(cover + 0.05, cover + 0.35, shape);
+    lit = mix(lit, uSunFogColor * (0.9 + 0.5 * pow(max(sd, 0.0), 2.0)) + uCloudShade * 0.25, dusk * (0.75 - thick * 0.45));
     lit += vec3(0.6, 0.65, 0.85) * uLightning * 2.0;
     float fade = smoothstep(-0.01, 0.18, h);
     col = mix(col, lit, c * fade * 0.92);

@@ -29,6 +29,16 @@ uniform float uHasShadow;
 uniform vec2 uRes;
 uniform sampler2D uTShadow;
 uniform float uTShadowOn;
+uniform float uSunOn;
+// flashlight beam: position, direction, cone (cos outer, cos inner), range, colour*density, its shadow map
+uniform float uSpotOn;
+uniform vec3 uSpotPos;
+uniform vec3 uSpotDir;
+uniform vec2 uSpotCone;
+uniform float uSpotRange;
+uniform vec3 uSpotColor;
+uniform sampler2DShadow tSpotShadow;
+uniform mat4 uSpotShadowMatrix;
 #ifndef STEPS
 #define STEPS 32
 #endif
@@ -51,7 +61,7 @@ void main() {
   float stepL = maxD / float(STEPS);
   float t = stepL * ign(gl_FragCoord.xy + uFrame * 5.588238);
   float acc = 0.0;
-  for (int i = 0; i < STEPS; i++) {
+  if (uSunOn > 0.5) for (int i = 0; i < STEPS; i++) {
     vec3 p = uCamPos + rd * t;
     float lit = 1.0;
     if (uHasShadow > 0.5) {
@@ -69,7 +79,32 @@ void main() {
   float g = 0.62;
   float hg = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * cosT, 1.5);
   float phase = 0.08 + hg * 0.12;
-  gl_FragColor = vec4(uLightColor * acc * uDensity * phase, 1.0);
+  vec3 col = uLightColor * acc * uDensity * phase;
+  if (uSpotOn > 0.5) {
+    // the flashlight's cone in the air: a short, finer march, shadowed by its own map (trunks and timbers cut dark wedges)
+    float sMax = min(dist, uSpotRange);
+    float sStep = sMax / 20.0;
+    float st = sStep * ign(gl_FragCoord.yx + uFrame * 3.17);
+    float sAcc = 0.0;
+    for (int i = 0; i < 20; i++) {
+      vec3 p = uCamPos + rd * st;
+      vec3 L = p - uSpotPos;
+      float d = length(L);
+      float cone = smoothstep(uSpotCone.x, uSpotCone.y, dot(L / max(d, 1e-3), uSpotDir));
+      if (cone > 0.0) {
+        vec4 sc = uSpotShadowMatrix * vec4(p, 1.0);
+        vec3 c = sc.xyz / sc.w;
+        float lit = (c.x > 0.0 && c.x < 1.0 && c.y > 0.0 && c.y < 1.0 && c.z < 1.0) ? texture(tSpotShadow, vec3(c.xy, c.z - 0.0015)) : 1.0;
+        // the air right at the lens would fill the whole view: the beam reads from a couple of metres out
+        float att = pow(clamp(1.0 - d / uSpotRange, 0.0, 1.0), 2.0) / (1.0 + d * d * 0.04) * smoothstep(1.0, 6.0, d);
+        float n = 0.6 + 0.8 * vnoise(p * 0.7 + vec3(0.0, uTime * 0.25, uTime * 0.1));
+        sAcc += cone * lit * att * n * sStep;
+      }
+      st += sStep;
+    }
+    col += uSpotColor * sAcc;
+  }
+  gl_FragColor = vec4(col, 1.0);
 }
 `;
 
@@ -223,6 +258,8 @@ void main() {
 }
 `;
 
+const _tv = new THREE.Vector3();
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -252,6 +289,9 @@ export class Renderer {
         uLightDir: ATMOS.uLightDir, uLightColor: { value: new THREE.Color() }, uDensity: { value: 0.03 },
         uFalloff: { value: 0.02 }, uBase: { value: 0 }, uMaxDist: { value: 110 }, uFrame: { value: 0 }, uTime: ATMOS.uTime,
         uHasShadow: { value: 1 }, uRes: { value: new THREE.Vector2() }, uTShadow: ATMOS.uTShadow, uTShadowOn: ATMOS.uTShadowOn,
+        uSunOn: { value: 1 }, uSpotOn: { value: 0 }, uSpotPos: { value: new THREE.Vector3() }, uSpotDir: { value: new THREE.Vector3(0, 0, -1) },
+        uSpotCone: { value: new THREE.Vector2(0.9, 0.95) }, uSpotRange: { value: 30 }, uSpotColor: { value: new THREE.Color() },
+        tSpotShadow: { value: null }, uSpotShadowMatrix: { value: new THREE.Matrix4() },
       },
       defines: { STEPS: 32 },
     });
@@ -282,6 +322,7 @@ export class Renderer {
     this.post = this.finalMat.uniforms;
     this.vol = this.volMat.uniforms;
     this.targets = null;
+    this.spot = null; // { light, density }: the flashlight, drawn into the volumetric pass while it is on
   }
 
   setQuality(q) {
@@ -352,7 +393,24 @@ export class Renderer {
     v.uViewInv.value.copy(camera.matrixWorld);
     v.uCamPos.value.setFromMatrixPosition(camera.matrixWorld);
     v.uFrame.value = this.frame % 64;
-    if (v.uDensity.value > 0.0001 && sm) {
+    const sunOn = v.uDensity.value > 0.0001 && !!sm;
+    v.uSunOn.value = sunOn ? 1 : 0;
+    const sp = this.spot && this.spot.light, spm = sp && sp.intensity > 0 && sp.castShadow && sp.shadow.map ? sp.shadow.map.depthTexture : null;
+    const spotOn = !!spm && this.spot.density > 0.0001;
+    v.uSpotOn.value = spotOn ? 1 : 0;
+    if (spotOn) {
+      sp.getWorldPosition(v.uSpotPos.value);
+      v.uSpotDir.value.copy(sp.target.getWorldPosition(_tv)).sub(v.uSpotPos.value).normalize();
+      v.uSpotCone.value.set(Math.cos(sp.angle), Math.cos(sp.angle * (1 - sp.penumbra)));
+      v.uSpotRange.value = sp.distance;
+      v.uSpotColor.value.copy(sp.color).multiplyScalar(sp.intensity * this.spot.density);
+      v.tSpotShadow.value = spm;
+      v.uSpotShadowMatrix.value.copy(sp.shadow.matrix);
+    }
+    // both shadow samplers must hold a depth texture whenever the pass runs (WebGL refuses a mismatched sampler even in an untaken branch)
+    if (!sunOn) v.tShadow.value = spm || sm;
+    if (!spotOn) v.tSpotShadow.value = sm || spm;
+    if (sunOn || spotOn) {
       this.pass(this.volMat, T.vol);
       const vb = this.volBlurMat.uniforms;
       vb.tDepth.value = T.scene.depthTexture;

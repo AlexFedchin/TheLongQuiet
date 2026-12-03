@@ -364,6 +364,15 @@ export function buildCampfire(ctx, cx, cz, faceRot) {
   }
   const light = new THREE.PointLight(0xff8a3a, 0, 15, 1.6);
   light.position.set(0, 0.7, 0);
+  // the seats, the ring stones and the woodpile throw shadows that flicker with the flame (the light wobbles a little);
+  // castShadow stays on, the map is only redrawn while the fire burns and you are close enough to see it
+  light.castShadow = true;
+  light.shadow.mapSize.set(512, 512);
+  light.shadow.camera.near = 0.2;
+  light.shadow.camera.far = 16;
+  light.shadow.bias = -0.004;
+  light.shadow.radius = 2.5;
+  light.shadow.autoUpdate = false;
   fire.add(light);
   fire.visible = false;
 
@@ -386,6 +395,7 @@ export function buildCampfire(ctx, cx, cz, faceRot) {
   for (const s of seats) ctx.interact(s.id, s.seat.pos.clone().add(V(0, 0.15, 0)), { label: s.label, radius: 1.4, onUse: (g) => g.sit(s.seat) });
 
   const camPos = new THREE.Vector3();
+  const SMOKE_LIT = new THREE.Color(0.95, 0.5, 0.22);
   let flick = 0;
   ctx.anims.push((dt, g) => {
     const day = g.story.s.day;
@@ -403,6 +413,7 @@ export function buildCampfire(ctx, cx, cz, faceRot) {
     const fl = 0.8 + Math.sin(flick * 9.3) * 0.08 + Math.sin(flick * 23.1) * 0.06 + Math.sin(flick * 3.7) * 0.06;
     light.intensity = 6.5 * a * fl;
     light.position.x = Math.sin(flick * 5.1) * 0.06; light.position.z = Math.cos(flick * 4.3) * 0.06;
+    light.shadow.needsUpdate = d < 40;
     const yaw = Math.atan2(camPos.x - cx, camPos.z - cz);
     for (const [i, f] of flames.entries()) { f.rotation.set(0, yaw + (i - 1.5) * 0.35, 0); f.material.uniforms.uAmt.value = Math.min(1, a * (1.1 - i * 0.05)); }
     coalMat.color.setRGB(1.4 * a * fl, 0.38 * a * fl, 0.06 * a);
@@ -413,6 +424,9 @@ export function buildCampfire(ctx, cx, cz, faceRot) {
       const s = 0.5 + ph * 1.9;
       sp.scale.set(s, s, 1);
       sp.material.opacity = 0.16 * Math.sin(ph * Math.PI) * a;
+      // smoke is lit by the fire low down and fades into the dark sky as it rises (unlit sprites glowed grey at night)
+      const day = g.time.daylight;
+      sp.material.color.setRGB(0.6, 0.58, 0.55).multiplyScalar(0.25 + day * 0.75).lerp(SMOKE_LIT, Math.max(0, 1 - ph * 2.2) * 0.7 * (1 - day * 0.6));
     }
   });
   return { state };

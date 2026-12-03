@@ -895,6 +895,9 @@ class Game {
       });
     }
     this.tshadow.update(ATMOS.uLightDir.value);
+    // the flashlight's beam shows in the air: faintly on a clear night, plainly in fog, rain and the dusty mine
+    const tw = this.time.w;
+    this.renderer.spot = { light: pl.flashlight, density: 0.00007 * Math.max(0, tw.vol - 0.6 + tw.rain * 0.8) * (1 - this.time.indoor * 0.5) + mineDepth * 0.00012 };
     this.renderer.render(this.scene, this.camera, this.time.sun);
     if (this.diag) this.diagnostics(dt);
   }

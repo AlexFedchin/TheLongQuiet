@@ -35,7 +35,17 @@ export class PlayerController {
     this.lookTarget = null; // smoothly turn the camera toward a point (cinematics)
 
     this.flashlight = new THREE.SpotLight(0xfff0d8, 0, 38, 0.48, 0.55, 1.4);
-    this.flashlight.castShadow = false;
+    // it casts shadows (trunks, timbers and fence rails throw long wedges that swing as you walk) and projects a cookie:
+    // a hot centre, a faint ring and a soft uneven edge, like an old reflector
+    // castShadow stays on (toggling it would recompile every material); the map is only re-rendered while the light is on
+    this.flashlight.castShadow = true;
+    this.flashlight.shadow.autoUpdate = false;
+    this.flashlight.shadow.mapSize.set(1024, 1024);
+    this.flashlight.shadow.camera.near = 0.25;
+    this.flashlight.shadow.camera.far = 40;
+    this.flashlight.shadow.bias = -0.0025; // the beam grazes the ground from eye height: generous biases or it shadows itself
+    this.flashlight.shadow.normalBias = 0.12;
+    this.flashlight.map = flashCookie();
     this.flashTarget = new THREE.Object3D();
     camera.add(this.flashlight);
     camera.add(this.flashTarget);
@@ -60,7 +70,8 @@ export class PlayerController {
 
   setFlashlight(on) {
     this.flashOn = on && this.hasFlashlight;
-    this.flashlight.intensity = this.flashOn ? 34 : 0;
+    this.flashlight.intensity = this.flashOn ? 44 : 0;
+    this.flashlight.shadow.autoUpdate = this.flashOn;
   }
 
   teleport(x, z, yaw = this.yaw, y) {
@@ -234,4 +245,27 @@ export class PlayerController {
   forward(out = new THREE.Vector3()) {
     return out.set(0, 0, -1).applyEuler(this.camera.rotation);
   }
+}
+
+// Flashlight cookie: bright core, a darker band, a faint bright ring from the reflector, then a soft ragged falloff.
+function flashCookie() {
+  const S = 256, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  // the cone's own penumbra does the outer falloff: the cookie only adds the core, a faint ring and some unevenness
+  g.addColorStop(0, 'rgb(255,253,248)'); g.addColorStop(0.3, 'rgb(252,248,238)'); g.addColorStop(0.55, 'rgb(226,220,206)');
+  g.addColorStop(0.63, 'rgb(250,244,232)'); g.addColorStop(0.72, 'rgb(206,198,184)'); g.addColorStop(0.86, 'rgb(170,162,150)'); g.addColorStop(1, 'rgb(130,124,114)');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  // smudges on the lens
+  let seed = 77; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 26; i++) {
+    const a = r() * 6.28, d = r() * S * 0.36, rr = 6 + r() * 20;
+    const gg = x.createRadialGradient(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d, 0, S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d, rr);
+    gg.addColorStop(0, `rgba(0,0,0,${0.05 + r() * 0.08})`); gg.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = gg; x.fillRect(0, 0, S, S);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }

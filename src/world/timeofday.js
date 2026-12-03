@@ -7,25 +7,25 @@ const C = (h) => new THREE.Color(h); // sRGB hex -> linear (ColorManagement enab
 
 // hour, skyTop, skyHorizon, fog, sunFog, sunColor, sunI, hemiSky, hemiGround, hemiI, cloudLit, cloudShade
 const KEYS = [
-  [0.0, '#070b1c', '#151c36', '#121a2e', '#1c2440', '#8aa2d8', 0.22, '#25345e', '#0a0c14', 0.32, '#2a3350', '#141a2c'],
-  [4.3, '#0b1230', '#252b4e', '#1e2442', '#2c3050', '#8aa2d8', 0.16, '#2a3562', '#0c0e16', 0.32, '#323a5c', '#181d33'],
+  [0.0, '#070b1c', '#18203c', '#141c32', '#1e2644', '#8aa2d8', 0.22, '#34487e', '#10141f', 0.42, '#2a3350', '#141a2c'],
+  [4.3, '#0b1230', '#252b4e', '#1e2442', '#2c3050', '#8aa2d8', 0.16, '#364a80', '#10131d', 0.42, '#323a5c', '#181d33'],
   [5.4, '#26346e', '#c98478', '#8c7488', '#eea072', '#ff9a68', 0.5, '#5c6496', '#3a2a2c', 0.45, '#f0a888', '#6a5878'],
   [6.6, '#4a72b6', '#f0b88e', '#d6aa90', '#ffcc94', '#ffc690', 2.0, '#8aa0c8', '#5a4a3a', 0.6, '#fff0dc', '#b0a0a8'],
-  [9.0, '#3d7cc6', '#a9cbe0', '#a6c2d2', '#ffe9c4', '#fff0d8', 3.1, '#a6c6e6', '#5a5840', 0.72, '#ffffff', '#b8c4d4'],
-  [13.0, '#3779cc', '#a2c6e2', '#a8c2d4', '#fff4dc', '#fff6ea', 3.5, '#acd0f0', '#5e5c44', 0.78, '#ffffff', '#c0cad8'],
-  [16.6, '#4176be', '#c4cfd0', '#c4c6c0', '#ffd9a2', '#ffe2b2', 3.0, '#a6bed6', '#665844', 0.7, '#fff6e6', '#b8b8c0'],
+  [9.0, '#3d7cc6', '#9ec2dc', '#94b2c8', '#ffe9c4', '#fff0d8', 3.0, '#a0c0e2', '#55533e', 0.7, '#ffffff', '#b0bccc'],
+  [13.0, '#3779cc', '#98bedc', '#92b0c9', '#fff4dc', '#fff6ea', 3.15, '#a2c4e6', '#56553f', 0.7, '#ffffff', '#b4bfcf'],
+  [16.6, '#4176be', '#b8c6cc', '#aeb6b8', '#ffd9a2', '#ffe2b2', 2.9, '#a0b8d2', '#605440', 0.68, '#fff6e6', '#b0b0ba'],
   [18.6, '#3a58a4', '#f2b272', '#e2aa7a', '#ffb262', '#ffb262', 2.5, '#9090b8', '#6a4a34', 0.78, '#ffe0b0', '#a08898'],
   [19.6, '#2b3a7e', '#f27a52', '#ca7a6c', '#ff7c42', '#ff8444', 1.3, '#7a6a9a', '#4a3030', 0.64, '#ffb080', '#7a5a78'],
   [20.4, '#1a2258', '#a2516c', '#6c4c68', '#c46262', '#c47272', 0.32, '#4a4a7a', '#201820', 0.4, '#a06078', '#3a3050'],
-  [21.4, '#0d1330', '#2a2e52', '#20263e', '#303652', '#8aa2d8', 0.2, '#2a3866', '#0c0f18', 0.34, '#2e3654', '#161c30'],
-  [24.0, '#070b1c', '#151c36', '#121a2e', '#1c2440', '#8aa2d8', 0.22, '#25345e', '#0a0c14', 0.32, '#2a3350', '#141a2c'],
+  [21.4, '#0d1330', '#2c3156', '#222842', '#323855', '#8aa2d8', 0.2, '#38508a', '#11151f', 0.44, '#2e3654', '#161c30'],
+  [24.0, '#070b1c', '#18203c', '#141c32', '#1e2644', '#8aa2d8', 0.22, '#34487e', '#10141f', 0.42, '#2a3350', '#141a2c'],
 ].map((k) => ({
   h: k[0], skyTop: C(k[1]), skyHor: C(k[2]), fog: C(k[3]), sunFog: C(k[4]), sun: C(k[5]), sunI: k[6],
   hemiSky: C(k[7]), hemiGround: C(k[8]), hemiI: k[9], cloudLit: C(k[10]), cloudShade: C(k[11]),
 }));
 
 export const WEATHER = {
-  clear: { fog: 1.0, cover: 0.25, overcast: 0, rain: 0, wind: 0.45, vol: 1.0 },
+  clear: { fog: 1.0, cover: 0.36, overcast: 0, rain: 0, wind: 0.45, vol: 1.0 },
   hazy: { fog: 1.8, cover: 0.45, overcast: 0.15, rain: 0, wind: 0.5, vol: 1.4 },
   fog: { fog: 9.0, cover: 0.85, overcast: 0.55, rain: 0, wind: 0.25, vol: 2.2 },
   storm: { fog: 2.1, cover: 1.0, overcast: 0.9, rain: 1, wind: 1.0, vol: 0.4 },
@@ -129,15 +129,16 @@ export class TimeOfDay {
     // sun path (sunrise ~5:45, sunset ~20:15)
     const a = ((h - 5.75) / 14.5) * Math.PI;
     this.sunDir.set(Math.cos(a), Math.sin(a) * 0.9, 0.42).normalize();
-    // the moon rises in the east around 21:40 and climbs slowly; it sets mid-morning
-    const am = ((h - 21.7) / 13.0) * Math.PI;
+    // the moon rises in the east around 20:50 (so the walk home after the evening chores always has some moonlight) and
+    // climbs slowly; it sets mid-morning
+    const am = ((h - 20.85) / 13.5) * Math.PI;
     this.moonDir.set(Math.cos(am) * 0.9, Math.sin(am) * 0.75 - 0.02, -0.35).normalize();
 
     const c = this.sample(h);
     const sunUp = THREE.MathUtils.smoothstep(this.sunDir.y, -0.04, 0.06);
     // moonlight grows with altitude (dim and reddened air near the horizon), the disc fades in as it clears the horizon
     const moonRise = THREE.MathUtils.smoothstep(this.moonDir.y, -0.03, 0.08);
-    const moonUp = THREE.MathUtils.smoothstep(this.moonDir.y, 0.0, 0.45) * (1 - sunUp);
+    const moonUp = THREE.MathUtils.smoothstep(this.moonDir.y, -0.02, 0.32) * (1 - sunUp);
     const night = 1 - THREE.MathUtils.smoothstep(this.sunDir.y, -0.18, 0.02);
     ATMOS.uNight.value = night;
 
@@ -152,7 +153,7 @@ export class TimeOfDay {
     // which body lights the world
     const useMoon = this.sunDir.y < -0.02;
     const lightDir = useMoon ? this.moonDir : this.sunDir;
-    let li = useMoon ? 0.17 * moonUp : c.sunI * sunUp;
+    let li = useMoon ? 0.2 * moonUp : c.sunI * sunUp;
     li *= 1 - oc * 0.85;
     li *= 1 - this.indoor * 0.0;
     ATMOS.uSunDir.value.copy(this.sunDir.y > -0.25 ? this.sunDir : this.moonDir);
@@ -170,7 +171,7 @@ export class TimeOfDay {
 
     this.hemi.color.copy(c.hemiSky);
     this.hemi.groundColor.copy(c.hemiGround);
-    this.hemi.intensity = c.hemiI * 1.7 * (1 - night * 0.1) * (1 - oc * 0.2) * (1 - this.indoor * 0.25) * (1 - this.mine * 0.985) + this.lightningFlash * 1.4;
+    this.hemi.intensity = c.hemiI * 1.7 * (1 - night * 0.1) * (1 - oc * 0.2) * (1 - this.indoor * 0.5) * (1 - this.mine * 0.985) + this.lightningFlash * 1.4;
 
     ATMOS.uSkyTop.value.copy(c.skyTop);
     ATMOS.uSkyHorizon.value.copy(c.skyHor);
@@ -203,9 +204,15 @@ export class TimeOfDay {
     R.vol.uFalloff.value = 0.025;
     R.vol.uBase.value = camPos.y - 10;
     R.post.uExposure.value = 1.0 + night * 0.55;
-    R.post.uShadowTint.value.setRGB(0.012 - night * 0.004, 0.02 - night * 0.004, 0.045 + night * 0.005);
+    // night: the deepest shadows lift toward a cool skyglow blue, so path, meadow and buildings still read as shapes
+    R.post.uShadowTint.value.setRGB(0.012 + night * 0.004, 0.02 + night * 0.008, 0.045 + night * 0.03);
     R.post.uHighTint.value.setRGB(1.03 + golden * 0.03, 1.0, 0.95 - golden * 0.04);
-    R.post.uSaturation.value = 1.1 - oc * 0.25;
+    // midday (high sun) is graded calmer: less saturation, a little more contrast, cooler shadows, so the warm hours
+    // are the payoff and noon reads as a long, quiet working day rather than a postcard
+    const midday = THREE.MathUtils.smoothstep(this.sunDir.y, 0.3, 0.75);
+    R.post.uSaturation.value = 1.1 - oc * 0.25 - midday * 0.2;
+    R.post.uContrast.value = 1.04 + midday * 0.06;
+    R.post.uShadowTint.value.b += midday * 0.02; R.post.uShadowTint.value.g += midday * 0.006;
 
     // lightning
     this.lightningFlash = 0;
