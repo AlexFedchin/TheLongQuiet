@@ -8,33 +8,59 @@ import { densityAt } from './terrain.js';
 import { rockGeometry, rockMaterial } from './rocks.js';
 
 const C = (h) => new THREE.Color(h);
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---------------------------------------------------------------- geometry
-function pineGeometry({ H = 18, tiers = 8, rMax = 3.4, seg = 10, rng, far = false, colors }) {
+// Variants (so no forest edge is a row of clones): lean (the crown drifts sideways with height), broken (the top
+// fraction snapped off, a bare grey spike left), thin (tiers that grew sparse: smaller and ragged), asym (a crown
+// fuller on one side, like a tree that grew toward the light at a clearing's edge).
+function pineGeometry({ H = 18, tiers = 8, rMax = 3.4, seg = 10, rng, far = false, colors, lean = 0, broken = 0, thin = [], asym = 0 }) {
   const b = new GeoBuilder();
-  const trunkC = colors.trunk;
-  if (!far) b.cylAt(0.12 * H / 18, 0.32 * H / 18, H * 0.5, 6, 0, H * 0.25, 0, trunkC);
-  else b.cylAt(0.1, 0.3, H * 0.25, 4, 0, H * 0.125, 0, trunkC);
+  const trunkC = colors.trunk, trunkD = colors.trunk.clone().multiplyScalar(0.62);
+  const lx = (y) => lean * Math.pow(Math.max(0, y) / H, 2) * H * 0.12; // sideways drift of the axis at height y
+  const topH = H * (1 - broken);
+  if (!far) {
+    // trunk darker toward the base, flared into a few roots that run into the ground
+    const tg = new THREE.CylinderGeometry(0.12 * H / 18, 0.32 * H / 18, H * 0.5, 7, 4);
+    const tp = tg.attributes.position;
+    for (let i = 0; i < tp.count; i++) { const y = tp.getY(i) + H * 0.25; tp.setX(i, tp.getX(i) + lx(y)); }
+    b.addGeometry(tg, mat4(0, H * 0.25, 0), (x, y) => trunkD.clone().lerp(trunkC, Math.min(1, (y + H * 0.25) / (H * 0.3))));
+    tg.dispose();
+    const rr = 0.32 * H / 18;
+    for (let k = 0; k < 4; k++) {
+      const a = k * 1.57 + rng() * 0.8, L = rr * (2.2 + rng());
+      // cone tip outward and a little down (Rz turns +y to +x and down, Ry swings it round to the root's angle)
+      b.addGeometry(new THREE.ConeGeometry(rr * 0.55, L, 5), mat4(Math.cos(a) * L * 0.38, rr * 0.3, Math.sin(a) * L * 0.38, -a, 1, 1, 1, 0, -(Math.PI / 2 + 0.25)), trunkD);
+    }
+    if (broken > 0) { // the snapped top: a bare silver spike with a splintered end
+      b.addGeometry(new THREE.CylinderGeometry(0.03, 0.1 * H / 18, H * 0.2, 5), mat4(lx(topH), topH - H * 0.02, 0), C('#8a8478'));
+    }
+  } else b.cylAt(0.1, 0.3, H * 0.25, 4, 0, H * 0.125, 0, trunkC);
   const T = far ? 3 : tiers;
   const sg = far ? 6 : seg;
   const base = H * 0.16;
-  const span = H - base;
+  const span = topH - base;
+  const aDir = rng() * Math.PI * 2;
   for (let i = 0; i < T; i++) {
     const f = i / T;
     const y0 = base + span * f * 0.94;
     const th = span / T * (far ? 1.45 : 1.85);
-    const r = (rMax * Math.pow(1 - f, 0.95) + 0.35) * (0.92 + rng() * 0.16);
-    const apex = new THREE.Vector3((rng() - 0.5) * 0.15, y0 + th, (rng() - 0.5) * 0.15);
+    const sparse = !far && thin.includes(i);
+    let r = (rMax * Math.pow(1 - f * (1 - broken * 0.6), 0.95) + 0.35) * (0.92 + rng() * 0.16) * (sparse ? 0.62 : 1);
+    if (broken > 0 && i === T - 1) r *= 0.7; // the old top is gone: no neat point
+    const cx = lx(y0);
+    const apex = new THREE.Vector3(cx + (rng() - 0.5) * 0.15, y0 + th * (broken > 0 && i === T - 1 ? 0.45 : 1), (rng() - 0.5) * 0.15);
     const ring = [];
     const rot = rng() * Math.PI;
     for (let k = 0; k < sg * 2; k++) {
       const a = rot + (k / (sg * 2)) * Math.PI * 2;
       const outer = k % 2 === 0;
-      const rr = r * (outer ? 1 : 0.72) * (0.9 + rng() * 0.2);
-      const droop = outer ? -th * 0.18 : th * 0.04;
-      ring.push(new THREE.Vector3(Math.cos(a) * rr, y0 + droop + (rng() - 0.5) * 0.15, Math.sin(a) * rr));
+      const side = 1 + asym * Math.cos(a - aDir);
+      const rr = r * side * (outer ? 1 : 0.72) * (0.9 + rng() * (sparse ? 0.5 : 0.2));
+      const droop = outer ? -th * (sparse ? 0.3 : 0.18) : th * 0.04;
+      ring.push(new THREE.Vector3(cx + Math.cos(a) * rr, y0 + droop + (rng() - 0.5) * 0.15, Math.sin(a) * rr));
     }
-    const inner = new THREE.Vector3(0, y0 + th * 0.3, 0);
+    const inner = new THREE.Vector3(cx, y0 + th * 0.3, 0);
     const cTop = colors.top.clone().lerp(colors.tip, f * 0.6);
     const cEdge = colors.edge.clone().lerp(colors.tip, f * 0.3);
     const cUnder = colors.under;
@@ -220,54 +246,90 @@ function aspenGeometry(rng, far = false) {
       g.dispose();
     }
   }
-  const leafA = C('#c8b846'), leafB = C('#e0b648'), leafC = C('#9fae46');
-  const blobs = far ? 3 : 8;
-  for (let i = 0; i < blobs; i++) {
-    const r = (far ? 2.4 : 1.4 + rng() * 1.1);
-    const g = blobGeometry(r, far ? 0 : 1, rng, 0.28, 0.85);
-    const a = rng() * Math.PI * 2, d = far ? 0.6 : 0.6 + rng() * 1.4;
-    const y = H * (0.58 + (far ? i * 0.13 : rng() * 0.4));
-    const leaf = leafA.clone().lerp(rng() < 0.5 ? leafB : leafC, rng());
-    const center = new THREE.Vector3(Math.cos(a) * d + lean * 0.8, y, Math.sin(a) * d);
-    b.addGeometry(g, mat4(center.x, center.y, center.z, rng() * 6), (lx, ly, lz) => leaf.clone().multiplyScalar(0.72 + 0.4 * (ly / r * 0.5 + 0.5)), {
-      normalFn: (v, n) => { n.set(v.x, (v.y - H * 0.72) * 0.8, v.z).normalize(); },
-      uv: [0.004, 0.998], // plain white corner of the bark texture
-    });
-    g.dispose();
+  // the crown: many small leafy lumps around a few clusters (not a handful of big faceted blobs, whose flat faces
+  // self-shadowed into hard light/dark facets). Shaded softly around the crown's centre like the conifers.
+  const leafA = C('#b8ae48'), leafB = C('#cfac4c'), leafC = C('#93a046');
+  const clusters = far ? 3 : 6, per = far ? 1 : 5;
+  const crownC = new THREE.Vector3(lean * 0.8, H * 0.74, 0);
+  for (let i = 0; i < clusters; i++) {
+    const a = rng() * Math.PI * 2, d = far ? 0.6 : 0.5 + rng() * 1.3;
+    const cy = H * (0.6 + (far ? i * 0.13 : rng() * 0.36));
+    const cc = new THREE.Vector3(Math.cos(a) * d + lean * 0.8, cy, Math.sin(a) * d);
+    for (let j = 0; j < per; j++) {
+      const r = far ? 2.4 : 0.75 + rng() * 0.6;
+      const g = blobGeometry(r, 1, rng, far ? 0.2 : 0.16, 0.85);
+      const o = far ? new THREE.Vector3() : new THREE.Vector3((rng() - 0.5) * 1.6, (rng() - 0.4) * 1.1, (rng() - 0.5) * 1.6);
+      const center = cc.clone().add(o);
+      const leaf = leafA.clone().lerp(rng() < 0.5 ? leafB : leafC, rng());
+      const lift = 0.78 + 0.32 * THREE.MathUtils.clamp((center.y - H * 0.6) / (H * 0.35), 0, 1); // sunlit top, shaded inner bottom
+      b.addGeometry(g, mat4(center.x, center.y, center.z, rng() * 6), (lx, ly) => leaf.clone().multiplyScalar(lift * (0.85 + 0.2 * (ly / r * 0.5 + 0.5))), {
+        normalFn: (v, n) => { n.set(v.x - crownC.x, (v.y - crownC.y) * 0.8, v.z - crownC.z).normalize(); },
+        uv: [0.004, 0.998], // plain white corner of the bark texture
+      });
+      g.dispose();
+    }
   }
   return b.build();
 }
 
+// A dead standing tree: the bark half gone (silver wood showing in bands), a splintered top, tapering dead branches,
+// some snapped short, a few hanging. Burnt ones are charred black low down, weathered grey higher up.
 function snagGeometry(rng, burnt = false) {
   const b = new GeoBuilder();
   const H = burnt ? 11 : 15;
-  const c = burnt ? C('#221c19') : C('#8c8276');
-  const c2 = burnt ? C('#3a2e28') : C('#a59a8a');
-  b.addGeometry(new THREE.CylinderGeometry(0.06, 0.3, H, 6), mat4(0, H / 2, 0), (x, y) => (y > 0 ? c2 : c));
-  const n = burnt ? 6 : 9;
+  const silver = C('#9a9284'), bark = C('#5a4636'), char = C('#1c1714'), ash = C('#4a4038');
+  const colAt = (y) => {
+    const f = y / H;
+    if (burnt) return char.clone().lerp(ash, THREE.MathUtils.smoothstep(f, 0.25, 0.85));
+    const band = Math.sin(y * 2.3 + Math.sin(y * 0.7) * 2) > 0.2; // peeled bands
+    return (band ? silver : bark).clone().multiplyScalar(0.85 + f * 0.25);
+  };
+  const tg = new THREE.CylinderGeometry(0.07, 0.3, H, 7, 8);
+  const tp = tg.attributes.position;
+  const lean = (rng() - 0.5) * 0.4;
+  for (let i = 0; i < tp.count; i++) { const y = tp.getY(i) + H / 2; tp.setX(i, tp.getX(i) + lean * (y / H) ** 2 * 1.5); }
+  b.addGeometry(tg, mat4(0, H / 2, 0), (x, y) => colAt(y + H / 2));
+  tg.dispose();
+  // splintered top: three thin shards
+  for (let k = 0; k < 3; k++) { const a = k * 2.1 + rng(); b.beam(V3(lean * 1.5, H - 0.1, 0), V3(lean * 1.5 + Math.cos(a) * 0.05, H + 0.4 + rng() * 0.6, Math.sin(a) * 0.05), 0.05, colAt(H), null, 3); }
+  // root flare
+  for (let k = 0; k < 4; k++) { const a = k * 1.57 + rng() * 0.6; b.addGeometry(new THREE.ConeGeometry(0.16, 0.9, 5), mat4(Math.cos(a) * 0.32, 0.12, Math.sin(a) * 0.32, -a, 1, 1, 1, 0, -(Math.PI / 2 + 0.3)), colAt(0)); }
+  const n = burnt ? 7 : 11;
   for (let i = 0; i < n; i++) {
-    const y = H * (0.3 + rng() * 0.6);
+    const y = H * (0.28 + rng() * 0.62);
     const a = rng() * Math.PI * 2;
-    const L = (1 - y / H) * 2.6 + 0.4;
-    const s = new THREE.Vector3(0, y, 0);
-    const e = new THREE.Vector3(Math.cos(a) * L, y + L * (burnt ? 0.5 : -0.1 + rng() * 0.4), Math.sin(a) * L);
-    b.beam(s, e, 0.07, c, null, 4);
+    const snapped = rng() < 0.4, hang = !burnt && rng() < 0.2;
+    const L = ((1 - y / H) * 2.6 + 0.4) * (snapped ? 0.3 : 1);
+    const sx = lean * (y / H) ** 2 * 1.5;
+    const dir = new THREE.Vector3(Math.cos(a), hang ? -0.7 : burnt ? 0.45 : -0.05 + rng() * 0.35, Math.sin(a)).normalize();
+    const g = new THREE.CylinderGeometry(0.012, 0.055, L, 4, 1);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    b.addGeometry(g, new THREE.Matrix4().compose(new THREE.Vector3(sx, y, 0).addScaledVector(dir, L / 2), q, new THREE.Vector3(1, 1, 1)), colAt(y));
+    g.dispose();
   }
   return b.build();
 }
 
 function bushGeometry(rng, kind) {
+  // a shrub as a mound of many small leafy lumps (a lumpy, broken outline) with a few bare twigs poking out
   const b = new GeoBuilder();
-  const base = kind === 0 ? C('#4e6230') : kind === 1 ? C('#6b7a34') : C('#7a5a3a');
-  for (let i = 0; i < 4; i++) {
-    const r = 0.5 + rng() * 0.45;
-    const g = blobGeometry(r, 1, rng, 0.3, 0.75);
-    const a = rng() * 6.28, d = rng() * 0.6;
-    const cc = base.clone().multiplyScalar(0.85 + rng() * 0.3);
-    b.addGeometry(g, mat4(Math.cos(a) * d, r * 0.55, Math.sin(a) * d), (x, y) => cc.clone().multiplyScalar(0.75 + 0.35 * (y / r * 0.5 + 0.5)), {
-      normalFn: (v, n) => { n.set(v.x, v.y - 0.2, v.z).normalize(); },
+  const base = kind === 0 ? C('#4a5c30') : kind === 1 ? C('#64703a') : C('#7a5a3a');
+  const twig = C('#4a3a2c');
+  const n = 11;
+  for (let i = 0; i < n; i++) {
+    const a = rng() * 6.28, d = Math.pow(rng(), 0.7) * 0.75;
+    const r = 0.24 + rng() * 0.26 * (1 - d * 0.5);
+    const y = 0.25 + (1 - d) * 0.45 + rng() * 0.15;
+    const g = blobGeometry(r, 1, rng, 0.22, 0.8);
+    const cc = base.clone().multiplyScalar(0.8 + rng() * 0.32);
+    b.addGeometry(g, mat4(Math.cos(a) * d, y, Math.sin(a) * d, rng() * 6), (x, yy) => cc.clone().multiplyScalar(0.72 + 0.4 * (yy / r * 0.5 + 0.5) * (0.6 + y * 0.6)), {
+      normalFn: (v, nn) => { nn.set(v.x, v.y - 0.15, v.z).normalize(); },
     });
     g.dispose();
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = rng() * 6.28, s0 = new THREE.Vector3(Math.cos(a) * 0.15, 0.05, Math.sin(a) * 0.15);
+    b.beam(s0, new THREE.Vector3(Math.cos(a) * (0.7 + rng() * 0.4), 0.7 + rng() * 0.6, Math.sin(a) * (0.7 + rng() * 0.4)), 0.025, twig, null, 3);
   }
   return b.build();
 }
@@ -332,6 +394,12 @@ export function vegetationMaterial({ height = 18, sway = 0.6, flutter = 0, map =
 
 // ---------------------------------------------------------------- placement
 const CHUNK = 100;
+// which shape of a species stands here: the plain tree most often, the leaners, sparse and broken ones among them
+function variantOf(sp, r) {
+  if (sp === 'fir') return r < 0.42 ? 'fir' : r < 0.68 ? 'fir2' : r < 0.9 ? 'fir4' : 'fir3';
+  if (sp === 'spruce') return r < 0.55 ? 'spruce' : r < 0.85 ? 'spruce2' : 'spruce3';
+  return sp;
+}
 
 export function createVegetation(colliders, quality = 'high') {
   const rng = makeRng(4242);
@@ -347,6 +415,11 @@ export function createVegetation(colliders, quality = 'high') {
   const species = {
     fir: { near: pineGeometry({ H: 18, tiers: 8, rMax: 3.6, rng, colors: firC }), far: pineGeometry({ H: 18, rMax: 3.6, rng, far: true, colors: firC }), mat: vegetationMaterial({ height: 18, sway: 0.5, map: needleTexture(), alphaTest: 0.5 }), r: 0.42 },
     spruce: { near: pineGeometry({ H: 20, tiers: 10, rMax: 2.7, seg: 9, rng, colors: spruceC }), far: pineGeometry({ H: 20, rMax: 2.7, rng, far: true, colors: spruceC }), mat: vegetationMaterial({ height: 20, sway: 0.45, map: needleTexture(), alphaTest: 0.5 }), r: 0.4 },
+    fir2: { near: pineGeometry({ H: 18, tiers: 8, rMax: 3.6, rng, colors: firC, lean: 1, thin: [2, 5], asym: 0.25 }), far: pineGeometry({ H: 18, rMax: 3.6, rng, far: true, colors: firC, lean: 1, thin: [2, 5], asym: 0.25 }), mat: vegetationMaterial({ height: 18, sway: 0.5, map: needleTexture(), alphaTest: 0.5 }), r: 0.42 },
+    fir3: { near: pineGeometry({ H: 18, tiers: 8, rMax: 3.6, rng, colors: firC, broken: 0.22, thin: [3], asym: 0.15 }), far: pineGeometry({ H: 18, rMax: 3.6, rng, far: true, colors: firC, broken: 0.22, thin: [3], asym: 0.15 }), mat: vegetationMaterial({ height: 18, sway: 0.5, map: needleTexture(), alphaTest: 0.5 }), r: 0.42 },
+    fir4: { near: pineGeometry({ H: 18, tiers: 8, rMax: 3.6, rng, colors: firC, asym: 0.45, thin: [1, 4], lean: -0.6 }), far: pineGeometry({ H: 18, rMax: 3.6, rng, far: true, colors: firC, asym: 0.45, thin: [1, 4], lean: -0.6 }), mat: vegetationMaterial({ height: 18, sway: 0.5, map: needleTexture(), alphaTest: 0.5 }), r: 0.42 },
+    spruce2: { near: pineGeometry({ H: 20, tiers: 10, rMax: 2.7, seg: 9, rng, colors: spruceC, lean: -0.8, thin: [3, 6], asym: 0.2 }), far: pineGeometry({ H: 20, rMax: 2.7, rng, far: true, colors: spruceC, lean: -0.8, thin: [3, 6], asym: 0.2 }), mat: vegetationMaterial({ height: 20, sway: 0.45, map: needleTexture(), alphaTest: 0.5 }), r: 0.4 },
+    spruce3: { near: pineGeometry({ H: 20, tiers: 10, rMax: 2.7, seg: 9, rng, colors: spruceC, broken: 0.15, asym: 0.3 }), far: pineGeometry({ H: 20, rMax: 2.7, rng, far: true, colors: spruceC, broken: 0.15, asym: 0.3 }), mat: vegetationMaterial({ height: 20, sway: 0.45, map: needleTexture(), alphaTest: 0.5 }), r: 0.4 },
     young: { near: pineGeometry({ H: 6, tiers: 5, rMax: 1.9, seg: 8, rng, colors: youngC }), far: pineGeometry({ H: 6, rMax: 1.9, rng, far: true, colors: youngC }), mat: vegetationMaterial({ height: 6, sway: 0.25, push: 0.45, map: needleTexture(), alphaTest: 0.5 }), r: 0.18 },
     aspen: { near: aspenGeometry(rng), far: aspenGeometry(rng, true), mat: vegetationMaterial({ height: 13, sway: 0.55, flutter: 0.05, map: birchBarkTexture() }), r: 0.22 },
     snag: { near: snagGeometry(rng), far: snagGeometry(rng), mat: vegetationMaterial({ height: 15, sway: 0.08 }), r: 0.3 },
@@ -410,7 +483,7 @@ export function createVegetation(colliders, quality = 'high') {
       if (r > d * 0.92) {
         // occasional lone tree in meadows
         if (d < 0.2 && r < 0.004 && meadowAt(x, z) > 0.5 && pathAt(x, z).d > 6 && waterLevelAt(x, z) < -1e8) {
-          push('fir', x, z, 0.9 + rng() * 0.4, rng() * 6.28, null);
+          push(variantOf('fir', rng()), x, z, 0.9 + rng() * 0.4, rng() * 6.28, null);
           colliders.addCircle(x, z, 0.45);
         }
         continue;
@@ -422,7 +495,9 @@ export function createVegetation(colliders, quality = 'high') {
       else if (q < 0.03) sp = 'snag';
       else if (q < 0.2 || d < 0.35) sp = rng() < 0.6 ? 'young' : 'fir';
       else sp = rng() < 0.62 ? 'fir' : 'spruce';
-      let s = sp === 'young' ? 0.6 + rng() * 0.8 : 0.7 + rng() * 0.55;
+      sp = variantOf(sp, rng());
+      // a wider spread of sizes: mostly mid-aged trees, some old giants, some thin poles
+      let s = sp === 'young' ? 0.6 + rng() * 0.8 : 0.55 + Math.pow(rng(), 1.3) * 0.9;
       const t = rng();
       tint.setRGB(0.88 + t * 0.2, 0.9 + rng() * 0.16, 0.86 + (1 - t) * 0.18);
       push(sp, x, z, s, rng() * 6.28, tint.clone());

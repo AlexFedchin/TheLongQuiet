@@ -1084,12 +1084,19 @@ export function buildHomestead(ctx) {
       ends.push(m2, m1.clone().lerp(m2, 0.4).add(V(0, 0.3, 0)));
     }
     ends.push(t2.clone().add(V(0.1, 1.6, 0.05)));
+    const crown = t2.clone().add(V(0, 1.1, 0)); // leaves shade softly around the crown's centre, not facet by facet
     ends.forEach((e, i) => {
       const r = i === ends.length - 1 ? 1.3 : 0.75 + ((i * 7) % 4) * 0.12;
-      b.addGeometry(blobGeometry(r, 1, rng, 0.28, 0.72), mat4(e.x, e.y + 0.15, e.z, rng() * 3), leafC[i % 3]);
+      for (let j = 0; j < 4; j++) { // each leafy mass a clump of smaller lumps (a broken outline)
+        const rr = r * (0.5 + rng() * 0.25), o = V((rng() - 0.5) * r, (rng() - 0.3) * r * 0.6, (rng() - 0.5) * r);
+        const lc = leafC[(i + j) % 3].clone().multiplyScalar(0.85 + rng() * 0.25);
+        b.addGeometry(blobGeometry(rr, 1, rng, 0.16, 0.8), mat4(e.x + o.x, e.y + 0.15 + o.y, e.z + o.z, rng() * 3), lc, {
+          normalFn: (v, n) => { n.set(v.x - crown.x, (v.y - crown.y) * 0.85, v.z - crown.z).normalize(); },
+        });
+      }
       for (let j = 0; j < 4; j++) {
         const th = rng() * 6.28, ph = 1.2 + rng() * 1.2, d = V(Math.sin(ph) * Math.cos(th), Math.cos(ph) * 0.72, Math.sin(ph) * Math.sin(th));
-        const q = e.clone().add(V(0, 0.15, 0)).addScaledVector(d, r * 0.93);
+        const q = e.clone().add(V(0, 0.15, 0)).addScaledVector(d, r * 0.72);
         b.addGeometry(new THREE.SphereGeometry(0.065, 6, 5), mat4(q.x, q.y, q.z), j % 3 ? appleR : appleY);
       }
     });

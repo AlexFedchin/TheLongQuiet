@@ -343,6 +343,7 @@ export function createGroundTextures() {
     const hd = W.height[Math.max(0, j - 1) * n + i], hu = W.height[Math.min(n - 1, j + 1) * n + i];
     const slope = Math.hypot(hl - hr, hd - hu) / (4 * GRID.cell);
     let g = clamp(meadow * 1.0 + (1 - fd) * 0.7 + 0.25, 0, 1);
+    g *= 1 - smoothstep(0.62, 0.92, fd) * (1 - meadow) * 0.75; // under a closed canopy: needle duff and ferns, little grass
     g *= 1 - p.mask * 0.95;
     g *= smoothstep(1.0, 0.55, slope);
     g *= smoothstep(0, 0.5, h - (wl > -1e9 ? wl : -1e9));
