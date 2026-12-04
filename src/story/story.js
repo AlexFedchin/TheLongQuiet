@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CHAPTERS, NOTES, REPORTS, PROLOGUE, EPILOGUE, RELAY_STEPS, DAY_DATES } from './script.js';
-import { POI } from '../world/layout.js';
+import { POI, MINE, insideMine } from '../world/layout.js';
 
 import { wait as sleep, TIMING } from '../engine/timing.js';
 import { log } from '../log.js';
@@ -36,7 +36,9 @@ const OBJ = {
   bearings: { t: 'At nine, take bearings on the voice from the base radio', target: 'cabin' },
   mine: { t: 'Get to the Kestrel Mine', target: 'mine' },
   findJune: { t: 'Find June', target: 'mine' },
-  walkout: { t: 'Walk out into the morning', target: null },
+  deck: { t: 'Turn off the tape deck', target: 'mine' },
+  haul: { t: 'Pull June up', target: 'mine' },
+  walkout: { t: 'Walk down the ridge trail to Relay A and shut it down', target: 'repeaterA' },
 };
 
 function defaultState() {
@@ -76,7 +78,8 @@ export class Story {
     if (!o || !o.target) return null;
     const p = POI[o.target];
     if (o.target.startsWith('repeater') || o.target === 'damHouse') return p.relay || p;
-    if (o.target === 'mine' && this.s.phase === 'inMine') return POI.mine.den;
+    if (o.target === 'mine' && (this.s.phase === 'inMine' || this.s.phase === 'shutdown')) return POI.mine.den;
+    if (o.target === 'mine' && this.s.phase === 'haul') return POI.mine.shaftPos;
     return p;
   }
 
@@ -149,9 +152,12 @@ export class Story {
     const day5 = s.day === 5;
     for (const id of ['lantern_june', 'june_radio']) if (d[id]) d[id].visible = day5;
     g.world.lanternsOn = day5;
-    for (const id of ['final_tape', 'daniel', 'drawings', 'shaft', 'tape_shelf']) g.setInteractEnabled(id, day5);
+    for (const id of ['final_tape', 'daniel', 'drawings', 'shaft', 'tape_shelf', 'lily_diary']) g.setInteractEnabled(id, day5);
     g.setInteractEnabled('lily_drawing', !s.notes.includes('lily_drawing'));
-    g.world.towerLight = !(s.phase === 'dawn' || s.phase === 'ending');
+    // the lookout lamp: off at dawn if June walked out with Sam; burning on, with nobody to put it out, if she didn't
+    g.world.towerLight = !(s.phase === 'dawn' || s.phase === 'ending') || s.flags.ending === 'dark';
+    const lampA = g.world.dynamic.lamp_A;
+    if (lampA && s.flags.networkOff) lampA.material.color.setRGB(0.15, 0.12, 0.1);
     g.player.hasFlashlight = s.inv.flashlight;
     if (!s.inv.flashlight) g.player.setFlashlight(false);
     g.ui.setHasMap(s.inv.map);
@@ -276,10 +282,10 @@ export class Story {
     await this.say([
       { s: 'N', t: 'The base radio. Someone\'s on it.' },
       { s: 'J', t: 'Sam... Sam, are you there...', radio: 'weak' },
-      { s: 'J', t: 'I found it. It\'s a tape deck. A tape deck and a car battery and a kitchen timer. That\'s all it ever was. That\'s all.', radio: 'weak' },
-      { s: 'J', t: 'He\'s here, Sam. He\'s been sitting here this whole time. In his good coat.', radio: 'weak' },
-      { s: 'J', t: 'There\'s a shaft. There\'s a rope. She\'s down there. I know she is.', radio: 'weak' },
-      { s: 'J', t: 'I\'m going down to get her.', radio: 'weak' },
+      { s: 'J', t: this.s.flags.promisedMorning ? 'I said I\'d wait for you. I\'m sorry. I couldn\'t.' : 'I\'m at the mine. I couldn\'t wait for the light.', radio: 'weak' },
+      { s: 'J', t: 'There\'s a room at the end of the tunnel. His things. All of his things.', radio: 'weak' },
+      { s: 'J', t: 'And something\'s playing. His voice. It\'s coming from right here, Sam. Right in front of me.', radio: 'weak' },
+      { s: 'J', t: 'I have to look.', radio: 'weak' },
       { choice: [
         { t: 'June! June, wait for me!' },
         { t: 'June, don\'t. Please. I\'m coming.' },
@@ -336,24 +342,24 @@ export class Story {
         { s: 'N', t: 'Nothing.' },
       ]));
       if (s.phase === 'toMine' && near('mine', 14) && once('mineArrive')) this.run(() => this.d5Arrive());
+      if (s.phase === 'inMine' && insideMine(p.x, p.z) && MINE.mouth.z - p.z > 17 && MINE.mouth.z - p.z < 34 && once('mineDark')) this.run(() => this.mineDark());
       if (s.phase === 'inMine' && POI.mine.den && Math.hypot(p.x - POI.mine.den.x, p.z - POI.mine.den.z) < 7 && once('den')) this.run(() => this.say([
-        { s: 'N', t: 'Candles. Drawings. Shelves of tapes.' },
-        { s: 'N', t: 'And someone sitting very still in a chair.' },
+        { s: 'N', t: 'Candles, burned down. Drawings. Shelves and shelves of tapes.' },
+        { s: 'N', t: 'And a chair at the end of the table, with someone in it.' },
       ]));
-      if (s.phase === 'dawn') {
-        this.dawnT = (this.dawnT || 0) + dt;
-        const m = POI.mine;
-        if ((this.dawnT > 50 || Math.hypot(p.x - m.x, p.z - m.z) > 45) && once('end')) this.run(() => this.ending());
-      }
     }
   }
 
   // ------------------------------------------------------------------ interactions
   prompt(id) {
     const s = this.s;
+    if (id === 'repeater_A' && s.phase === 'dawn') return s.flags.networkOff ? { label: 'Relay A — off', disabled: true } : { label: 'Shut down Relay A', hold: 2 };
+    if (id === 'final_tape' && s.phase === 'shutdown') return { label: 'Disconnect the battery', hold: 1.8 };
+    if (id === 'shaft' && s.phase === 'haul') return { label: 'Haul the rope', hold: 6 };
+    if (id === 'lily_diary') return { label: s.lily.includes(5) ? 'Open the diary with the little brass key' : 'Look at the little diary' };
     if (id.startsWith('repeater_')) {
       const k = id.slice(-1);
-      if (s.relays[k]) return { label: `Relay ${k} — working`, disabled: true };
+      if (s.relays[k]) return { label: `Relay ${k} — ${s.flags.networkOff ? 'off' : 'working'}`, disabled: true };
       if (!this.relayToday(k)) return { label: `Relay ${k} — not today`, disabled: true };
       const st = s.rsteps[k] || 0;
       if (st === 0) return { label: `Relay ${k} — check the battery bank first`, disabled: true };
@@ -424,8 +430,9 @@ export class Story {
       case 5:
         if (ph === 'start' || ph === 'toMine') return W(2.6, 3.6);
         if (ph === 'inMine') return W(3.6, 4.6);
-        if (ph === 'dawn') return W(5.55, 6.6);
-        if (ph === 'ending') return W(5.55, 6.6);
+        if (ph === 'shutdown' || ph === 'haul') return W(4.2, 4.9);
+        if (ph === 'dawn') return W(5.55, 7.6);
+        if (ph === 'ending') return W(5.55, 7.6);
         break;
     }
     return /^(sleep|evening)/.test(ph) ? evening : null;
@@ -454,6 +461,7 @@ export class Story {
     const g = this.g, s = this.s;
     if (NOTES[id] && !id.startsWith('final')) {
       if (id === 'lily_drawing') { this.run(() => this.findDrawing()); return; }
+      if (id === 'lily_diary') { this.run(() => this.readDiary()); return; }
       if (id === 'circled_map') { this.run(() => this.readCircledMap()); return; }
       if (id === 'records_box') { this.run(() => this.readRecords()); return; }
       if (id === 'logbook') { this.run(() => this.readLogbook()); return; }
@@ -465,15 +473,17 @@ export class Story {
     if (id === 'truck') { this.addNote('unsent_letter'); g.ui.showNote(NOTES.unsent_letter); return; }
     if (this.onSideInteract(id)) return;
     if (id.startsWith('pickup_')) { this.pickup(id.replace('pickup_', '')); return; }
+    if (id === 'repeater_A' && s.phase === 'dawn') { this.run(() => this.shutdownRelayA()); return; }
     if (id.startsWith('repeater_')) { this.run(() => this.relayStep(id.slice(-1))); return; }
     if (id.startsWith('relaybatt_')) { this.run(() => this.relayStep(id.slice(-1), 'batt')); return; }
     if (id === 'bed') { this.trySleep(); return; }
     if (id === 'radio_base') { this.run(() => this.baseRadio()); return; }
     if (id === 'viewer') { g.useViewer(); if (s.day === 4 && !s.flags.viewer4) { s.flags.viewer4 = true; this.run(() => this.d4Viewer()); } return; }
     if (id === 'final_tape') { this.run(() => this.playFinalTape()); return; }
-    if (id === 'daniel') { this.remark([{ s: 'N', t: 'A wool coat. A hat. Hands folded in his lap like he\'s waiting for a bus.' }, { s: 'T', t: 'He\'s been here a long time. Since the fall of 1980, I\'d guess. Waiting.' }]); return; }
+    if (id === 'daniel') { this.run(() => this.seeDaniel()); return; }
+    if (id === 'lily_diary') { this.run(() => this.readDiary()); return; }
     if (id === 'drawings') { this.remark([{ s: 'N', t: 'Crayon drawings, dozens of them. Towers. Trees. A big stick figure holding a small one\'s hand.' }, { s: 'N', t: 'Some of them are newer. Drawn by an adult, trying to draw like a child.' }]); return; }
-    if (id === 'shaft') { this.run(() => this.atShaft()); return; }
+    if (id === 'shaft') { this.run(() => (s.phase === 'haul' ? this.haulUp() : this.atShaft())); return; }
     if (REPORTS[id]) this.onReport(id);
   }
 
@@ -1017,11 +1027,68 @@ export class Story {
     g.audio.cue('uneasy');
   }
 
+  // Halfway down the adit the flashlight dies; in the dark, from deeper in, his voice. Then it stutters back on.
+  async mineDark() {
+    const g = this.g;
+    g.flashDead = true;
+    g.audio.play('flashlight', { gain: 0.4, rate: 0.8 });
+    await sleep(0.8);
+    await this.say([{ s: 'N', t: 'The flashlight dies.' }]);
+    await sleep(1.4);
+    g.audio.setStatic(0.35, 0.4);
+    await this.say([{ s: 'D', t: '...thirty-nine... forty... ready or not, Lil...', radio: 'tape' }]);
+    g.audio.setStatic(0, 1.2);
+    await sleep(0.8);
+    g.flashDead = false;
+    g.flashStutter = 1.6;
+    await sleep(1);
+    await this.say([{ s: 'N', t: 'It stutters back on. The rails run on ahead of me, into the dark. Follow the rails.' }]);
+  }
+
+  async seeDaniel() {
+    const s = this.s;
+    if (s.flags.sawDaniel) {
+      this.remark([{ s: 'N', t: 'A wool coat. A hat. Hands folded in his lap like he\'s waiting for a bus.' }, { s: 'T', t: 'He\'s been here a long time. Since the fall of 1980, I\'d guess. Waiting.' }]);
+      return;
+    }
+    s.flags.sawDaniel = true;
+    this.g.audio.cue('sting');
+    await this.say([
+      { s: 'N', t: 'A man in a wool coat and a hat, sitting very straight, hands folded in his lap. He has been here a long, long time.' },
+      { s: 'N', t: 'A wedding ring, loose on the bone of his finger.' },
+      { s: 'T', t: 'Daniel.' },
+      { s: 'T', t: 'You never left her. Did you.' },
+    ]);
+  }
+
+  async readDiary() {
+    const g = this.g, s = this.s;
+    if (!s.lily.includes(5)) {
+      this.remark([{ s: 'N', t: 'A little red diary with stickers on the cover and a brass clasp. Locked. The keyhole is tiny, the kind for a toy key.' }]);
+      return;
+    }
+    const first = !s.notes.includes('lily_diary');
+    if (first) await this.say([{ s: 'N', t: 'The little brass key from her chimney tin. It turns.' }]);
+    this.addNote('lily_diary');
+    await g.ui.showNote(NOTES.lily_diary);
+    if (!first || s.flags.diaryRead) return;
+    s.flags.diaryRead = true;
+    await this.say([
+      { s: 'N', t: '"If I get lost I will count to 40 and stay put."' },
+      { s: 'T', t: 'He\'s been counting to forty for her. Every night. For nine years.' },
+    ]);
+  }
+
   async playFinalTape() {
     const g = this.g, s = this.s;
+    if (s.phase === 'shutdown') { await this.shutDeck(); return; }
     if (s.flags.tapePlayed) { this.remark([{ s: 'T', t: 'I can\'t listen to it again.' }]); return; }
     s.flags.tapePlayed = true;
     g.player.moveEnabled = false;
+    await this.say([
+      { s: 'N', t: 'A reel-to-reel deck, wired to a car battery and a kitchen timer. That\'s all the voice ever was.' },
+      { s: 'N', t: 'A cassette sits in the spare deck beside it. On the label, in pencil: FOR JUNIE.' },
+    ]);
     g.audio.play('tape_button', { gain: 0.6 });
     await sleep(0.4);
     g.audio.setStatic(0.35, 0.5);
@@ -1043,9 +1110,17 @@ export class Story {
     await this.say([{ s: 'N', t: 'The tape runs out. The deck clicks off.' }]);
   }
 
+  // How much June has come to trust Sam: the trust earned in conversation, plus what he chose to share and promise.
+  trustScore() {
+    const s = this.s, f = s.flags;
+    return s.trust + (f.toldDrawing ? 1 : 0) + (f.confronted3 ? 1 : 0) + (f.called3 ? 1 : 0) + (f.toldTreasure ? 2 : 0)
+      + (f.promisedMorning ? 2 : 0) + (s.lily.length === 5 ? 1 : 0) - (f.lied3 ? 2 : 0);
+  }
+
   async atShaft() {
     const g = this.g, s = this.s;
-    if (s.flags.shaftDone) return;
+    if (s.phase === 'haul') return; // the rope is hauled with a hold (see onInteract)
+    if (s.flags.shaftDone) { this.remark([{ s: 'N', t: 'The rope hangs down into the black.' }]); return; }
     await this.say([
       { s: 'N', t: 'A rope, tied off on the old headframe, running straight down into the black. It\'s taut.' },
       { s: 'N', t: 'June\'s radio is lying at the edge. Hissing.' },
@@ -1062,20 +1137,92 @@ export class Story {
     await this.say([
       { s: 'J', t: '...Sam?', radio: 'weak' },
       { s: 'J', t: 'I\'ve got her. I\'ve got her, Sam. She\'s so small.', radio: 'weak' },
+    ]);
+    // Lily's treasures go down the rope to her
+    if (s.lily.length) {
+      await this.say([{ choice: [{ t: `[Tie Lily's ${s.lily.length === 1 ? 'tin' : 'tins'} into your bandana and lower ${s.lily.length === 1 ? 'it' : 'them'} down the rope]` }, { t: '[Keep them]' }] }]);
+      if (g.dlg.lastChoice === 0) {
+        s.flags.leftTreasures = true;
+        g.audio.play('cloth', { gain: 0.4 });
+        await this.say([
+          { s: 'N', t: 'They slide down into the dark, clinking on the rock.' },
+          { s: 'J', t: '...What is —', radio: 'weak', pause: 2 },
+          ...(s.lily.length === 5
+            ? [{ s: 'J', t: 'Her marble. Her feather. Her tooth... All five. Nobody ever found all five.', radio: 'weak' }, { s: 'J', t: 'She\'d have let you in the club, Sam.', radio: 'weak' }]
+            : [{ s: 'J', t: 'Her tins. She kept these all over the basin. Oh, Lil.', radio: 'weak' }]),
+        ]);
+      }
+    }
+    const score = this.trustScore();
+    await this.say([
       { choice: [
         { t: 'June, come up. Please. I\'ll pull you up.' },
         { t: 'Stay with me. Keep talking to me.' },
         { t: '...', silent: true },
       ], timeout: 16 },
-      { s: 'J', t: 'It\'s quiet down here. It\'s so quiet.', radio: 'weak', pause: 1 },
-      { s: 'J', t: 'You know what she used to call this basin? The long quiet. Because you could hear everything and nothing at the same time.', radio: 'weak' },
-      { s: 'J', t: 'Don\'t come down, Sam. Go home. Turn the relays off for me. Let him rest.', radio: 'weak' },
-      { s: 'J', t: 'Goodnight, Kestrel.', radio: 'weak', pause: 2 },
     ]);
-    g.audio.setStatic(0, 3);
-    await sleep(2);
-    await this.say([{ s: 'N', t: 'The rope goes slack.' }]);
+    const pick = g.dlg.lastChoice;
+    const light = pick === 0 && score >= 7;
+    s.flags.ending = light ? 'light' : 'dark';
+    log('STORY', `the shaft: choice ${pick + 1}, trust ${score} -> ${s.flags.ending} ending`, { trust: s.trust, flags: Object.keys(s.flags).join(',') });
+    const lastWords = [
+      ...(s.flags.promisedMorning ? [{ s: 'J', t: 'I\'m sorry I didn\'t wait for you. You\'d have come. I know you would have.', radio: 'weak', pause: 0.8 }] : []),
+      ...(s.flags.confronted3 ? [{ s: 'J', t: 'You always asked the right questions, Sam. Even when I didn\'t want you to.', radio: 'weak' }] : []),
+    ];
+    if (light) {
+      await this.say([
+        { s: 'J', t: '...', radio: 'weak', pause: 2 },
+        { s: 'J', t: 'I\'m so tired, Sam.', radio: 'weak' },
+        ...lastWords,
+        { s: 'J', t: 'Okay. Okay. Turn off the tape first. I can\'t listen to him anymore. Then pull us up.', radio: 'weak' },
+      ]);
+      g.audio.setStatic(0.08, 2);
+      s.phase = 'shutdown';
+      this.setObjective('deck');
+    } else {
+      await this.say([
+        ...(pick === 0 ? [{ s: 'J', t: 'I can\'t, Sam. I can\'t leave her down here again.', radio: 'weak', pause: 1 }] : []),
+        ...(pick === 1 ? [{ s: 'J', t: 'I\'m here. I\'m right here. Just a little longer.', radio: 'weak', pause: 1 }] : []),
+        ...lastWords,
+        { s: 'J', t: 'It\'s quiet down here. It\'s so quiet.', radio: 'weak', pause: 1 },
+        { s: 'J', t: 'You know what she used to call this basin? The long quiet. Because you could hear everything and nothing at the same time.', radio: 'weak' },
+        { s: 'J', t: 'Don\'t come down, Sam. Go home. Turn it off for me — the tape, and then Alfred. He carries all the others. Let him rest.', radio: 'weak' },
+        { s: 'J', t: 'Goodnight, Kestrel.', radio: 'weak', pause: 2 },
+      ]);
+      g.audio.setStatic(0, 3);
+      await sleep(2);
+      await this.say([{ s: 'N', t: 'The rope goes slack.' }]);
+      s.phase = 'shutdown';
+      this.setObjective('deck');
+    }
+    g.player.lookTarget = null;
+    g.player.moveEnabled = true;
+  }
+
+  // The last thing in the mine: pull the clip off the battery. The timer stops; nobody is counting any more.
+  async shutDeck() {
+    const g = this.g, s = this.s;
+    s.flags.deckOff = true;
+    g.audio.play('tape_button', { gain: 0.5, rate: 0.8 });
+    await this.say([{ s: 'N', t: 'I pull the clip off the battery terminal. The kitchen timer stops ticking.' }, { s: 'N', t: 'For the first time in nine years, nobody is counting.' }]);
+    if (s.flags.ending === 'light') {
+      s.phase = 'haul';
+      this.setObjective('haul');
+      await this.say([{ s: 'J', t: 'Thank you. ...Pull, Sam.', radio: 'weak' }]);
+      return;
+    }
     await sleep(1.5);
+    await this.dawn();
+  }
+
+  async haulUp() {
+    const g = this.g, s = this.s;
+    s.flags.hauled = true;
+    g.player.moveEnabled = false;
+    await this.say([{ s: 'N', t: 'Hand over hand. The rope bites. Something knocks against the rock, far below, and then she\'s climbing too.' }]);
+    await g.fadeOut(3);
+    await sleep(1);
+    await this.say([{ s: 'N', t: 'Her hand on the edge. Then her arm. Then June Ash, grey with mud, holding something small wrapped in her coat.' }]);
     await this.dawn();
   }
 
@@ -1097,10 +1244,79 @@ export class Story {
     await sleep(1);
     g.fadeIn(5);
     await sleep(4);
+    if (s.flags.ending === 'light') {
+      await this.say([
+        { s: 'N', t: 'Morning. The storm\'s gone east.' },
+        { s: 'N', t: 'June sits on the ore cart rails in Daniel\'s coat, the bundle in her lap. She hasn\'t said anything for a long time.' },
+        { s: 'J', t: 'Go on, Sam. Alfred first. He was always first.', radio: 'live' },
+        { s: 'J', t: 'I\'ll be here. I\'m not going anywhere today.', radio: 'live' },
+        { s: 'N', t: 'Out past the rim, on the big peak, the lookout is dark. Nobody up there to light it. She\'s here.' },
+      ]);
+    } else {
+      await this.say([
+        { s: 'N', t: 'Morning. The storm\'s gone east.' },
+        { s: 'N', t: 'Out past the rim, on the big peak, the lookout\'s lamp is still burning. Nobody is up there to put it out.' },
+        { s: 'T', t: 'Alfred first. That\'s what she asked.' },
+      ]);
+    }
+  }
+
+  // Dawn, Relay A: shut Alfred down (the network goes dark), then sit at the foot of the tower and write to M.
+  async shutdownRelayA() {
+    const g = this.g, s = this.s;
+    if (s.flags.networkOff) return;
+    s.flags.networkOff = true;
+    g.audio.play('creak_wood', { gain: 0.35, rate: 1.3 });
+    await sleep(0.6);
+    g.audio.play('relay', { gain: 0.35, rate: 0.7 });
+    this.applyEnvironment();
     await this.say([
-      { s: 'N', t: 'Morning. The storm\'s gone east.' },
-      { s: 'N', t: 'Out past the rim, on the big peak, the lookout\'s light is off.' },
+      { s: 'N', t: 'I open Alfred\'s cabinet one last time and pull the board I put in five days ago. The lamp goes out.' },
+      { s: 'N', t: 'Across the basin, one after another, the beacons on the other towers go dark. Nothing left to carry.' },
     ]);
+    g.audio.cue('gentle');
+    await sleep(1.5);
+    await this.say([
+      { s: 'N', t: 'I sit down at the foot of the tower with my back against the pad. In my jacket, the letter. I\'m out of paper. This one is going to have to be it.' },
+      { choice: [
+        { t: '[Write: "M — I\'m coming home. I think I finally know what to say."]', set: 'letterHome' },
+        { t: '[Write: "M — I\'m not coming back. But I\'m not running any more, either."]', set: 'letterStay' },
+        { t: '[Not yet. Fold it back into your pocket.]' },
+      ] },
+    ]);
+    if (s.flags.letterHome || s.flags.letterStay) this.addNote(s.flags.letterHome ? 'sam_letter_home' : 'sam_letter_stay');
+    await sleep(1.2);
+    await this.say([{ s: 'N', t: 'The sun comes over the rim. The whole basin, quiet.' }]);
+    await sleep(2);
+    await this.ending();
+  }
+
+  endingCards() {
+    const s = this.s, f = s.flags, light = f.ending === 'light';
+    const items = [...s.lily].sort().map((n) => LILY_STONES[n].item.replace(/^an? /, ''));
+    const list = items.length > 1 ? items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1] : items[0];
+    const tins = f.leftTreasures && items.length ? [`${light ? 'In her coat pocket' : 'Beside her'} were ${items.length === 1 ? 'a rusted tin' : items.length + ' rusted tins'}: ${list}.`] : [];
+    const letter = f.letterHome ? ['In July a letter postmarked Bend arrived at a house in Eugene.\nIt began: "M — I\'m coming home."']
+      : f.letterStay ? ['In July a letter postmarked Bend arrived at a house in Eugene.\nIt began: "M — I\'m not coming back. But I\'m not running any more."'] : [];
+    if (light) {
+      return [
+        'June Ash walked out of the Kestrel Basin on the morning of June 18, 1989, carrying her daughter.',
+        ...tins,
+        'Lily Ash was buried in the Hollis plot above the reservoir, beside the man who kept the light.\nAt June\'s request, Daniel Ash was buried beside her.',
+        'The Kestrel Basin relay network was dismantled that autumn.\nThe Halvorsen Lookout was staffed the next summer by a new volunteer.',
+        ...letter,
+        'June never went back up to the lookout.\nBut some nights on channel 3, truckers on Highway 20 hear a woman\'s voice.\n"Goodnight, Kestrel," she says.\nAnd then the quiet.',
+      ];
+    }
+    return [
+      'Search and Rescue reached the Kestrel Mine on the morning of June 18, 1989.',
+      'The remains of Lily Ash, aged eight, were recovered from the bottom of the shaft.\nThe man in the chair was identified as Daniel Ash by his wedding ring.',
+      ...tins,
+      'June Ash was never found.',
+      'The Kestrel Basin relay network was dismantled that autumn.',
+      ...letter,
+      'Some nights, truckers on Highway 20 still swear they pick up a man\'s voice on channel 3.\nCounting.\nWaiting for someone to answer.',
+    ];
   }
 
   async ending() {
@@ -1108,7 +1324,7 @@ export class Story {
     this.s.phase = 'ending';
     g.audio.cue('ending');
     await g.fadeOut(5);
-    await g.ui.textSlides(EPILOGUE, { slow: true });
+    await g.ui.textSlides(this.endingCards(), { slow: true });
     await g.ui.credits();
     g.finishGame();
   }

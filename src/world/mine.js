@@ -706,6 +706,18 @@ export function buildMine(ctx) {
     b.beam(W(x, 0.823 + hh, z), W(x, 0.823 + hh + 0.015, z), 0.003, PAL.black, null, 4); // wick
   }
 
+  // ---- Lily's diary: a small red book with a brass clasp and keyhole, at the end of the table (her key is in tin 5)
+  {
+    const lx = -0.38, lz = tz + 0.27, top = 0.823;
+    b.boxAt(0.15, 0.028, 0.2, lx, top + 0.014, lz, C('#9a2a2a'), 0.25, 0, 0, f.m); // cover
+    b.boxAt(0.142, 0.022, 0.192, lx + 0.004, top + 0.014, lz + 0.002, C('#efe4c8'), 0.25, 0, 0, f.m); // page block
+    b.boxAt(0.15, 0.006, 0.2, lx, top + 0.031, lz, C('#a83232'), 0.25, 0, 0, f.m); // top cover
+    const cx = lx + Math.cos(0.25) * 0.078, cz = lz - Math.sin(0.25) * 0.078;
+    b.boxAt(0.012, 0.034, 0.05, cx, top + 0.017, cz, C('#c8a050'), 0.25, 0, 0, f.m); // brass clasp
+    b.boxAt(0.006, 0.012, 0.012, cx + 0.006, top + 0.022, cz, C('#2a2010'), 0.25, 0, 0, f.m); // keyhole
+    for (let i = 0; i < 3; i++) b.boxAt(0.05, 0.002, 0.014, lx - 0.02 + i * 0.02, top + 0.0345, lz - 0.05 + i * 0.03, [PAL.red, C('#f0c040'), C('#4a7ac0')][i], 0.25 + i * 0.4, 0, 0, f.m); // stickers
+  }
+
   // ---- the chair and Daniel
   const chX = 0.5, chZ = tz + 0.12, chR = 1.47;
   const chM = new THREE.Matrix4().compose(V(chX, 0, chZ), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), chR), V(1, 1, 1)).premultiply(f.m);
@@ -1027,6 +1039,7 @@ export function buildMine(ctx) {
   ctx.interact('shaft', W(shaft.x - 1.7, 1.0, shaft.z + 1.0), { label: 'Look down the shaft', radius: 2.2 });
   ctx.interact('tape_shelf', W(-CW / 2 + 1.35, 1.2, z0 - 11.7), { label: 'Look at the tapes', radius: 1.8 });
   ctx.interact('lily_flashlight', W(-0.72, 0.9, tz + 0.2), { label: 'Pick up the little flashlight', radius: 1.5, onUse: (g) => think(g, 'Yellow plastic, a cartoon sticker half peeled off. The batteries have rusted into the casing. He kept it on the table, next to the tape deck.') });
+  ctx.interact('lily_diary', W(-0.38, 0.9, tz + 0.27), { label: 'Look at the little diary', radius: 1.5 });
   ctx.interact('bottles', W(cx0 + 0.7, 0.3, cz0 + 0.7), { label: 'Look at the bottles', radius: 1.5, onUse: (g) => think(g, 'Empty bottles. Dozens of them, lined up neatly by the cot, like he was counting something.') });
   POI.mine.inside = W(0, 0, -4);
   POI.mine.den = W(0, 0, z0 - 6);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 // Automated, silent playthrough of the whole story (open the game with #autotest).
 // Drives the real interaction/story code at fast-forward speed and logs [TEST] lines.
 import { TIMING, wait, setPaused } from './engine/timing.js';
-import { POI } from './world/layout.js';
+import { POI, MINE } from './world/layout.js';
 import { listSaves, writeSave, readSave } from './save.js';
 
 export async function runAutotest(game) {
@@ -422,6 +422,10 @@ export async function runAutotest(game) {
     await goTo(POI.mine.x, POI.mine.z + 4);
     await until(() => S.s.phase === 'inMine', 'arrive at the mine');
     await idle();
+    await goTo(MINE.mouth.x, MINE.mouth.z - 24);
+    await until(() => S.s.zones.includes('mineDark'), 'halfway down the adit the flashlight dies');
+    await idle();
+    expect(!game.flashDead, 'the flashlight comes back on');
     const den = POI.mine.den;
     await goTo(den.x, den.z + 2);
     await until(() => S.s.zones.includes('den'), 'enter the den');
@@ -429,13 +433,44 @@ export async function runAutotest(game) {
     await act('orecart');
     await act('drawings');
     await act('daniel');
+    expect(S.s.flags.sawDaniel, 'found Daniel in the chair');
+    await act('lily_diary');
+    expect(S.s.notes.includes('lily_diary') && S.s.flags.diaryRead, "opened Lily's diary with the key from tin 5");
     await act('final_tape');
     expect(S.s.flags.tapePlayed, 'played the final tape');
+    await writeSave('slot2', game.saveData()); // to play the other ending from here
+    log('--- Ending: June stays below');
+    TIMING.pick = (opts) => { const i = opts.findIndex((o) => o.startsWith('Stay with me')); return i >= 0 ? i : 0; };
     await act('shaft');
-    await until(() => S.s.phase === 'dawn', 'dawn after the shaft', 40);
+    TIMING.pick = null;
+    await until(() => S.s.phase === 'shutdown', "June's last words at the shaft");
+    expect(S.s.flags.ending === 'dark' && S.s.flags.leftTreasures, "the dark ending (asked her to keep talking); Lily's tins lowered to her");
+    expect(S.prompt('final_tape').hold > 0, 'the deck: disconnect the battery (hold)');
+    await act('final_tape');
+    await until(() => S.s.phase === 'dawn', 'the deck off, dawn', 40);
     await idle();
-    expect(!game.world.towerLight, 'lookout light is off at dawn');
-    await goTo(POI.mine.x + 70, POI.mine.z + 60);
+    expect(game.world.towerLight, 'dark ending: the lookout lamp still burns at dawn');
+    expect(S.s.objective === 'walkout' && S.prompt('repeater_A').label === 'Shut down Relay A', 'dawn: walk to Relay A and shut it down');
+    await act('repeater_A');
+    await until(() => game.state === 'title', 'Relay A shut down, the letter, epilogue and credits, back to title', 60);
+    expect(S.s.flags.networkOff && S.s.notes.includes('sam_letter_home'), 'the network is off; Sam wrote to M');
+    log('--- Ending: June comes up');
+    await game.loadSlot('slot2');
+    await tick(300);
+    await idle();
+    S.s.trust = Math.max(S.s.trust, 8);
+    await act('shaft');
+    await until(() => S.s.phase === 'shutdown', 'she asks for the tape to be turned off first');
+    expect(S.s.flags.ending === 'light', 'the light ending (asked her to come up, she trusts you)');
+    await act('final_tape');
+    await until(() => S.s.phase === 'haul', 'the deck off: pull her up');
+    expect(S.prompt('shaft').hold > 0, 'hauling the rope is hold-to-act');
+    await act('shaft');
+    await until(() => S.s.phase === 'dawn', 'June up the shaft, dawn', 40);
+    await idle();
+    expect(!game.world.towerLight, "light ending: the lookout is dark (she's here)");
+    expect(S.endingCards()[0].startsWith('June Ash walked out'), 'the epilogue tells her walking out');
+    await act('repeater_A');
     await until(() => game.state === 'title', 'epilogue and credits, back to title', 60);
   } catch (e) {
     failures++;

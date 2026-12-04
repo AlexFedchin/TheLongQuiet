@@ -830,6 +830,13 @@ class Game {
     } else {
       if (this.state === 'play') this.playtime += dt;
       pl.update(this.state === 'play' ? dt : 0);
+      if (pl.flashOn) { // day 5 in the mine the flashlight is failing: it dips, and once it dies outright (Story.mineDark)
+        let f = 1;
+        if (this.flashDead) f = 0;
+        else if (this.flashStutter > 0) { this.flashStutter -= dt; f = Math.random() < 0.45 ? 0.05 : 0.6 + Math.random() * 0.4; }
+        else if (this.story.s.day === 5 && this.time.mine > 0.2) { this.flickT = (this.flickT || 0) - dt; if (this.flickT < 0) { this.flickT = 2 + Math.random() * 6; this.flickN = 0.12 + Math.random() * 0.25; } if (this.flickN > 0) { this.flickN -= dt; f = 0.25 + Math.random() * 0.5; } }
+        pl.flashlight.intensity = 44 * f;
+      }
       if (this.state !== 'paused') for (const tk of this.tickers.slice()) tk(dt);
       if (this.camPose) { this.camera.position.copy(this.camPose.p); this.camera.quaternion.copy(this.camPose.q); }
       if (this.viewer) { pl.zoom = Math.min(1, pl.zoom + dt * 1.5); this.ui.setGlasses(0); }
@@ -1039,8 +1046,9 @@ class Game {
         const k = on ? 0.9 + Math.sin(t * 3) * 0.02 : 0.0;
         L.mat.color.setRGB(1.6 * k, 0.95 * k, 0.45 * k);
       } else if (L.kind === 'tower') {
-        const on = this.world.towerLight && night > 0.2;
-        const k = on ? night : 0;
+        const lit = this.world.towerLight && this.story.s.phase === 'dawn'; // the dark ending: still burning in the morning
+        const on = this.world.towerLight && (night > 0.2 || lit);
+        const k = on ? Math.max(night, lit ? 0.55 : 0) : 0;
         L.mat.color.setRGB(2.2 * k, 1.4 * k, 0.6 * k);
         L.sprite.material.color.setRGB(0.9 * k, 0.6 * k, 0.25 * k);
       } else if (L.kind === 'lantern_june' || L.kind === 'lantern_den') {
@@ -1054,7 +1062,7 @@ class Game {
     for (const k of ['A', 'B', 'C', 'D']) {
       const b = this.world.dynamic['beacon_' + k];
       if (!b) continue;
-      const on = this.story.s.relays[k] && night > 0.3 && Math.sin(t * 2.2 + k.charCodeAt(0)) > 0.6;
+      const on = this.story.s.relays[k] && !this.story.s.flags.networkOff && night > 0.3 && Math.sin(t * 2.2 + k.charCodeAt(0)) > 0.6;
       b.material.color.setRGB(on ? 6 : 0.15, on ? 0.3 : 0.02, on ? 0.2 : 0.02);
     }
   }

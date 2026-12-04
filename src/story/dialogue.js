@@ -120,7 +120,7 @@ export class Dialogue {
     const speaker = l.s;
     const item = this.cur;
     const cut = () => !!(item && item.aborted);
-    const radio = speaker === 'J' || speaker === 'S';
+    const radio = (speaker === 'J' || speaker === 'S') && l.radio !== 'live'; // 'live': said in person, not over the radio
     if (radio && this.story.s.inv.radio) await this.openRadio();
     else await this.closeRadio();
     if (l.pause) await wait(l.pause);
@@ -132,7 +132,7 @@ export class Dialogue {
       const buf = p ? await Promise.race([p, wait(0.8)]) : null;
       if (buf) {
         // June and Daniel come through the radio; Sam is heard dry (his own voice), his thoughts close and intimate
-        const mode = speaker === 'J' ? (l.radio === 'weak' ? 'weak' : 'radio') : speaker === 'D' ? (l.radio === 'tape' ? 'tape' : 'transmission') : speaker === 'T' ? 'thought' : 'dry';
+        const mode = speaker === 'J' ? (l.radio === 'weak' ? 'weak' : l.radio === 'live' ? 'dry' : 'radio') : speaker === 'D' ? (l.radio === 'tape' ? 'tape' : 'transmission') : speaker === 'T' ? 'thought' : 'dry';
         if (cut()) return;
         handle = this.voices.play(buf, mode);
         this.handle = handle;

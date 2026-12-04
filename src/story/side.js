@@ -331,6 +331,61 @@ P.S. If you hear things at night, it's the wind in the stovepipe. Mostly.`,
 [The last pencilled card in the box is dated 10/01/80. Initials D.A. Someone has drawn a tiny sun in the corner.]`,
     ],
   },
+  lily_diary: {
+    title: 'Lily\'s Diary',
+    style: 'hand',
+    pages: [
+      `MY DIARY
+PRIVATE!!!
+LILY ASH, AGE 8
+
+KEEP OUT
+(THIS MEANS YOU DAD)`,
+      `June 30
+Dad let me name the towers. A is Alfred. B is Betsy. C is Captain. D is Dolores. Mom says Dolores is a funny name for a tower. It is a funny tower.
+
+July 9
+We saw a osprey take a fish!!! Dad says I am the best assistant he ever had. I am the only assistant he ever had.`,
+      `July 20
+Dad was sad today. He gets sad and then he drinks the brown stuff and then he sleeps in the day. I put a blanket on him and did not tell Mom.`,
+      `July 21
+Tomorrow Dad is taking me to the OLD MINE to see the ore cart!!! It is a secret from Mom.
+
+I will bring my flashlight. If I get lost I will count to 40 and stay put, like Dad says. That is the rule.
+
+Then he comes and finds me.`,
+    ],
+  },
+  sam_letter_home: {
+    title: 'Letter to M',
+    style: 'hand',
+    pages: [
+      `M —
+
+I started this letter six times. This is the seventh, written on the back of it, sitting under a radio tower at sunrise.
+
+I'm coming home. I think I finally know what to say. It isn't much. It's that I'm sorry I stopped talking. That I'd rather have the hard conversation than nine more years of quiet.
+
+Leave the porch light on.
+
+— S.`,
+    ],
+  },
+  sam_letter_stay: {
+    title: 'Letter to M',
+    style: 'hand',
+    pages: [
+      `M —
+
+I started this letter six times. This is the seventh, written on the back of it, sitting under a radio tower at sunrise.
+
+I'm not coming back. I think we both knew that before I left. But I'm not running any more, either. I'm done pretending the quiet is the same as peace.
+
+Keep the house. Keep the good dishes. I hope somebody calls you every night, right about when it gets lonely.
+
+— S.`,
+    ],
+  },
   bearings_map: {
     title: 'Bearings — Night of June 16',
     style: 'hand',
