@@ -279,6 +279,8 @@ export async function runAutotest(game) {
     await act('dock', true);
     await act('skip_stone');
     expect(S.s.bestSkip > 0, 'skipped a stone off the dock');
+    await act('fish');
+    expect(S.s.bestFish >= 9, 'caught (and let go) a cutthroat off the dock (' + S.s.bestFish + ' in)');
     await act('lily_stone_3');
     await goTo(POI.campsite.x + 4, POI.campsite.z + 4);
     await until(() => S.s.zones.includes('camp'), 'campsite thought');
@@ -327,7 +329,9 @@ export async function runAutotest(game) {
       expect(await cross(eb, ea), 'walk back over the footbridge');
     }
     await act('station_sign', true);
+    expect(S.s.requests[3] && S.s.requests[3].id === 'beaver', 'June asks after the beavers (day 3 favor)');
     await act('beaver'); await act('beaver', true);
+    expect(S.s.requests[3].done, "June's favor answered with the report");
     await act('lily_stone_4');
     await act('blind_up');
     expect(game.player.pos.y > POI.blind.up.y - 0.3, 'climbed the hunting stand (y ' + game.player.pos.y.toFixed(1) + ')');
@@ -369,6 +373,9 @@ export async function runAutotest(game) {
     expect(S.s.lily.length === 5 && S.s.notes.includes('lily_club'), 'all five of Lily\'s treasures found');
     await act('records_box');
     expect(S.s.flags.records, 'found the newspaper and memo');
+    await idle();
+    expect(S.s.links.includes('dock') && S.s.links.includes('light'), 'Sam put two and two together (the dock photo; the light): ' + S.s.links.join(','));
+    expect(S.s.requests[4] && S.s.requests[4].done, 'day 4 favor (the apple tree) answered');
     await repair('D');
     await until(() => S.s.phase === 'listen4', 'June confesses, the bearings are for tonight');
     await idle();
@@ -472,6 +479,11 @@ export async function runAutotest(game) {
     expect(S.endingCards()[0].startsWith('June Ash walked out'), 'the epilogue tells her walking out');
     await act('repeater_A');
     await until(() => game.state === 'title', 'epilogue and credits, back to title', 60);
+    expect(game.settings.completed && game.settings.endings.includes('light') && game.settings.endings.includes('dark'), 'both endings recorded as seen');
+    log('--- Chapter select');
+    await game.playChapter(4);
+    await until(() => S.s.day === 4 && S.s.phase === 'toD' && !S.busy, "chapter 4 starts from its snapshot, June's morning call", 40);
+    expect(S.s.relays.C && !S.s.relays.D, 'chapter 4: relays A-C done, D to go');
   } catch (e) {
     failures++;
     console.warn('[TEST] FAIL exception', e && e.stack ? e.stack : e);

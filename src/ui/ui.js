@@ -1,7 +1,8 @@
 import { paperImage, drawLily } from './paper.js';
 import { GRID, POI, LAKE, RESERVOIR, heightAt, pathAt, waterLevelAt, buildWorld, TOWER_FAR } from '../world/layout.js';
 import { densityAt } from '../world/terrain.js';
-import { NOTES } from '../story/script.js';
+import { NOTES, CHAPTERS } from '../story/script.js';
+import { notebookEntries, REQUEST_LINES, REPORT_NAMES, ANIMAL_NAMES } from '../story/side.js';
 
 import { wait, TIMING } from '../engine/timing.js';
 import { ACTIONS, K, DEFAULT_BINDINGS, keyName, kn, kb, is } from '../input.js';
@@ -580,38 +581,115 @@ export class UI {
     x.restore();
   }
 
-  // ------------------------------------------------------------ journal
+  // ------------------------------------------------------------ journal: Sam's field notebook
+  // Left page: what he wrote each day (from what actually happened, see notebookEntries). Right page: today's task,
+  // the relays, the side things, June's favors, places June hasn't heard about yet, and the papers he picked up.
   showJournal(on, story) {
     const L = this.layers.journal;
     this.journalOpen = on;
     L.classList.toggle('hidden', !on);
     if (!on) return;
     L.innerHTML = '';
-    const p = el('div', 'panel interactive');
-    p.appendChild(el('h2', null, 'Journal'));
-    p.appendChild(el('div', 'sec', `Day ${DAY_WORDS[story.s.day]} — current task`));
-    p.appendChild(el('div', 'entry', story.objective ? story.objective.t : '—'));
-    p.appendChild(el('div', 'sec', 'Relays'));
-    p.appendChild(el('div', 'entry', ['A', 'B', 'C', 'D'].map((k) => `${k}: ${story.s.relays[k] ? 'working' : 'offline'}`).join(' &nbsp;·&nbsp; ')));
-    const side = [];
-    if (story.s.wildlife.length || story.s.inv.radio) side.push(`June's wildlife log: ${story.s.wildlife.length} of 4${story.s.wildlife.length ? ' (' + story.s.wildlife.join(', ') + ')' : ' — point at an animal and press [R]'}`);
-    if (story.s.flags.lilyMap || story.s.lily.length) side.push(`Lily's treasures: ${story.s.lily.length} of 5${story.s.flags.lilyMap ? '' : ' — there may be a map somewhere'}`);
-    if (story.s.bestSkip) side.push(`Best stone skip at the old dock: ${story.s.bestSkip}`);
-    if (side.length) {
-      p.appendChild(el('div', 'sec', 'On the side'));
-      for (const t of side) p.appendChild(el('div', 'entry', t));
+    const s = story.s;
+    const book = el('div', 'notebook interactive');
+    const left = el('div', 'page left'), right = el('div', 'page right');
+    left.appendChild(el('h2', null, 'Field Notebook'));
+    left.appendChild(el('div', 'who', 'S. &nbsp;·&nbsp; Kestrel Cabin, June 1989'));
+    const entries = notebookEntries(s);
+    for (const e of entries) {
+      const ch = CHAPTERS[e.day];
+      left.appendChild(el('div', 'day', `Day ${DAY_WORDS[e.day]} <span>${ch.date.replace(', 1989', '')}</span>`));
+      const ul = el('ul');
+      for (const l of e.lines) ul.appendChild(el('li', null, l));
+      left.appendChild(ul);
     }
-    p.appendChild(el('div', 'sec', 'Collected'));
-    if (!story.s.notes.length) p.appendChild(el('div', 'entry', '<i>Nothing yet.</i>'));
-    for (const id of story.s.notes) {
+    if (!entries.length) left.appendChild(el('div', 'empty', 'Nothing written yet.'));
+    const sec = (t) => right.appendChild(el('div', 'sec', t));
+    const line = (t, cls) => right.appendChild(el('div', 'entry' + (cls ? ' ' + cls : ''), t));
+    sec('Today');
+    line(story.objective ? story.objective.t : '—', 'task');
+    sec('Relays');
+    line(['A', 'B', 'C', 'D'].map((k) => `<b class="${s.relays[k] ? 'on' : ''}">${k}</b>`).join('') + `<span class="rel">${Object.values(s.relays).filter(Boolean).length} of 4 back on the air</span>`, 'relays');
+    const side = [];
+    if (s.wildlife.length || s.inv.radio) side.push(`June's wildlife log: ${s.wildlife.length} of 4${s.wildlife.length ? ' (' + s.wildlife.map((k) => ANIMAL_NAMES[k]).join(', ') + ')' : ` — point at an animal and press ${kb('report')}`}`);
+    if (s.flags.lilyMap || s.lily.length) side.push(`Lily's treasures: ${s.lily.length} of 5${s.flags.lilyMap ? '' : ' — there may be a map somewhere'}`);
+    if (s.bestSkip) side.push(`Best stone skip off the old dock: ${s.bestSkip}`);
+    if (s.bestFish) side.push(`Biggest trout: ${s.bestFish} inches (let go)`);
+    if (side.length) { sec('On the side'); for (const t of side) line(t); }
+    const rq = Object.entries(s.requests || {});
+    if (rq.length) { sec('June asked'); for (const [, r] of rq) line(REQUEST_LINES[r.id].short, r.done ? 'done' : ''); }
+    const untold = (s.seenR || []).filter((id) => REPORT_NAMES[id] && !s.reports.includes(id));
+    if (untold.length && s.inv.radio && s.day < 5) { sec('June hasn\'t heard about'); line(untold.map((id) => REPORT_NAMES[id]).join(' · '), 'untold'); }
+    sec('Papers');
+    if (!s.notes.length) line('<i>Nothing yet.</i>');
+    const papers = el('div', 'papers');
+    for (const id of s.notes) {
       const n = NOTES[id];
       if (!n) continue;
-      const e = el('div', 'entry', n.title);
+      const e = el('span', 'paperlink', n.title);
       e.onclick = async () => { L.classList.add('hidden'); await this.showNote(n); if (this.journalOpen) L.classList.remove('hidden'); };
-      p.appendChild(e);
+      papers.appendChild(e);
     }
-    p.appendChild(el('div', 'hint', `${kb('journal')} close &nbsp;·&nbsp; ${kb('map')} map &nbsp;·&nbsp; ${kb('report')} radio June about what you see &nbsp;·&nbsp; ${kb('glasses')} field glasses &nbsp;·&nbsp; ${kb('flashlight')} flashlight &nbsp;·&nbsp; ${kb('skip')} skip line`));
-    L.appendChild(p);
+    right.appendChild(papers);
+    right.appendChild(el('div', 'hint', `${kb('journal')} close &nbsp;·&nbsp; ${kb('map')} map &nbsp;·&nbsp; ${kb('report')} radio June &nbsp;·&nbsp; ${kb('glasses')} field glasses &nbsp;·&nbsp; ${kb('flashlight')} flashlight`));
+    book.appendChild(left); book.appendChild(right);
+    L.appendChild(book);
+    const paint = (pg, kind) => { if (pg.offsetWidth < 20) return requestAnimationFrame(() => paint(pg, kind)); pg.style.backgroundImage = `url(${paperImage('notebook|' + kind, pg.offsetWidth, pg.offsetHeight, 'hand')})`; };
+    paint(left, 'l'); paint(right, 'r');
+    left.scrollTop = left.scrollHeight; // the latest day in view
+  }
+
+  // "Previously": a few lines from the notebook after loading a save
+  recap(lines, label) {
+    if (TIMING.fast) return;
+    let r = this.layers.recap;
+    if (!r) { r = el('div', 'layer'); r.id = 'recap'; this.root.appendChild(r); this.layers.recap = r; }
+    r.innerHTML = `<div class="box"><div class="h">Previously &nbsp;·&nbsp; ${label}</div>${lines.map((l) => `<p>${l}</p>`).join('')}</div>`;
+    r.classList.remove('hidden');
+    r.style.opacity = 0;
+    clearTimeout(this.recapT);
+    setTimeout(() => { r.style.opacity = 1; }, 1200);
+    this.recapT = setTimeout(() => { r.style.opacity = 0; setTimeout(() => r.classList.add('hidden'), 1600); }, 11000);
+  }
+
+  // after the credits: what was found, and how it went
+  summaryScreen(sum) {
+    return new Promise((resolve) => {
+      if (TIMING.fast) { setTimeout(resolve, 5); return; }
+      let L = this.layers.summary;
+      if (!L) { L = el('div', 'layer interactive'); L.id = 'summary'; this.root.appendChild(L); this.layers.summary = L; }
+      L.innerHTML = `<div class="box"><div class="k">Ending</div><h1>${sum.ending}</h1><div class="ln">${sum.line}</div>
+        <div class="rows">${sum.rows.map(([a, b2]) => `<div class="r"><span>${a}</span><b>${b2}</b></div>`).join('')}</div>
+        <button class="btn cont">Continue</button></div>`;
+      L.classList.remove('hidden');
+      L.style.opacity = 0;
+      setTimeout(() => { L.style.opacity = 1; }, 50);
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        window.removeEventListener('keydown', onKey, true);
+        L.style.opacity = 0;
+        setTimeout(() => { L.classList.add('hidden'); resolve(); }, 1200);
+      };
+      const onKey = (e) => { if (is(e, 'skip') || is(e, 'interact') || e.code === 'Escape' || e.code === 'Space') { e.stopPropagation(); finish(); } };
+      setTimeout(() => window.addEventListener('keydown', onKey, true), 1500);
+      L.querySelector('.cont').onclick = () => { this.sound?.click(); finish(); };
+    });
+  }
+
+  chaptersPanel(chapters, onPick, onBack) {
+    this.showPanel(`<h2>Chapters</h2><div class="chapters"></div><div class="hint">Each day starts from where your finished playthrough began it.</div><button class="btn back">Back</button>`, (p) => {
+      const box = p.querySelector('.chapters');
+      for (const d of [1, 2, 3, 4, 5]) {
+        const c = chapters[d];
+        const r = el('div', 'slot', `<div><div class="n">Day ${DAY_WORDS[d]} — ${c.title}</div><div class="m">${c.date}</div></div>`);
+        r.onclick = () => { this.sound?.click(); onPick(d); };
+        r.onmouseenter = () => this.sound?.hover();
+        box.appendChild(r);
+      }
+      p.querySelector('.back').onclick = onBack;
+    }, onBack);
   }
 
   // ------------------------------------------------------------ pause / saves / settings

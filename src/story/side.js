@@ -422,3 +422,113 @@ I think I'm in the club.`,
     ],
   },
 };
+
+// ------------------------------------------------------------------ June's requests (one a day, days 2-4)
+// She asks for news of one place; the first candidate the player hasn't already reported is asked for. Reporting it
+// (R, as usual) adds her answer.
+export const REQUESTS = { 2: ['dock', 'woodcamp'], 3: ['beaver', 'burntruck'], 4: ['homestead'] };
+export const REQUEST_LINES = {
+  dock: {
+    short: 'Is there still a rope on the old dock\'s end post?',
+    ask: [{ s: 'J', t: 'Sam, a favor, if you\'ve got the afternoon. The old dock on the south shore. Tell me if there\'s still a rope on the end post.' }],
+    done: [{ s: 'J', t: 'Cut clean.', pause: 1.5 }, { s: 'J', t: '...Yeah. I cut it. The summer after. It was a swing rope.' }],
+  },
+  woodcamp: {
+    short: 'What\'s left of the logging camp on the ridge trail?',
+    ask: [{ s: 'J', t: 'If you\'re out walking this afternoon, the old logging camp on the ridge trail. Tell me if the big saw is still in that log.' }],
+    done: [{ s: 'J', t: 'Still there. Good. Some things ought to stay put.' }],
+  },
+  beaver: {
+    short: 'Are the beavers back on Kestrel Creek?',
+    ask: [{ s: 'J', t: 'And somebody told me the beavers are back on Kestrel Creek. If you pass the ponds, I want to hear it from you.' }],
+    done: [{ s: 'J', t: 'They\'re back. Okay. I wanted one thing in this basin to come back.' }],
+  },
+  burntruck: {
+    short: 'Is the burned engine still out in the old burn?',
+    ask: [{ s: 'J', t: 'One more thing. Out in the old burn there\'s a fire engine. If you see it, tell me it\'s still there.' }],
+    done: [{ s: 'J', t: 'Still there. Some things don\'t get to leave.' }],
+  },
+  homestead: {
+    short: 'Is the apple tree at the Hollis place still standing?',
+    ask: [{ s: 'J', t: 'The reservoir trail goes past a chimney standing on its own. If you stop there, tell me about the apple tree.' }],
+    done: [{ s: 'J', t: 'Thank you, Sam. I needed to know something there was still alive.' }],
+  },
+};
+export const REPORT_NAMES = {
+  carved_tree: 'the carving on the aspen', campsite_tent: 'the old campsite', yellow_boot: 'the little yellow boot', station_sign: 'the guard station',
+  road_gate: 'the washed-out road', woodcamp: 'the logging camp', dock: 'the old dock', beaver: 'the beaver dam', homestead: 'the Hollis homestead',
+  orecart: 'the ore cart', burntruck: 'the burned fire engine',
+};
+
+// ------------------------------------------------------------------ putting two and two together
+// When the player has seen both halves of something, Sam connects them (noticed, then a short reaction).
+export const LINK_LINES = {
+  light: [
+    { s: 'N', t: '"He Kept The Light." Elias Hollis, on the headstone. Lily\'s great-grandpa Elias, in her tin: "Now I keep it."' },
+    { s: 'N', t: 'And every night, out on the peak, June turns on her lamp so I can see it.' },
+    { s: 'T', t: 'Hollis. Lily. June.' },
+  ],
+  cabin: [
+    { s: 'N', t: '"LIL 8 — 6/79," on my door frame. "Brought Lil this year," in the logbook.' },
+    { s: 'T', t: 'This was their cabin. She grew an inch a year in my doorway.' },
+  ],
+  dock: [
+    { s: 'N', t: 'The polaroid on the corkboard. Two people and a very small third one, on a dock. "The dock, 78."' },
+    { s: 'N', t: '"We used to swim off the end of it," June said. We.' },
+  ],
+};
+
+// ------------------------------------------------------------------ fishing off the dock
+export const FISH_LINES = {
+  cast: 'I flick the old line out past the weeds. The float sits on the mirror of the lake.',
+  bite: 'A tug on the line!',
+  missed: ['Gone. Something big, or something smart.', 'Too slow. The float bobs up empty.'],
+  nothing: 'Nothing. Just the float, and the lake, and me.',
+  caught: (n) => `A cutthroat, ${n} inches, speckled like a pinecone. I let him go.`,
+  first: [
+    { s: 'J', t: 'Did I just hear you whoop? Are you fishing off my — off the old dock?' },
+    { s: 'S', t: 'Cutthroat. I put him back.' },
+    { s: 'J', t: 'Good man. He was probably older than your truck.' },
+  ],
+};
+
+// ------------------------------------------------------------------ Sam's notebook (the journal)
+// What Sam would have written each day, from what actually happened. Plain lines, first person.
+export function notebookEntries(s) {
+  const f = s.flags, n = (id) => s.notes.includes(id), out = [];
+  const add = (day, lines) => { const l = lines.filter(Boolean); if (l.length && day <= s.day) out.push({ day, lines: l }); };
+  add(1, [
+    'Arrived. Truck made it. The cabin is smaller than the picture.',
+    s.inv.radio && 'June, on channel 3, from a fire lookout thirty miles off. She talks like she\'s known me for years.',
+    s.relays.A && 'Relay A, Birch Ridge: back on the air. The tag in the cabinet says D.A., 9/80.',
+    f.cooked && 'Chili, in the can, standing at the stove.',
+    (s.day > 1 || s.phase === 'sleep1') && 'June turned her lamp on for me at sunset. "You\'re never really alone out there."',
+  ]);
+  add(2, [
+    f.weather && 'Read June the fire weather. Moderate. She likes boring.',
+    n('lily_drawing') && 'A child\'s drawing in a tin at the old campsite. "Stay put. Dad\'s coming."',
+    s.relays.B && 'Relay B. Then a man\'s voice on channel 3, counting, talking to someone called Lil. June says it\'s skip.',
+    f.stowed && 'June sent real coffee, batteries, cards, a paperback. And a letter.',
+  ]);
+  add(3, [
+    n('logbook') && 'A logbook at the guard station: Daniel Ash, 1979. His daughter, Lily. His wife — June.',
+    s.relays.C && 'Relay C. The voice again. This time June heard it too.',
+    f.cabinMess && 'Someone was in the cabin. On my map: a red circle round the old mine. "146.52 — 9 PM."',
+    f.listened3 && 'I stayed up for nine. He said goodnight to her. "Follow the rails home."',
+    f.missed3 && 'I went to bed before nine, like she asked. I don\'t know if that was right.',
+  ]);
+  add(4, [
+    f.viewer4 && 'A church steeple in the middle of the reservoir. Lily called it the drowned castle.',
+    f.records && 'There is no job. There never was. There\'s just June.',
+    s.relays.D && 'All four relays. Then June told me: Lily was her daughter. Daniel kept the relays talking to her.',
+    Object.keys(s.bearings || {}).length === 4 && 'Took bearings at nine. Four pencil lines. They cross at the Kestrel Mine.',
+    s.zones.includes('juneLeaves') && 'She\'s gone to the mine. "Don\'t follow me in the dark."',
+  ]);
+  add(5, [
+    'June on the base set, from the mine. Then nothing but static.',
+    f.sawDaniel && 'Daniel. In his good coat. He never left her.',
+    f.diaryRead && 'Lily\'s diary: "If I get lost I will count to 40 and stay put."',
+    f.tapePlayed && 'The tape. He brought her to the mine. He told them the lake.',
+  ]);
+  return out;
+}

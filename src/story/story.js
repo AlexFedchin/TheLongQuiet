@@ -5,9 +5,11 @@ import { POI, MINE, insideMine } from '../world/layout.js';
 import { wait as sleep, TIMING } from '../engine/timing.js';
 import { log } from '../log.js';
 import { kb } from '../input.js';
+import { TIMING as TIMING_ } from '../engine/timing.js';
 import {
   BANTER, WILDLIFE, LILY_STONES, LILY_FINALE, LILY_TELL_BEFORE, LILY_TELL_AFTER, POI_THOUGHTS, POI_APPROACH, SIDE_REPORTS,
   WEATHER_READ, DAY1_HOME, DAY1_COOKED, DAY1_SUNSET, DAY2_CRATE, CHORE_THOUGHTS, NOTES_SIDE,
+  REQUESTS, REQUEST_LINES, LINK_LINES, FISH_LINES, REPORT_NAMES,
 } from './side.js';
 
 Object.assign(NOTES, NOTES_SIDE);
@@ -47,6 +49,7 @@ function defaultState() {
     notes: [], inv: { radio: false, map: false, flashlight: false, crate: false }, objective: 'explore',
     reports: [], zones: [], trust: 0,
     wildlife: [], lily: [], banter: {}, bestSkip: 0,
+    requests: {}, seenR: [], links: [], bestFish: 0, // June's daily asks, reportable things seen, clues connected
     rsteps: {}, bearings: {}, // bearings: night 4, the direction of the voice from each relay (degrees) // relay repair progress: steps done (1 battery, 2 cabinet open, 3 new board, 4 tuned; then logged = restored)
   };
 }
@@ -209,6 +212,7 @@ export class Story {
     else g.fadeIn(2.5);
     this.busy = false;
     g.autosave();
+    g.saveChapter(day);
     log('STORY', `day ${day} begins`, { title: ch.title, hour: ch.hour, weather: ch.weather, trust: this.s.trust });
     this.run(() => this.runIntro(day));
   }
@@ -249,6 +253,7 @@ export class Story {
         { t: 'What happened to it?', then: [{ s: 'J', t: 'Nothing happened to it. People just stopped going there.' }] },
       ] },
     ]);
+    await this.askRequest(3);
     this.s.phase = 'toC';
     this.setObjective('relayC');
   }
@@ -271,6 +276,7 @@ export class Story {
       { s: 'J', t: 'The fog\'s thick this morning. Good for the fire. Bad for you. Stay on the trail.' },
       { s: 'J', t: 'When it\'s done... I\'ll tell you everything. I promise you that.' },
     ]);
+    await this.askRequest(4);
     this.s.phase = 'toD';
     this.setObjective('relayD');
   }
@@ -507,7 +513,26 @@ export class Story {
     if (id === 'truck' || id === 'mine_entrance') { this.s.reports.push(id); this.remark(REPORTS[id]); return; }
     if (!this.s.inv.radio) return;
     this.s.reports.push(id);
+    const rq = this.s.requests[this.s.day];
+    if (rq && rq.id === id && !rq.done) {
+      rq.done = true;
+      log('STORY', `June's request answered: ${id}`);
+      this.remark([...REPORTS[id], ...REQUEST_LINES[id].done]).then((ok) => { if (ok) this.g.ui.toast('June\'s request  ·  answered'); });
+      return;
+    }
     this.remark(REPORTS[id]);
+  }
+
+  // June asks for news of one place (the first of the day's candidates not already reported)
+  async askRequest(day) {
+    const s = this.s;
+    if (s.requests[day] || !s.inv.radio) return;
+    const id = (REQUESTS[day] || []).find((k) => !s.reports.includes(k));
+    if (!id) return;
+    s.requests[day] = { id, done: false };
+    log('STORY', `June's request (day ${day}): ${id}`);
+    await this.say(REQUEST_LINES[id].ask);
+    this.g.ui.toast('June asked a favor  ·  see the notebook');
   }
 
   pickup(what) {
@@ -1326,6 +1351,8 @@ export class Story {
     await g.fadeOut(5);
     await g.ui.textSlides(this.endingCards(), { slow: true });
     await g.ui.credits();
+    g.markCompleted(this.s.flags.ending || 'dark');
+    await g.ui.summaryScreen(this.summary());
     g.finishGame();
   }
 
@@ -1426,6 +1453,21 @@ export class Story {
     const g = this.g, s = this.s;
     // free time: the objective turns into "get some sleep" when evening comes
     if (s.phase.startsWith('sleep') && s.objective && s.objective.startsWith('rest') && this.isEvening()) { this.setObjective('sleep'); }
+    // two halves of something seen: Sam puts them together
+    if (s.day < 5) {
+      const n = (id) => s.notes.includes(id);
+      const links = {
+        light: s.lily.includes(5) && (n('cemetery') || n('book_lily') || s.reports.includes('homestead') || s.flags.readSign),
+        cabin: n('door_marks') && n('logbook'),
+        dock: n('corkboard') && s.reports.includes('dock'),
+      };
+      for (const k in links) if (links[k] && !s.links.includes(k)) {
+        s.links.push(k);
+        log('STORY', `link: ${k}`);
+        this.run(() => this.say(LINK_LINES[k]));
+        return true;
+      }
+    }
     // first sight of a side point of interest
     if (s.day < 5) for (const k in POI_APPROACH) {
       if (!s.flags['seen_' + k] && near(k, 13)) {
@@ -1452,6 +1494,12 @@ export class Story {
   onSideInteract(id) {
     const g = this.g, s = this.s;
     const think = (t, aloud = false) => this.remark([{ s: aloud ? 'T' : 'N', t }]); // noticing is a subtitle; only a real reaction is voiced
+    if (id === 'homestead_sign') s.flags.readSign = true;
+    if (id === 'fish') {
+      if (this.fishing) { if (this.fishBite) this.fishCaught = true; return true; }
+      this.run(() => this.goFishing());
+      return true;
+    }
     if (POI_THOUGHTS[id] && !['orecart'].includes(id)) { think(POI_THOUGHTS[id]); return true; }
     if (id === 'orecart') { think(s.day === 5 ? POI_THOUGHTS.orecart5 : POI_THOUGHTS.orecart); return true; }
     if (id.startsWith('lily_stone_')) { this.run(() => this.findLilyStone(+id.slice(-1))); return true; }
@@ -1505,7 +1553,7 @@ export class Story {
         await this.say([{ s: 'N', t: CHORE_THOUGHTS.stow }]);
         this.addNote('june_letter');
         await g.ui.showNote(NOTES.june_letter);
-        if (s.day === 2 && s.phase === 'supplies') { s.phase = 'evening2'; this.setObjective(this.isEvening() ? 'sleep' : 'rest2'); }
+        if (s.day === 2 && s.phase === 'supplies') { s.phase = 'evening2'; this.setObjective(this.isEvening() ? 'sleep' : 'rest2'); await this.askRequest(2); }
       });
       return true;
     }
@@ -1550,6 +1598,78 @@ export class Story {
       await this.say(WEATHER_READ);
       if (s.objective === 'weather') this.setObjective('relayB');
     })();
+  }
+
+  // Cast, wait for the float to go under, press interact in time. The best catch goes in the notebook.
+  async goFishing() {
+    const g = this.g, s = this.s;
+    this.fishing = true; this.fishBite = false; this.fishCaught = false;
+    g.player.moveEnabled = false;
+    try {
+      g.audio.play('step_water', { gain: 0.25, rate: 1.4, delay: 0.5 });
+      await this.say([{ s: 'N', t: FISH_LINES.cast }]);
+      await sleep(2.5 + Math.random() * 5);
+      if (!TIMING_.fast && Math.random() < 0.15) { await this.say([{ s: 'N', t: FISH_LINES.nothing }]); return; }
+      this.fishBite = true;
+      g.audio.play('step_water', { gain: 0.45, rate: 0.9 });
+      g.ui.toast(`${FISH_LINES.bite}  ·  ${kb('interact')}`);
+      if (TIMING_.fast) this.fishCaught = true;
+      for (let i = 0; i < 28 && !this.fishCaught; i++) await sleep(0.05);
+      this.fishBite = false;
+      if (!this.fishCaught) { await this.say([{ s: 'N', t: FISH_LINES.missed[Math.floor(Math.random() * 2)] }]); return; }
+      const inches = 9 + Math.round(Math.random() * 10);
+      const first = !s.bestFish;
+      const best = inches > s.bestFish;
+      s.bestFish = Math.max(s.bestFish, inches);
+      log('ACT', `caught a ${inches}-inch cutthroat`);
+      g.audio.play('step_water', { gain: 0.5, rate: 1.1 });
+      g.ui.toast(`Cutthroat trout  ·  ${inches} in${best && !first ? '  ·  biggest yet' : ''}`);
+      await this.say([{ s: 'N', t: FISH_LINES.caught(inches) }]);
+      if (first && s.inv.radio && s.day < 5) await this.say(FISH_LINES.first);
+    } finally {
+      this.fishing = false; this.fishBite = false;
+      g.player.moveEnabled = true;
+    }
+  }
+
+  // Chapter select: a plausible start of day n (relays before it done, gear in hand) when no snapshot was saved
+  chapterState(day) {
+    const s = defaultState();
+    s.day = day;
+    s.inv = { radio: true, map: true, flashlight: true, crate: false };
+    for (const k of ['A', 'B', 'C', 'D'].slice(0, day - 1)) { s.relays[k] = true; s.rsteps[k] = 4; }
+    s.notes = ['assignment_note'];
+    Object.assign(s.flags, { sawNote: true, weather: day > 2, stowed: day > 2, cooked: day > 1, wood: day > 1 });
+    if (day > 2) s.notes.push('lily_drawing', 'june_letter', 'weather_card');
+    if (day > 3) s.notes.push('logbook', 'circled_map');
+    if (day > 4) { s.notes.push('records_box', 'bearings_map'); s.flags.records = true; for (const k of ['A', 'B', 'C', 'D']) s.bearings[k] = 0; }
+    return s;
+  }
+
+  // the end screen: what the player found and how it went
+  summary() {
+    const s = this.s, f = s.flags;
+    const reportable = Object.keys(REPORT_NAMES);
+    const papers = Object.keys(NOTES).filter((k) => !/^sam_letter/.test(k) && k !== 'final_tape');
+    const rq = Object.values(s.requests);
+    const score = this.trustScore();
+    return {
+      ending: f.ending === 'light' ? 'The Light' : 'The Long Quiet',
+      line: f.ending === 'light' ? 'June walked out of the basin, carrying her daughter.' : 'June stayed below, with Lily.',
+      rows: [
+        ['Relays restored', `${Object.values(s.relays).filter(Boolean).length} of 4`],
+        ['Lily\'s treasures', `${s.lily.length} of 5${f.leftTreasures ? ' — lowered to her' : ''}`],
+        ['June\'s wildlife log', `${s.wildlife.length} of 4`],
+        ['Told June about', `${s.reports.filter((r) => reportable.includes(r)).length} of ${reportable.length} places`],
+        ['June\'s favors', rq.length ? `${rq.filter((r) => r.done).length} of ${rq.length}` : 'none asked'],
+        ['Papers read', `${s.notes.filter((n) => papers.includes(n)).length} of ${papers.length}`],
+        ['Things put together', `${s.links.length} of 3`],
+        ['Best stone skip', s.bestSkip ? `${s.bestSkip}` : '—'],
+        ['Biggest trout', s.bestFish ? `${s.bestFish} inches` : '—'],
+        ['June came to trust you', score >= 10 ? 'completely' : score >= 7 ? 'a great deal' : score >= 4 ? 'somewhat' : 'a little'],
+        ['The letter to M', f.letterHome ? '"I\'m coming home."' : f.letterStay ? '"I\'m not running any more."' : 'not yet'],
+      ],
+    };
   }
 
   skipStone() {

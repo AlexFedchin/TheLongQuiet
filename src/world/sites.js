@@ -620,6 +620,19 @@ export function buildDock(ctx) {
   ctx.colliders.addCircle(pst.x, pst.z, 0.12, deckY - 1, deckY + 0.9);
   ctx.interact('dock', f.toWorld(0, deckY + 1.0, z0 + 1.5), { label: 'Look at the dock', radius: 2.6, report: true, alsoE: true, size: 0.3 });
   ctx.interact('skip_stone', f.toWorld(0, deckY + 0.6, z0 + L - 0.9), { label: 'Skip a stone', radius: 2.2 });
+  // an old fishing rod left lying along the deck edge near the end, cork grip and reel, line wound round the post
+  {
+    const rb = new GeoBuilder(), y = deckY + 0.035;
+    const r0 = f.toWorld(-0.62, y, z0 + L - 3.1), r1 = f.toWorld(-0.5, y + 0.02, z0 + L - 0.75);
+    limb(rb, r0, r0.clone().lerp(r1, 0.16), 0.016, 0.014, C('#b89a6a'), 6); // cork grip
+    limb(rb, r0.clone().lerp(r1, 0.16), r1, 0.009, 0.004, C('#5a4030'), 5); // cane
+    const reel = r0.clone().lerp(r1, 0.2); reel.y += 0.035;
+    rb.addGeometry(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 10), mat4(reel.x, reel.y, reel.z, ang, 1, 1, 1, 0, Math.PI / 2), C('#6a6a62'));
+    const tin = f.toWorld(-0.35, y + 0.03, z0 + L - 2.5); // a rusted tackle tin
+    rb.addGeometry(new THREE.BoxGeometry(0.18, 0.06, 0.1), mat4(tin.x, tin.y, tin.z, ang + 0.3), PAL.rust);
+    ctx.addMesh(rb);
+  }
+  ctx.interact('fish', f.toWorld(-0.55, deckY + 0.25, z0 + L - 1.8), { label: 'Fish off the end of the dock', radius: 2.0, size: 0.15 });
   const pz = f.toWorld(-1.4, 0, z0 - 0.2);
   lilyStone(ctx, 3, { x: pz.x, z: pz.z }, ang);
 }

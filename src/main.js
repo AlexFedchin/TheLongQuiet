@@ -31,7 +31,7 @@ import { UI } from './ui/ui.js';
 import { Story } from './story/story.js';
 import { Dialogue } from './story/dialogue.js';
 import { CHAPTERS, NOTES } from './story/script.js';
-import { ANIMAL_NAMES } from './story/side.js';
+import { ANIMAL_NAMES, notebookEntries } from './story/side.js';
 import { Music } from './audio/music.js';
 import { VoiceBank } from './audio/voice.js';
 import { playIntro, holdShot } from './cinematic.js';
@@ -216,6 +216,7 @@ class Game {
       { label: 'Continue', note: latest ? `Day ${['', 'One', 'Two', 'Three', 'Four', 'Five'][latest.meta.day] || latest.meta.day} · ${latest.meta.clock}` : '', disabled: !latest, action: () => this.loadSlot(latest.slot) },
       { label: 'New Game', action: () => this.newGame() },
       { label: 'Load Game', action: () => this.loadMenu(() => this.ui.hidePanel()) },
+      ...(this.settings.completed ? [{ label: 'Chapters', note: (this.settings.endings || []).length > 1 ? 'both endings seen' : '', action: () => this.ui.chaptersPanel(CHAPTERS, (d) => this.playChapter(d), () => this.ui.hidePanel()) }] : []),
       { label: 'Settings', action: () => this.ui.settingsPanel(this.settings, (s, k) => this.onSettingChange(s, k), () => this.ui.hidePanel()) },
       { label: 'Quit', action: () => (window.lqNative ? window.lqNative.quit() : window.close()) },
     ]);
@@ -272,6 +273,46 @@ class Game {
       hour: h,
       weather: this.time.weatherName,
     };
+  }
+
+  // a snapshot of each day's start, for chapter select once the game has been finished
+  async saveChapter(day) {
+    try { await writeSave('chapter' + day, this.saveData()); } catch (e) { console.error(e); }
+  }
+
+  markCompleted(ending) {
+    const s = this.settings;
+    s.completed = true;
+    s.endings = [...new Set([...(s.endings || []), ending])];
+    log('STATE', 'game completed', { ending, endings: s.endings });
+    saveSettings(s);
+  }
+
+  // Chapter select: start a day from its saved snapshot (or a plausible state for it when there is none)
+  async playChapter(day) {
+    log('STATE', 'chapter select: day ' + day);
+    this.audio.init();
+    this.audio.resume();
+    await this.fadeOut(1.5);
+    this.leaveCurrentGame();
+    this.ui.hideTitle();
+    this.ui.hidePanel();
+    this.audio.stopMusic();
+    this.music.stop(2);
+    this.state = 'cinematic';
+    this.player.lock();
+    if (day === 1) { this.playtime = 0; await this.story.newGame(); }
+    else {
+      const snap = await readSave('chapter' + day);
+      this.story.s = snap && snap.story && snap.story.day === day ? Object.assign(this.story.chapterState(day), snap.story) : this.story.chapterState(day);
+      this.playtime = snap && snap.meta ? snap.meta.playtime || 0 : 0;
+      this.player.enabled = true;
+      await this.story.startDay(day);
+    }
+    this.state = 'play';
+    this.time.paused = false;
+    this.player.enabled = true;
+    this.ui.showHUD(true);
   }
 
   async autosave() {
@@ -348,6 +389,9 @@ class Game {
     this.ui.showHUD(true);
     this.player.lock();
     this.fadeIn(2);
+    // "Previously": the last few lines of Sam's notebook, so a returning player knows where things stand
+    const recent = notebookEntries(this.story.s).flatMap((e) => e.lines).slice(-3);
+    if (recent.length) this.ui.recap(recent, `Day ${['', 'One', 'Two', 'Three', 'Four', 'Five'][data.story.day]} · ${CHAPTERS[data.story.day].title}`);
   }
 
   async loadMenu(back) {
@@ -857,7 +901,7 @@ class Game {
         if (this.target) {
           const { it, prompt, canReport, hasE } = this.target;
           if (hasE) items.push({ key: kn('interact'), label: prompt?.label || it.label, hold: prompt?.hold, disabled: prompt?.disabled });
-          if (canReport) { items.push({ key: kn('report'), label: 'Radio June about this', radio: true }); reportable = true; }
+          if (canReport) { items.push({ key: kn('report'), label: 'Radio June about this', radio: true }); reportable = true; if (!this.story.s.seenR.includes(it.id)) this.story.s.seenR.push(it.id); }
         }
         if (!pl.seat && !reportable) { // an animal in view can be called in even with something else under the crosshair
           const kind = this.story.animalInView();
@@ -1187,6 +1231,18 @@ class Game {
     if (H.rstep) { const k = H.relaycam || 'A'; this.story.s.rsteps[k] = +H.rstep; this.story.applyEnvironment(); } // debug: a relay part-way through its repair
     if (H.dialtest) setTimeout(() => this.ui.tuneDial({ title: 'Relay A', sub: 'Tune the receiver to channel 3 — 146.52', min: 144, max: 148, start: +(H.dialtest > 1 ? H.dialtest : 146.31), target: 146.52, width: 0.12, tol: 0.012, unit: 'MHz', fmt: (v) => v.toFixed(2), ticks: 0.5, minor: 0.1 }), 600);
     if (H.bear) { const m = POI.mine; for (const [k, q] of Object.entries({ A: POI.repeaterA, B: POI.repeaterB, C: POI.repeaterC, D: POI.damHouse })) { const r = q.relay || q; this.story.s.bearings[k] = Math.round(((Math.atan2(m.x - r.x, -(m.z - r.z)) * 180) / Math.PI + 360) % 360); } } // debug: night-4 bearings drawn
+    if (H.nbdemo) { // debug: a mid-game state for the notebook (day 4 morning)
+      const s = this.story.s;
+      Object.assign(s, { day: 4, phase: 'toD', objective: 'relayD', relays: { A: true, B: true, C: true, D: false }, lily: [1, 2, 3, 4], wildlife: ['deer', 'hare', 'chipmunk'], bestSkip: 6, bestFish: 14,
+        reports: ['carved_tree', 'woodcamp', 'dock', 'campsite_tent', 'beaver'], seenR: ['carved_tree', 'woodcamp', 'dock', 'campsite_tent', 'beaver', 'yellow_boot', 'station_sign', 'burntruck'],
+        requests: { 3: { id: 'beaver', done: true }, 4: { id: 'homestead', done: false } }, links: ['dock'] });
+      Object.assign(s.flags, { cooked: true, weather: true, stowed: true, cabinMess: true, listened3: true, lilyMap: true });
+      s.notes = ['assignment_note', 'corkboard', 'lily_map', 'weather_card', 'lily_drawing', 'june_letter', 'logbook', 'circled_map', 'book_birds'];
+      s.inv = { radio: true, map: true, flashlight: true, crate: false };
+    }
+    if (H.summary) setTimeout(() => { Object.assign(this.story.s.flags, { ending: H.summary, leftTreasures: true, letterHome: true }); this.ui.summaryScreen(this.story.summary()); }, 600);
+    if (H.chapters) setTimeout(() => this.ui.chaptersPanel(CHAPTERS, () => {}, () => this.ui.hidePanel()), 600);
+    if (H.recap) setTimeout(() => this.ui.recap(notebookEntries(this.story.s).flatMap((e) => e.lines).slice(-3), 'Day Four · Fog'), 300);
     if (H.glasses) setTimeout(() => { this.player.keys[K.glasses] = true; }, 300); // debug: look through the field glasses
     if (H.settings) setTimeout(() => this.ui.settingsPanel(this.settings, (s2, k) => this.onSettingChange(s2, k), () => this.ui.hidePanel()), 500);
     if (H.controls) setTimeout(() => this.ui.controlsPanel(this.settings, (s2, k) => this.onSettingChange(s2, k), () => this.ui.hidePanel()), 500);
