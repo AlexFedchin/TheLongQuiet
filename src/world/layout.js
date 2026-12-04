@@ -108,7 +108,25 @@ export const PATHS = [
 export const CREEKS = [
   { id: 'kestrel', width: 3.2, pts: [[600, -660], [520, -540], [440, -440], [380, -350], [310, -268], [262, -205], [238, -172], [200, -140], [160, -112], [128, -96]], end: 0.15 },
   { id: 'outlet', width: 2.6, pts: [[118, 58], [138, 100], [162, 132], [186, 152], [205, 166]], end: -7.0 },
+  // below the dam: seepage from the outlet at its foot runs down the canyon floor, over the edge (CANYON) in a fall,
+  // and on down the valley as a stream far below
+  { id: 'spillway', width: 0.9, pts: [[367.5, 377.5], [371, 381], [375, 385], [382, 396], [388, 406], [395, 416], [402, 425], [408, 433], [412, 440], [416, 446], [423, 455], [429, 465], [436, 474], [446, 481], [457, 486], [468, 491], [477, 498], [484, 508], [486, 520]], end: -86 },
 ];
+
+// The canyon below the dam ends in a cliff: past the brink (B, across the flow `dir`) the floor drops ~35 m to a plunge
+// pool and the stream below. The canyon floor up to the brink is walkable even past PLAY_RADIUS; the brink itself
+// stops you (canyonWalk), so the edge of the world there is a real edge, not a voice telling you to turn back.
+export const CANYON = { B: [411, 438], dir: [0.573, 0.819], half: 42, top: -12, below: -62 };
+export function canyonFrame(x, z) {
+  const dx = x - CANYON.B[0], dz = z - CANYON.B[1], [ux, uz] = CANYON.dir;
+  return { s: dx * ux + dz * uz, l: dx * uz - dz * ux, r: Math.hypot(dx, dz) };
+}
+// 'in' on the canyon floor between the dam and the brink, 'edge' at the brink (don't step further), else null
+export function canyonWalk(x, z) {
+  const { s, l } = canyonFrame(x, z);
+  if (Math.abs(l) > CANYON.half + 6 || s < -95) return null;
+  return s > -1.4 ? 'edge' : 'in';
+}
 
 export const MEADOWS = [
   { x: -150, z: 222, r: 46 },
@@ -534,6 +552,21 @@ function rawHeight(x, z, opts = {}) {
   const ls = pyramid(LOOKOUT_SUMMIT, x, z);
   if (ls > 0) h = Math.max(h, ls - 5);
 
+  // the falls below the dam: past the brink the canyon floor drops to the plunge pool (and joins the valley further on)
+  {
+    const { s, l, r } = canyonFrame(x, z);
+    // above the brink a gently falling gravel floor (the creek runs on it at a walking grade, not down a ramp)
+    if (s > -95 && s < 1 && Math.abs(l) < CANYON.half + 20) {
+      const m = smoothstep(CANYON.half + 20, CANYON.half - 4, Math.abs(l)) * smoothstep(-95, -60, s);
+      const fill = CANYON.top - s * 0.11 + 0.5 * nC(x * 0.1, z * 0.1);
+      if (h < fill) h = lerp(h, fill, m);
+    }
+    if (r < 200 && s > -2) {
+      const m = smoothstep(-0.5, 2.5, s) * smoothstep(CANYON.half + 14, CANYON.half - 8, Math.abs(l)) * smoothstep(200, 150, r);
+      const floor = CANYON.below + 1.6 * nC(x * 0.08, z * 0.08) - Math.max(0, s - 30) * 0.25;
+      if (h > floor) h = lerp(h, floor, m);
+    }
+  }
   // Cliff behind the mine
   {
     const wx = smoothstep(-350, -300, x) * smoothstep(-160, -210, x) * smoothstep(-1000, -800, z); // ends under the rim

@@ -921,7 +921,7 @@ export function buildMine(ctx) {
     metalB.cylAt(0.05, 0.05, 0.3, 8, sxc + 0.1, 3.62, szc, PAL.iron, Math.PI / 2, 0, 0, f.m);
     for (const s of [-1, 1]) woodB.boxAt(0.1, 0.5, 0.14, sxc + 0.1, 3.5, szc + s * 0.12, timberD, 0, 0, 0, f.m);
     // windlass on the -x side
-    const wx = sxc - 2.25;
+    const wx = sxc - 3.6; // set back from the collar: the haul happens on this side
     for (const s of [-1, 1]) { beam(V(wx - 0.3, 0, szc + s * 0.55), V(wx, 1.0, szc + s * 0.55), 0.12); beam(V(wx + 0.3, 0, szc + s * 0.55), V(wx, 1.0, szc + s * 0.55), 0.12); }
     woodB.cylAt(0.17, 0.17, 1.0, 12, wx, 1.0, szc, timberD, Math.PI / 2, 0, 0, f.m);
     for (let k = 0; k < 7; k++) b.addGeometry(new THREE.TorusGeometry(0.18, 0.018, 4, 14), mat4(wx, 1.0, szc - 0.3 + k * 0.05, 0).premultiply(f.m), PAL.rope);
@@ -929,19 +929,25 @@ export function buildMine(ctx) {
     for (const s of [-1, 1]) { metalB.boxAt(0.04, 0.3, 0.03, wx, 0.87, szc + s * 0.7, PAL.iron, 0, 0, 0.3, f.m); metalB.cylAt(0.02, 0.02, 0.16, 6, wx + 0.05, 0.73, szc + s * 0.78, C('#5a4a3a'), Math.PI / 2, 0, 0, f.m); }
     b.beam(W(wx, 1.17, szc), W(sxc + 0.1 - 0.3, 3.62, szc), 0.03, PAL.rope, null, 5);
     // the taut rope, tied off on the headframe leg and running down into the black
-    b.beam(W(sxc + 0.4, 3.6, szc), W(sxc + 0.4, -18, szc), 0.035, PAL.rope, null, 5);
-    b.beam(W(sxc + 1.08, 1.4, szc + 1.08), W(sxc + 0.4, 1.2, szc), 0.03, PAL.rope, null, 5);
-    for (let k = 0; k < 3; k++) b.addGeometry(new THREE.TorusGeometry(0.11, 0.02, 4, 10), mat4(sxc + 1.08, 1.33 + k * 0.05, szc + 1.08, 0, 1, 1, 1, Math.PI / 2).premultiply(f.m), PAL.rope);
+    // June's rope: tied off on the near headframe leg, along the collar timber, over the lip (where the railing broke)
+    // and straight down the cribbing into the black
+    b.beam(W(sxc - 1.33, 1.3, szc + 1.33), W(sxc - 1.46, 0.22, szc + 0.35), 0.03, PAL.rope, null, 5);
+    b.beam(W(sxc - 1.46, 0.22, szc + 0.35), W(sxc - 1.4, 0.21, szc), 0.033, PAL.rope, null, 5);
+    // (the part down the shaft is drawn by june.js: it follows her hands while she climbs it)
+    for (let k = 0; k < 3; k++) b.addGeometry(new THREE.TorusGeometry(0.11, 0.02, 4, 10), mat4(sxc - 1.33, 1.23 + k * 0.05, szc + 1.33, 0, 1, 1, 1, Math.PI / 2).premultiply(f.m), PAL.rope);
     // collar timbers and the cribbed shaft going down; rock below
     for (const [ddx, ddz, ww, dd] of [[-1.62, 0, 0.3, 3.55], [1.62, 0, 0.3, 3.55], [0, -1.62, 3.55, 0.3], [0, 1.62, 3.55, 0.3]]) woodB.boxAt(ww, 0.24, dd, sxc + ddx, 0.06, szc + ddz, jitter(timberD, rng), 0, 0, 0, f.m);
     for (let y = -0.3; y > -6; y -= 0.34) for (const [ddx, ddz, ww, dd] of [[-1.42, 0, 0.18, 3.0], [1.42, 0, 0.18, 3.0], [0, -1.42, 3.0, 0.18], [0, 1.42, 3.0, 0.18]]) woodB.boxAt(ww, 0.3, dd, sxc + ddx, y, szc + ddz, jitter(C('#3e3024'), rng, 0.15), 0, 0, 0, f.m);
     for (const [ddx, ddz, ww, dd] of [[-shaft.s, 0, 0.3, shaft.s * 2], [shaft.s, 0, 0.3, shaft.s * 2], [0, -shaft.s, shaft.s * 2, 0.3], [0, shaft.s, shaft.s * 2, 0.3]]) rockB.boxAt(ww, 30, dd, sxc + ddx, -15, szc + ddz, C('#2a2622'), 0, 0, 0, f.m);
     rockB.boxAt(shaft.s * 2, 0.2, shaft.s * 2, sxc, -30, szc, PAL.black, 0, 0, 0, f.m);
     // railing: posts and two rails, one broken and hanging
-    for (const [dx, dz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5], [0, -1.5], [0, 1.5], [-1.5, 0], [1.5, 0]]) woodB.boxAt(0.08, 1.05, 0.08, sxc + dx * 1.07, 0.52, szc + dz * 1.07, timber, 0, 0, 0, f.m);
+    for (const [dx, dz] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5], [0, -1.5], [0, 1.5], [1.5, 0]]) woodB.boxAt(0.08, 1.05, 0.08, sxc + dx * 1.07, 0.52, szc + dz * 1.07, timber, 0, 0, 0, f.m);
+    woodB.boxAt(0.08, 0.26, 0.08, sxc - 1.6, 0.13, szc, timber, 0, 0, 0.2, f.m); // the middle post on the near side snapped off
     for (const s of [-1, 1]) for (const y of [0.55, 1.02]) {
       woodB.boxAt(3.3, 0.07, 0.06, sxc, y, szc + s * 1.6, tcol(), 0, 0, 0, f.m);
       if (s > 0 && y > 1) { woodB.boxAt(0.06, 0.07, 1.6, sxc + s * 1.6, y, szc - 0.8, tcol(), 0, 0, 0, f.m); woodB.boxAt(0.06, 0.07, 1.6, sxc + s * 1.6 - 0.05, y - 0.35, szc + 0.75, tcol(), 0, 0.45, 0, f.m); }
+      else if (s < 0 && y > 1) woodB.boxAt(0.06, 0.07, 1.7, sxc - 2.05, 0.04, szc - 1.1, tcol(), 0, 0.5, 0, f.m); // the top rail, down on the floor
+      else if (s < 0) woodB.boxAt(0.06, 0.07, 1.65, sxc - 1.6, 0.5, szc - 0.85, tcol(), -0.06, 0, 0, f.m); // the lower one, half of it gone into the shaft
       else woodB.boxAt(0.06, 0.07, 3.3, sxc + s * 1.6, y, szc, tcol(), 0, 0, 0, f.m);
     }
   }
@@ -1053,8 +1059,11 @@ export function buildMine(ctx) {
   POI.mine.inside = W(0, 0, -4);
   POI.mine.den = W(0, 0, z0 - 6);
   POI.mine.shaftPos = W(shaft.x, 0, shaft.z);
-  POI.mine.ropePos = W(shaft.x + 0.4, 0, shaft.z); // the taut rope down the shaft
-  POI.mine.haulPos = W(shaft.x - 1.05, 0, shaft.z + 0.25); // where Sam kneels to haul it (on the collar, by the windlass)
+  POI.mine.ropePos = W(shaft.x - 1.3, 0, shaft.z); // the taut rope, down the near wall of the shaft
+  POI.mine.haulPos = W(shaft.x - 2.05, 0, shaft.z + 0.45); // where Sam kneels to haul it, just behind the collar timber
+  // the shaft's own frame (the haul is staged in it): x across toward the far wall, z along it
+  POI.mine.shaftX = W(1, 0, 0).sub(W(0, 0, 0)).normalize();
+  POI.mine.shaftZ = W(0, 0, 1).sub(W(0, 0, 0)).normalize();
 
   // Daniel's antenna on the cliff above
   const ax = M.x + 4, az = M.z - 22;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GeoBuilder, blobGeometry, mat4 } from '../engine/geo.js';
 import { ATMOS } from '../engine/atmosphere.js';
 import { makeRng, smoothstep, hash2 } from './noise.js';
-import { GRID, PLAY_RADIUS, heightAt, normalAt, birchAt, burnAt, creekAt, pathAt, waterLevelAt, POI, meadowAt, CLEARINGS, structureClear, onDam, underReservoir } from './layout.js';
+import { GRID, PLAY_RADIUS, heightAt, normalAt, birchAt, burnAt, creekAt, pathAt, waterLevelAt, POI, meadowAt, CLEARINGS, structureClear, onDam, underReservoir, canyonWalk } from './layout.js';
 const inClearing = (x, z, pad = 2) => Object.keys(CLEARINGS).some((k) => Math.hypot(x - POI[k].x, z - POI[k].z) < CLEARINGS[k] + pad);
 import { densityAt } from './terrain.js';
 import { rockGeometry, rockMaterial } from './rocks.js';
@@ -499,7 +499,7 @@ export function createVegetation(colliders, quality = 'high') {
       tint.setRGB(0.88 + t * 0.2, 0.9 + rng() * 0.16, 0.86 + (1 - t) * 0.18);
       push(sp, x, z, s, rng() * 6.28, tint.clone());
       count++;
-      if (Math.hypot(x, z) < PLAY_RADIUS + 10) colliders.addCircle(x, z, species[sp].r * s + 0.12);
+      if (Math.hypot(x, z) < PLAY_RADIUS + 10 || canyonWalk(x, z)) colliders.addCircle(x, z, species[sp].r * s + 0.12);
     }
   }
 

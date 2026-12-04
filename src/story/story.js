@@ -1330,52 +1330,91 @@ export class Story {
     await this.dawn();
   }
 
+  // The haul, as one continuous scripted shot (like going to bed): Sam goes down on one knee behind the collar timber,
+  // eight hand-over-hand heaves while June walks up the cribbing into his light, then she gets her forearms on the
+  // timber, a knee up, crawls out and kneels in front of him as he sits back. Camera, June and every sound run off one
+  // clock, so nothing stops and starts between the parts.
   async haulUp() {
     const g = this.g, s = this.s;
     if (s.flags.hauled) return;
     s.flags.hauled = true;
     g.player.moveEnabled = false;
     g.ui.setPrompt(null);
-    const J = g.world.dynamic.june, mp = POI.mine, sp = mp.shaftPos, rope = mp.ropePos, hp = mp.haulPos;
-    const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), lookM = new THREE.Matrix4();
-    // down on one knee at the collar, the rope over the timber, looking straight down it into the dark
-    const kneel = V3(hp.x, sp.y + 1.0, hp.z), down = V3(rope.x, sp.y - 7, rope.z);
-    J.show('climb'); J.climbTo(0, 0);
+    const J = g.world.dynamic.june, mp = POI.mine, X = mp.shaftX, Z = mp.shaftZ;
+    const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0);
+    const P = (dx, y, dz) => mp.shaftPos.clone().addScaledVector(X, dx).add(V3(0, y, 0)).addScaledVector(Z, dz);
+    const sm = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+    J.show('haul'); J.haul({ climb: 0, stroke: 0 });
     g.player.setFlashlight(true);
-    await g.cameraPath([g.eyeKey(0), { t: 1.6, p: kneel, L: down }]);
-    this.say([{ s: 'N', t: "Hand over hand. The rope bites. Something knocks against the rock, far below, and then she's climbing too." }]);
-    // eight heaves: the rope drawn tight through his hands (a grunt, the creak of it on the timber), the view dipping
-    // with each pull; below, June climbing up into the flashlight, stroke by stroke, grit rattling down past her
-    const pulls = 8;
-    for (let i = 0; i < pulls; i++) {
-      g.audio.play('rope_tight', { gain: 0.5, jitter: 0.05 });
-      g.audio.play('groan', { gain: 0.32 + (i / pulls) * 0.12, delay: 0.1, send: 0.2, jitter: 0.04 });
-      if (i % 2) g.audio.play('step_gravel', { gain: 0.12, delay: 0.5, rate: 0.75, send: 0.5 });
-      if (i === 2) this.say([{ s: 'J', t: 'Keep pulling. Don\'t stop.', radio: 'live' }]);
-      if (i === 4) this.say([{ s: 'S', t: 'Come on, June. Come on.' }]);
-      if (i === 6) this.say([{ s: 'J', t: 'Almost... almost.', radio: 'live' }]);
-      const k0 = i / pulls, k1 = (i + 1) / pulls, from = down.clone(), to = down.clone().lerp(V3(rope.x, sp.y - 1, rope.z), k1 * 0.7);
-      await g.animate(0.95, (k) => {
-        J.climbTo(k0 + (k1 - k0) * k, i + k);
-        g.camPose.p.copy(kneel).add(V3(0, -0.07 * Math.sin(k * Math.PI), 0));
-        g.camPose.q.setFromRotationMatrix(lookM.lookAt(g.camPose.p, from.clone().lerp(to, k), UP));
-      });
-      down.copy(to);
-      g.audio.play('rope_creak', { gain: 0.35, jitter: 0.06 });
-      await sleep(0.35 + (i % 3) * 0.15);
+    // timeline (seconds)
+    const T_KNEEL = 2.2, PULLS = 8, PT = 1.45, T_HAUL = T_KNEEL + PULLS * PT, T_OUT = 5.6, T_END = T_HAUL + T_OUT + 1.6;
+    // kneeling on the collar, leaning out over the lip to see down the wall she's climbing; then back on his knees behind
+    // the timber as she reaches it, and back on his heels as she crawls out
+    const eye = g.eyeKey(0), kneel = P(-1.2, 0.6, 0.22), back0 = P(-2.1, 0.9, 0.45), back1 = P(-2.9, 0.82, 0.8), back2 = P(-3.15, 0.98, 0.52);
+    const ropeDown = P(-0.95, -6, 0);
+    // what happens when: sounds, and lines (not awaited: they ride along with the shot)
+    const ev = [
+      [0.2, () => g.audio.play('cloth', { gain: 0.4 })],
+      [1.5, () => g.audio.play('step_gravel', { gain: 0.16, rate: 0.85 })],
+      [2.4, () => this.say([{ s: 'N', t: "Hand over hand. The rope bites. Something knocks against the rock, far below, and then she's climbing too." }])],
+    ];
+    for (let i = 0; i < PULLS; i++) {
+      const t0 = T_KNEEL + i * PT;
+      ev.push([t0, () => g.audio.play('rope_tight', { gain: 0.5, jitter: 0.05 })]);
+      ev.push([t0 + 0.12, () => g.audio.play('groan', { gain: 0.3 + (i / PULLS) * 0.14, send: 0.2, jitter: 0.04 })]);
+      ev.push([t0 + 0.8, () => g.audio.play('rope_creak', { gain: 0.32, jitter: 0.06 })]);
+      if (i % 2) ev.push([t0 + 0.5, () => g.audio.play('step_gravel', { gain: 0.1, rate: 0.72, send: 0.6 })]); // grit falling past her
+      if (i === 3) ev.push([t0 + 0.3, () => this.say([{ s: 'J', t: 'Keep pulling. Don\'t stop.', radio: 'live' }])]);
+      if (i === 5) ev.push([t0 + 0.2, () => this.say([{ s: 'S', t: 'Come on, June. Come on.' }])]);
+      if (i === 6) ev.push([t0 + 0.9, () => this.say([{ s: 'J', t: 'Almost... almost.', radio: 'live' }])]);
     }
-    // the last heave: her forearms come over the collar timber
-    g.audio.play('cloth', { gain: 0.45 });
-    g.audio.play('groan', { gain: 0.45, send: 0.2 });
-    const face = V3(rope.x, sp.y + 0.2, rope.z), from = down.clone();
-    await g.animate(1.4, (k) => {
-      J.toEdge(k);
-      g.camPose.p.copy(kneel).add(V3(0, 0.08 * k, 0));
-      g.camPose.q.setFromRotationMatrix(lookM.lookAt(g.camPose.p, from.clone().lerp(face, k), UP));
-    });
-    g.audio.play('step_gravel', { gain: 0.2, rate: 0.9 });
-    await sleep(1.2);
-    await this.say([{ s: 'N', t: 'Her hand on the edge. Then her arm. Then June Ash, grey with mud, holding something small wrapped in her coat.' }]);
+    ev.push([T_HAUL + 0.1, () => { g.audio.play('cloth', { gain: 0.45 }); g.audio.play('groan', { gain: 0.42, send: 0.2 }); }]);
+    ev.push([T_HAUL + 0.5, () => { lastLine = this.say([{ s: 'N', t: 'Her hand on the edge. Then her arm. Then June Ash, grey with mud, holding something small wrapped in her coat.' }]); }]);
+    ev.push([T_HAUL + 1.4, () => g.audio.play('step_gravel', { gain: 0.22, rate: 0.9 })]);
+    ev.push([T_HAUL + 2.3, () => g.audio.play('cloth', { gain: 0.4 })]);
+    ev.push([T_HAUL + 3.4, () => g.audio.play('step_gravel', { gain: 0.2, rate: 1.05 })]);
+    ev.push([T_HAUL + 4.6, () => g.audio.play('cloth', { gain: 0.3 })]);
+    ev.sort((a, b) => a[0] - b[0]);
+    let next = 0, lastT = 0, lastLine = null;
+    const look = eye.L.clone(), cam = V3(0, 0, 0), up = V3(0, 1, 0), m = new THREE.Matrix4(), want = V3(0, 0, 0);
+    g.holdCamera(eye.p, g.camera.quaternion.clone());
+    await g.animate(T_END, (k) => {
+      const t = k * T_END, dt = Math.max(0, t - lastT);
+      lastT = t;
+      while (next < ev.length && ev[next][0] <= t) ev[next++][1]();
+      let climb = 0, stroke = 0, out = 0, lean = 0, side = 0;
+      if (t < T_HAUL) {
+        const th = Math.max(0, t - T_KNEEL), i = Math.min(PULLS - 1, Math.floor(th / PT)), f = t < T_KNEEL ? 0 : Math.min(1, th / PT - i);
+        // a heave: lean back hard while the rope comes in (she rises), then forward to take a new grip (she hangs)
+        lean = t < T_KNEEL ? 0 : f < 0.55 ? Math.sin((f / 0.55) * Math.PI / 2) : Math.cos(((f - 0.55) / 0.45) * Math.PI / 2);
+        side = i % 2 ? 1 : -1;
+        climb = t < T_KNEEL ? 0 : (i + sm(f / 0.6)) / PULLS;
+        stroke = i + f;
+        J.haul({ climb, stroke });
+      } else {
+        out = Math.min(1, (t - T_HAUL) / T_OUT);
+        J.haul({ out });
+      }
+      // the camera: from where he stood down onto his knee, the heaves on top, then back on his heels as she comes out
+      const a = sm(t / T_KNEEL);
+      cam.copy(eye.p).lerp(kneel, a);
+      cam.y += Math.sin(a * Math.PI) * 0.06; // a little dip-and-settle as he kneels
+      cam.addScaledVector(X, -0.1 * lean).add(V3(0, 0.05 * lean - 0.02, 0)).addScaledVector(Z, 0.02 * side * lean);
+      if (out > 0) cam.lerp(back0, sm(out / 0.24)).lerp(back1, sm((out - 0.3) / 0.38)).lerp(back2, sm((out - 0.62) / 0.38));
+      // looking: down the rope while she's still in the dark, then at her face, smoothly followed
+      const head = J.headPos();
+      if (head && (climb > 0.12 || out > 0)) want.copy(head).add(V3(0, out > 0.8 ? -0.05 : -0.12, 0));
+      else want.copy(ropeDown);
+      if (t < T_KNEEL) want.lerpVectors(eye.L, want, sm(t / T_KNEEL));
+      look.lerp(want, dt > 0 ? 1 - Math.exp(-dt * (t < T_KNEEL ? 8 : 3.2)) : 1);
+      // looking steeply down the shaft, 'up' on screen turns toward the far wall (a straight-down lookAt would spin)
+      const steep = sm((-want.clone().sub(cam).normalize().y - 0.55) / 0.35);
+      up.set(0, 1, 0).multiplyScalar(1 - steep).addScaledVector(X, steep).addScaledVector(Z, 0.025 * side * lean).normalize();
+      g.camPose.p.copy(cam);
+      g.camPose.q.setFromRotationMatrix(m.lookAt(cam, look, up));
+    }, (x) => x);
+    await lastLine;
+    await sleep(0.6);
     await g.fadeOut(3);
     await sleep(1);
     g.camPose = null;

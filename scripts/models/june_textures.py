@@ -50,7 +50,8 @@ def grade(L, dark, light):
 skin = tex('Body')
 h, w, _ = skin.shape
 mud = (noise(h, w, 24, 1) > 0.88) * noise(h, w, 4, 2) * 0.22
-skin = skin * np.array([1.02, 0.99, 0.95]) * (0.95 + noise(h, w, 2, 3)[..., None] * 0.08)
+# (a little darker and warmer than painted: under a flashlight at arm's length the pale skin went chalk white)
+skin = skin * np.array([0.9, 0.84, 0.78]) * (0.95 + noise(h, w, 2, 3)[..., None] * 0.08)
 skin = skin * (1 - mud[..., None]) + np.array([0.42, 0.39, 0.34]) * mud[..., None]
 # the hair painted on the scalp (top left of the atlas): black there too, so the same auburn as the hair cards
 Ls = lum(skin)
@@ -58,16 +59,32 @@ scalp = np.zeros_like(Ls, bool); scalp[: int(h * 0.2), : int(w * 0.45)] = True
 scalp &= Ls < 0.3
 skin[scalp] = grade(np.clip(Ls[scalp] * 3, 0, 1), (30, 14, 9), (120, 66, 40))
 save(skin, 'june_body.jpg')
+# the eyelashes are a strip of the body atlas cut out by its opacity map (drawn solid they were black crescents)
+Image.open(io.BytesIO(z.read('textures/femeie_1_Body_Opacity.png'))).convert('L').resize((512, 512), Image.LANCZOS).save(OUT + 'june_lash_alpha.png')
+print(OUT + 'june_lash_alpha.png')
 
-# hair: auburn, streaked lighter, with strands of grey coming in
+
+def blur(a, r):
+    return np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r))).astype(np.float32) / 255
+
+
+# hair: a soft auburn-brown going grey. The source is near-black with thin bright strand lines; stretched to full range
+# those lines read as wood grain, and its UV islands sit at different brightness (a hard seam over the crown). So: the
+# brightness of each island is evened out (divided by its local mean), the strands are softened and kept low-contrast,
+# and the dark end is lifted so the underside of the bob isn't a black hole round her face.
 hair = tex('Hair')
 L = lum(hair)
-L = np.clip((L - L.min()) / (np.percentile(L, 99) - L.min() + 1e-6), 0, 1)
-col = grade(L, (34, 16, 10), (142, 80, 48))
 h, w = L.shape
-streak = np.asarray(Image.fromarray((rng.random((h, 8)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)).astype(np.float32) / 255
-greyA = np.clip((streak - 0.72) * 4, 0, 1)[..., None] * 0.6
-grey = grade(L, (90, 84, 80), (190, 182, 172))
+isl = blur(L, 2) > 0.035                                      # painted islands vs the empty background
+islf = isl.astype(np.float32)
+local = blur(L * islf, 40) / np.maximum(blur(islf, 40), 1e-3)  # each island's own mean brightness, smoothly
+Ln = np.where(isl, L / np.maximum(local, 1e-3), 1.0)
+Ln = np.clip(Ln * 0.5 + blur(Ln / 2.2, 1.2) * 2.2 * 0.5, 0, 2.2) / 2.2   # strands softened
+Ln = np.clip(0.45 + (Ln - Ln[isl].mean()) * 1.3, 0, 1)
+col = grade(Ln, (40, 23, 15), (124, 74, 46)) * (0.96 + noise(h, w, 24, 11)[..., None] * 0.08)
+streak = np.asarray(Image.fromarray((rng.random((h, 10)) * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)).astype(np.float32) / 255
+greyA = np.clip((streak - 0.78) * 3, 0, 1)[..., None] * 0.35
+grey = grade(Ln, (110, 102, 96), (178, 170, 162))
 save(col * (1 - greyA) + grey * greyA, 'june_hair.jpg')
 
 # boots: the sneaker's plaid uppers become brown leather; its white rubber a dark sole; the laces stay tan
@@ -105,5 +122,16 @@ save(grade(0.55 + L * 0.45, (120, 108, 86), (214, 202, 176)) * knit[..., None], 
 S = 512
 yy, xx = np.mgrid[0:S, 0:S]
 herring = (((xx // 6) % 2) * 2 - 1) * ((yy + xx) % 12 < 6) * 0.05 + 0.5
-wool = grade(np.clip(herring + (noise(S, S, 2, 8) - 0.5) * 0.25 + (noise(S, S, 32, 9) - 0.5) * 0.2, 0, 1), (52, 42, 32), (112, 94, 72))
+wool = grade(np.clip(herring + (noise(S, S, 2, 8) - 0.5) * 0.25 + (noise(S, S, 32, 9) - 0.5) * 0.2, 0, 1), (38, 30, 23), (90, 74, 56))
 save(wool, 'june_coat.jpg')
+
+# gloves: the studded leather fingerless gloves become plain charcoal knit ones (their seams and folds kept as shading,
+# the studs and the punk patches smoothed out)
+gl = tex('Glove')
+L = lum(gl)
+Lb = blur(L, 5)
+Lg = np.clip((L * 0.3 + Lb * 0.7 - 0.02) * 3.2, 0, 1)
+h, w = L.shape
+yy, xx = np.mgrid[0:h, 0:w]
+rib = 0.9 + 0.1 * np.abs(np.sin(xx * 0.9))
+save(grade(0.35 + Lg * 0.65, (26, 24, 24), (78, 72, 66)) * rib[..., None] * (0.94 + noise(h, w, 3, 12)[..., None] * 0.1), 'june_gloves.jpg', 512)

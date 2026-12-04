@@ -1,5 +1,5 @@
 // June's model: "Woman character" by Incod ART 3D (Sketchfab, CC BY 4.0), a rigged Mixamo-skeleton figure, slimmed for
-// the game: the studded gloves are dropped (bare hands), every embedded texture and the spec-gloss extension removed
+// the game: the studded gloves are kept for their shape (the body has no palms under them) and repainted as knit, every embedded texture and the spec-gloss extension removed
 // (the game paints its own textures: scripts/models/june_textures.py), unused data pruned.
 //   node scripts/models/june.mjs [source.glb]   -> public/models/june.glb
 // Uses the gltf-transform install of the LastBastion project ($GLTF_TOOLS = its scripts/models/node_modules/).
@@ -16,10 +16,7 @@ const { prune } = req('@gltf-transform/functions');
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const doc = await io.read(SRC);
 const root = doc.getRoot();
-for (const n of root.listNodes()) {
-  const m = n.getMesh();
-  if (m && m.listPrimitives().some((p) => p.getMaterial() && p.getMaterial().getName() === 'Glovemat')) { n.setMesh(null); m.dispose(); }
-}
+// the gloves stay: the body has no palms under them (repainted as plain knit fingerless gloves in june_textures.py)
 for (const t of root.listTextures()) t.dispose();
 for (const e of root.listExtensionsUsed()) e.dispose();
 for (const a of root.listAnimations()) a.dispose();

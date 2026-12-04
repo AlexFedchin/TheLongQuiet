@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { down } from '../input.js';
-import { PLAY_RADIUS, heightAt, waterLevelAt, pathAt, meadowAt, burnAt, insideMine, creekAt, normalAt } from '../world/layout.js';
+import { PLAY_RADIUS, heightAt, waterLevelAt, pathAt, meadowAt, burnAt, insideMine, creekAt, normalAt, canyonWalk } from '../world/layout.js';
 
 const EYE = 1.68;
 
@@ -196,8 +196,11 @@ export class PlayerController {
       if (!deepOld) { next.x = old.x; next.z = old.z; this.vel.x *= 0.2; this.vel.z *= 0.2; }
     }
     // play area
-    const r = Math.hypot(next.x, next.z * 1.0);
-    if (r > PLAY_RADIUS) { next.x *= PLAY_RADIUS / r; next.z *= PLAY_RADIUS / r; this.nearEdge = true; } else this.nearEdge = r > PLAY_RADIUS - 25;
+    // (the canyon below the dam runs on past it to the brink of the falls, which stops you on its own: no warning there)
+    const r = Math.hypot(next.x, next.z * 1.0), cw = canyonWalk(next.x, next.z);
+    if (cw === 'edge') { next.x = old.x; next.z = old.z; this.vel.x *= 0.3; this.vel.z *= 0.3; this.nearEdge = false; }
+    else if (cw === 'in') this.nearEdge = false;
+    else if (r > PLAY_RADIUS) { next.x *= PLAY_RADIUS / r; next.z *= PLAY_RADIUS / r; this.nearEdge = true; } else this.nearEdge = r > PLAY_RADIUS - 25;
 
     next.y = old.y;
     this.colliders.resolve(next, 0.32, 1.75);

@@ -681,58 +681,6 @@ export function buildCabin(ctx) {
     ctx.root.add(pane);
   });
 
-  // Lamplight leaving the cabin. From outside, a lit window is the brightest thing in the forest: the grime on the glass
-  // catches the light and glows (outer face only, so from inside you still look through clean), and a warm patch with
-  // the shadow of the sash cross falls on the porch boards or the ground under each window. Both follow whatever is
-  // really burning inside (lantern, stove, desk lamp). Additive patches, not extra lights: no cost for the rest of the scene.
-  const winGlowMat = new THREE.MeshBasicMaterial({ map: dirtyGlassTexture(), color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, alphaTest: 0 });
-  winGlowMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-    diffuseColor.rgb *= 0.35 + diffuseColor.a * 2.2; diffuseColor.a = 1.0;`); };
-  winGlowMat.customProgramCacheKey = () => 'cabinWinGlow';
-  const spillMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uCol: { value: new THREE.Color(0, 0, 0) } },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 uCol; varying vec2 vUv;
-      void main() {
-        float u = vUv.x, v = vUv.y; // u -1..1 across the (widening) patch, v 0 at the wall .. 1 at the far end
-        float edge = smoothstep(1.0, 0.7, abs(u)) * smoothstep(0.0, 0.12, v) * smoothstep(1.0, 0.45, v);
-        float cross = 1.0 - 0.75 * (1.0 - smoothstep(0.03, 0.07, abs(u))) - 0.7 * (1.0 - smoothstep(0.025, 0.06, abs(v - 0.5)));
-        float fall = 1.0 / (1.0 + v * v * 5.0);
-        gl_FragColor = vec4(uCol * edge * cross * fall, 1.0);
-      }`,
-  });
-  const PZ1 = HD + 2.6;
-  for (const g of glassGeo) {
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(g.w, g.h), winGlowMat);
-    glow.position.copy(g.wf.toWorld(0, g.yc, 0.012));
-    glow.rotation.y = g.wf.rot;
-    glow.renderOrder = 4;
-    ctx.root.add(glow);
-    // the spill: a grid in the window's frame, each vertex dropped onto the porch deck or the terrain beneath it
-    const NU = 8, NV = 10, pos = [], uvs = [], idx = [];
-    const cr = Math.cos(g.ry), sr = Math.sin(g.ry);
-    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
-      const v = j / NV, u = (i / NU) * 2 - 1;
-      const reach = g.cz === HD ? 2.25 : 2.9; // porch windows stop at the deck edge (beyond it the patch would hang down the skirt)
-      const half = g.w / 2 + 0.1 + v * 0.9 * reach / 2.9, du = u * half, dv = 0.25 + v * reach;
-      const lx = g.cx + du * cr + dv * sr, lz = g.cz - du * sr + dv * cr;
-      const onPorch = lz > HD - 0.1 && lz < PZ1 - 0.05 && Math.abs(lx) < HW + 0.65;
-      const ly = onPorch ? FY + 0.012 : groundY(f, lx, lz) + 0.05;
-      const w = f.toWorld(lx, ly, lz);
-      pos.push(w.x, w.y, w.z); uvs.push(u, v);
-    }
-    for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const a = j * (NU + 1) + i, b2 = a + 1, c2 = a + NU + 1, d = c2 + 1; idx.push(a, c2, b2, b2, c2, d); }
-    const sg = new THREE.BufferGeometry();
-    sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    sg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    sg.setIndex(idx);
-    const spill = new THREE.Mesh(sg, spillMat);
-    spill.renderOrder = 2;
-    spill.frustumCulled = false;
-    ctx.root.add(spill);
-  }
-
   // door (animated) --------------------------------------------
   const db = new GeoBuilder();
   for (let i = 0; i < 4; i++) db.boxAt(0.245, 2.06, 0.045, 0.13 + i * 0.25, 1.03, 0, PAL.plank.clone().multiplyScalar(0.88 + (i % 2) * 0.08));
@@ -965,13 +913,6 @@ export function buildCabin(ctx) {
     const sf = 0.8 + Math.sin(flick * 11) * 0.12 + Math.sin(flick * 23.7) * 0.08;
     stoveLight.intensity = state.stove ? 3.2 * sf : 0;
     stoveGlowMat.color.setRGB(state.stove ? 5 * sf : 0, state.stove ? 1.8 * sf : 0, state.stove ? 0.4 : 0);
-    // lamplight through the windows, seen from outside (fades in as the day light outside drops, so it never shows at noon)
-    const inside = (lampOn ? fl : 0) + (state.stove ? 0.3 * sf : 0) + (state.deskLamp ? 0.25 : 0);
-    const dark = 1 - g.time.daylight * 0.85;
-    winGlowMat.color.setRGB(1.0, 0.62, 0.3).multiplyScalar(inside * dark * 0.6);
-    // the patch on the ground needs a light above the windows: only the hanging lantern (2 m up) throws one. The stove
-    // and the desk lamp sit at or below the sills, so their light goes up through the glass, never down onto the ground.
-    spillMat.uniforms.uCol.value.setRGB(1.0, 0.6, 0.28).multiplyScalar((lampOn ? fl : 0) * dark * 0.42);
     // soft daylight bounce so the room isn't a cave at noon. It takes the colour of the sky outside (warm at noon, cool
     // and dim at dusk, gone at night), so with the lamps out the room is never brighter or warmer than the evening.
     const dl = g.time.daylight * (1 - g.time.w.overcast * 0.5);

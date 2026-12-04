@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GeoBuilder, mat4, textTexture, blobGeometry } from '../engine/geo.js';
 import { makeRng } from './noise.js';
-import { POI, MINE, TOWER_FAR, LOOKOUT, RESERVOIR, heightAt, farHeight, buildWorld, PATHS, catmull, creekSurfaceAt } from './layout.js';
+import { POI, MINE, TOWER_FAR, LOOKOUT, RESERVOIR, CANYON, heightAt, farHeight, buildWorld, PATHS, catmull, creekSurfaceAt } from './layout.js';
 import { rockGeometry } from './vegetation.js';
 import { PAL, C, V, frameAt, signBoard, weatheredMaterial } from './propkit.js';
 import { woodHeap, logRound, chips } from './firewood.js';
@@ -764,6 +764,19 @@ function buildDam(ctx) {
     b.boxAt(0.06, 0.92, 0.02, x, top - 0.45, z1 + 0.01, C('#4a4842'), 0, 0, 0, f.m);
     b.boxAt(0.06, 0.02, 2.2, x, top + 0.005, z1 - 1.1, C('#5a5850'), 0, 0, 0, f.m);
   }
+  // the low-level outlet at the foot of the dam: a concrete headwall with a rusted pipe, still seeping into the canyon
+  {
+    // where the hillside meets the stepped face (the lower steps are buried)
+    let lz = 2;
+    const gAt = (z) => { const p = f.toWorld(0, 0, z); return heightAt(p.x, p.z) - crest; };
+    const stepTop = (z) => -0.02 - Math.min(7, Math.floor((z - 2) / 2.2) + 1) * 0.9;
+    while (lz < 18 && gAt(lz) < stepTop(lz) - 0.2) lz += 0.25;
+    const gy = gAt(lz + 0.6);
+    b.boxAt(2.6, 1.6, 0.5, 0, gy + 0.55, lz + 0.2, PAL.concreteDark, 0, 0, 0, f.m);
+    b.cylAt(0.4, 0.4, 0.9, 16, 0, gy + 0.5, lz + 0.75, PAL.rust.clone().multiplyScalar(0.8), Math.PI / 2, 0, 0, f.m, true);
+    b.cylAt(0.37, 0.37, 0.04, 16, 0, gy + 0.5, lz + 0.5, C('#0c0b0a'), Math.PI / 2, 0, 0, f.m);
+    b.boxAt(1.2, 0.1, 1.2, 0, gy + 0.03, lz + 1.6, C('#5a5a50'), 0.06, 0, 0, f.m); // apron
+  }
   ctx.addMesh(b, { mat: weatheredMaterial({ baseY: RESERVOIR.level - 2, streak: 1.0, rust: 0.4, moss: 0.45, grime: 0.6 }) });
   ctx.box(f, 0, 0, L / 2, 2, 0, -60, 0.3);
   ctx.box(f, 0, 1.9, L / 2, 0.1, 0, 0, 2.5, { walk: false });
@@ -771,6 +784,36 @@ function buildDam(ctx) {
   POI.dam.crest = crest;
 
   buildDamHouse(ctx);
+  buildSpillway(ctx);
+}
+
+// The creek below the dam: stones along its banks and in it, and two big boulders framing the lip of the falls
+function buildSpillway(ctx) {
+  const c = buildWorld().creeks.find((k) => k.id === 'spillway');
+  if (!c) return;
+  const rng = makeRng(4417), b = new GeoBuilder();
+  const grey = () => C('#7a766c').multiplyScalar(0.75 + rng() * 0.35).lerp(C('#5a6a48'), rng() * 0.3);
+  const brink = CANYON.B;
+  for (let i = 1; i < c.line.length - 1; i++) {
+    const [x, z] = c.line[i], [x2, z2] = c.line[i + 1];
+    const along = (x - brink[0]) * CANYON.dir[0] + (z - brink[1]) * CANYON.dir[1];
+    if (along > 4 && along < 30) continue; // the fall itself
+    let dx = x2 - x, dz = z2 - z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    for (let k = 0; k < 3; k++) {
+      const side = rng() < 0.5 ? -1 : 1, inStream = rng() < 0.25, off = inStream ? (rng() - 0.5) * 1.6 : side * (1.9 + rng() * 1.6);
+      const px = x - dz * off + dx * (rng() - 0.5) * 2.5, pz = z + dx * off + dz * (rng() - 0.5) * 2.5;
+      const size = inStream ? 0.22 + rng() * 0.25 : 0.25 + rng() * 0.55;
+      stoneAt(b, rng, px, pz, size, grey(), { sy: 0.55 + rng() * 0.3, sx: 1 + rng() * 0.4, sink: 0.4 });
+    }
+  }
+  // the lip: two big boulders either side of where the water goes over, and a few smaller ones between
+  const ux = CANYON.dir[0], uz = CANYON.dir[1];
+  for (const [off, size] of [[-4.2, 2.1], [4.6, 1.7], [-6.5, 1.2], [7.2, 1.4], [2.2, 0.7], [-2.4, 0.6]]) {
+    const px = brink[0] + uz * off - ux * 1.5, pz = brink[1] - ux * off - uz * 1.5;
+    stoneAt(b, rng, px, pz, size, grey(), { sy: 0.7, sx: 1.2, sink: 0.35 });
+    if (size > 1) ctx.colliders?.addCircle?.(px, pz, size * 0.8);
+  }
+  ctx.addMesh(b, { cast: true });
 }
 
 // ------------------------------------------------------------------ DROWNED TOWN

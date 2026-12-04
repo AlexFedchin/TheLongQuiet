@@ -1275,8 +1275,13 @@ class Game {
     // metres from her (in her own frame: front = the way she faces), looking at jlook=right,up,front (default her chest)
     if (H.june) {
       const J = this.world.dynamic.june;
-      if (H.june === 'sit') J.show('sit'); else { J.show('climb'); J.climbTo(+(H.jk || 0.9), +(H.js || 0)); if (H.june === 'edge') J.toEdge(1); }
-      if (H.jcam) {
+      if (H.june === 'sit') J.show('sit'); else { J.show('haul'); J.haul({ climb: +(H.jk || 0.9), stroke: +(H.js || 0), out: H.june === 'out' ? +(H.jo || 1) : H.june === 'edge' ? 0.22 : 0 }); }
+      // scam=dx,y,dz&slook=dx,y,dz: a camera in the shaft's frame (dx toward the far wall, y up from the floor)
+      if (H.scam) {
+        const m = POI.mine, P = (v) => { const [a, b2, f] = v.split(',').map(Number); return m.shaftPos.clone().addScaledVector(m.shaftX, a).add(new THREE.Vector3(0, b2, 0)).addScaledVector(m.shaftZ, f); };
+        const eye = P(H.scam), at = P(H.slook || '-1,-1,0');
+        this.holdCamera(eye, this.poseQuat(eye, at));
+      } else if (H.jcam) {
         const r = J.rig.root, yaw = r.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw);
         const L = (v) => { const [a, b2, f] = v.split(',').map(Number); return new THREE.Vector3(r.position.x + c * a + s * f, r.position.y + (H.june === 'sit' ? 0.9 : 0) + b2, r.position.z - s * a + c * f); };
         const eye = L(H.jcam), at = L(H.jlook || (H.june === 'sit' ? '0,0.35,0.2' : '0,1.4,0'));
