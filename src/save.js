@@ -4,6 +4,7 @@ const LS = 'longquiet.';
 
 export const SLOTS = [
   { slot: 'auto', label: 'Autosave (start of day)', readonly: true },
+  { slot: 'checkpoint', label: 'Checkpoint (latest task)', readonly: true },
   { slot: 'slot1', label: 'Slot 1' },
   { slot: 'slot2', label: 'Slot 2' },
   { slot: 'slot3', label: 'Slot 3' },

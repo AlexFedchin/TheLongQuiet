@@ -7,6 +7,8 @@ import { wait, TIMING } from '../engine/timing.js';
 import { ACTIONS, K, DEFAULT_BINDINGS, keyName, kn, kb, is } from '../input.js';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const DAY_WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five'];
+// things you can recognise and place yourself by (Explorer navigation)
+const LANDMARKS = ['cabin', 'truck', 'campsite', 'repeaterA', 'repeaterB', 'repeaterC', 'damHouse', 'station', 'bridge', 'overlook', 'town', 'mine', 'woodcamp', 'weather', 'dock', 'blind', 'beaver', 'homestead', 'orecart', 'burntruck', 'trailhead', 'dam'];
 
 export class UI {
   constructor(root) {
@@ -27,6 +29,7 @@ export class UI {
       <div id="prompt"></div>
       <div id="objective" style="opacity:0"><div class="d"></div><div class="o"></div></div>
       <div id="compass"></div>
+      <div id="clock"><svg viewBox="0 0 64 34"><path class="arc" d="M4 30 A28 28 0 0 1 60 30"/><line class="hz" x1="0" y1="30" x2="64" y2="30"/><circle class="sun" r="4" cx="4" cy="30"/></svg><div class="w"></div><div class="free"></div></div>
       <div id="toasts"></div>
       <div id="edge" style="opacity:0">I shouldn't wander too far from the basin.</div>
       <div id="subs"><div id="choices"></div><div id="subline" style="opacity:0"><span class="who"></span><span class="txt"></span></div></div>`;
@@ -123,6 +126,25 @@ export class UI {
     const bearing = (x, z) => ((Math.atan2(x - px, -(z - pz)) * 180) / Math.PI + 360) % 360;
     place(this.markTower, bearing(TOWER_FAR.x, TOWER_FAR.z));
     if (target && showObj) place(this.markObj, bearing(target.x, target.z)); else this.markObj.style.display = 'none';
+  }
+
+  // time of day, under the compass: the sun (or moon) on its arc and a word for the hour; in free time a reminder of how
+  // to pass the day
+  updateClock(h, free) {
+    const key = Math.round(h * 20) + (free ? 'f' : '');
+    if (key === this.clockKey) return;
+    this.clockKey = key;
+    const c = this.layers.hud.querySelector('#clock');
+    const day = h >= 5.2 && h < 21.2;
+    const t = day ? (h - 5.2) / 16 : ((h - 21.2 + 24) % 24) / 8;
+    const a = Math.PI * (1 - Math.min(1, Math.max(0, t)));
+    const sun = c.querySelector('.sun');
+    sun.setAttribute('cx', (32 + Math.cos(a) * 28).toFixed(1));
+    sun.setAttribute('cy', (30 - Math.sin(a) * 28).toFixed(1));
+    sun.classList.toggle('moon', !day);
+    const word = h < 4.5 ? 'deep night' : h < 6.2 ? 'dawn' : h < 8 ? 'early morning' : h < 11 ? 'morning' : h < 13.5 ? 'midday' : h < 16.5 ? 'afternoon' : h < 18.8 ? 'late afternoon' : h < 20.2 ? 'evening' : h < 21.3 ? 'dusk' : 'night';
+    c.querySelector('.w').textContent = word;
+    c.querySelector('.free').textContent = free ? 'free time · the bed or the porch rocker passes the day' : '';
   }
 
   showObjective(text, flash = false, dayLabel) {
@@ -415,7 +437,8 @@ export class UI {
 
   toggleMap(on) {
     if (!this.mapBase) this.buildMap();
-    this.layers.map.querySelector('.legend').innerHTML = `${kb('map')} close<br>— trail &nbsp; ◇ objective`;
+    this.mapLegendKey = kb('map');
+    this.layers.map.querySelector('.legend').innerHTML = `${kb('map')} close<br>— trail${this.navMode === 'explorer' ? '' : ' &nbsp; ◇ objective'}`;
     this.layers.map.classList.toggle('hidden', !on);
     this.mapOpen = on;
   }
@@ -443,6 +466,19 @@ export class UI {
         x.beginPath(); x.moveTo(cx - 8, cz - 8); x.lineTo(cx + 8, cz + 8); x.moveTo(cx + 8, cz - 8); x.lineTo(cx - 8, cz + 8); x.stroke();
         if (found) { x.lineWidth = 2.5; x.beginPath(); x.arc(cx, cz, 14, 0, Math.PI * 2); x.stroke(); }
       }
+    }
+    // Explorer navigation: no objective diamond, and I only know where I am when I can tell from the land:
+    // on a trail or within sight of a landmark
+    const explorer = this.navMode === 'explorer';
+    if (explorer) {
+      let known = pathAt(px, pz).mask > 0.3;
+      if (!known) for (const k of LANDMARKS) { const q = POI[k]; if (q && Math.hypot(q.x - px, q.z - pz) < 38) { known = true; break; } }
+      if (!known) {
+        this.layers.map.querySelector('.legend').innerHTML = `${this.mapLegendKey} close<br><i>Off the trail — find a trail or a landmark to get your bearings</i>`;
+        return;
+      }
+      this.layers.map.querySelector('.legend').innerHTML = `${this.mapLegendKey} close<br>— trail`;
+      target = null;
     }
     if (target) {
       x.strokeStyle = 'rgba(232,121,74,1)'; x.lineWidth = 3;

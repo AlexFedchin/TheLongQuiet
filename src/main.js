@@ -169,6 +169,7 @@ class Game {
     this.player.fovBase = s.fov;
     this.player.toggleRun = !!s.toggleRun;
     setBindings(s.bindings);
+    this.ui.navMode = s.navigation || 'guided';
     Object.assign(this.audio.vol, { master: s.master, music: s.music, ambience: s.ambience, sfx: s.sfx, voice: s.voice });
     this.audio.applyVolumes();
     if (window.lqNative) window.lqNative.setFullscreen(s.fullscreen);
@@ -278,6 +279,18 @@ class Game {
     try { await writeSave('auto', this.saveData()); } catch (e) { console.error(e); }
   }
 
+  // Checkpoint: a save each time the objective changes, taken as soon as the story is free to save (not mid-sequence
+  // or mid-conversation), so a crash or a quit costs at most the current task.
+  updateCheckpoint(dt) {
+    if (!this.checkpointDue || this.state !== 'play' || !this.story.canSave() || this.ui.modal) { this.cpT = 0; return; }
+    if ((this.cpT = (this.cpT || 0) + dt) < 1.5) return;
+    this.checkpointDue = false;
+    this.cpT = 0;
+    const sd = this.saveData();
+    log('SAVE', 'checkpoint', { objective: sd.story.objective, phase: sd.story.phase });
+    writeSave('checkpoint', sd).catch((e) => console.error(e));
+  }
+
   async saveTo(slot) {
     if (!this.story.canSave()) { log('SAVE', 'save refused (story busy)', { slot, busy: this.story.busy, dlg: this.dlg.busy }); this.ui.toast('Can\'t save right now'); return false; }
     const sd = this.saveData();
@@ -321,6 +334,7 @@ class Game {
     this.time.hour = data.hour;
     this.time.setWeather(data.weather || 'clear', true);
     this.story.load(data.story);
+    this.checkpointDue = false;
     this.ui.setDayLabel(`Day ${['', 'One', 'Two', 'Three', 'Four', 'Five'][data.story.day]} · ${CHAPTERS[data.story.day].title}`);
     this.ui.showObjective(null, true);
     const p = data.player;
@@ -859,11 +873,13 @@ class Game {
         } else if (this.holdT > 0) { this.holdT = 0; this.ui.setHold(0); }
       } else this.ui.setPrompt(null);
       this.story.update(dt);
+      this.updateCheckpoint(dt);
       this.ui.tick(dt);
       this.ui.setEdge(pl.nearEdge && this.state === 'play');
       const heading = -pl.yaw;
       const target = this.story.objectiveTarget();
-      this.ui.updateCompass(heading, pl.pos.x, pl.pos.z, target, this.settings.marker);
+      this.ui.updateCompass(heading, pl.pos.x, pl.pos.z, target, this.settings.marker && this.settings.navigation !== 'explorer');
+      this.ui.updateClock(this.time.hour, /^rest/.test(this.story.s.objective || '') && this.state === 'play');
       this.ui.drawMapOverlay(pl.pos.x, pl.pos.z, heading, target, this.story.s.relays, this.story.s);
     }
 
@@ -1159,6 +1175,7 @@ class Game {
       const M = MINE.mouth, fy = POI.mine.floor, L = (v) => { const [a, b2, c2] = v.split(',').map(Number); return new THREE.Vector3(M.x + a, fy + b2, M.z + c2); };
       const eye = L(H.mcam), at = L(H.mlook || '0,1,-46'); this.holdCamera(eye, this.poseQuat(eye, at));
     }
+    if (H.nav) { this.settings.navigation = H.nav; this.applySettings(); }
     if (H.glasses) setTimeout(() => { this.player.keys[K.glasses] = true; }, 300); // debug: look through the field glasses
     if (H.settings) setTimeout(() => this.ui.settingsPanel(this.settings, (s2, k) => this.onSettingChange(s2, k), () => this.ui.hidePanel()), 500);
     if (H.controls) setTimeout(() => this.ui.controlsPanel(this.settings, (s2, k) => this.onSettingChange(s2, k), () => this.ui.hidePanel()), 500);

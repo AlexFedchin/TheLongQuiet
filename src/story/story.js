@@ -79,7 +79,7 @@ export class Story {
   }
 
   setObjective(key, announce = true) {
-    if (key !== this.s.objective) log('OBJ', `${this.s.objective || '-'} -> ${key}`, OBJ[key] ? OBJ[key].t : undefined);
+    if (key !== this.s.objective) { log('OBJ', `${this.s.objective || '-'} -> ${key}`, OBJ[key] ? OBJ[key].t : undefined); this.g.checkpointDue = true; } // saved once the story is free
     this.s.objective = key;
     if (announce && OBJ[key]) this.g.ui.showObjective(OBJ[key].t, true);
   }
