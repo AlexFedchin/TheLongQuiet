@@ -271,6 +271,8 @@ export const CHORE_THOUGHTS = {
   stow: 'Coffee, real coffee. Eight D batteries. A deck of cards. A paperback. And a letter.',
   noWood: 'The woodbox is empty. I need to split some wood first.',
   rockerSit: 'The rocker creaks. The whole basin turns gold, one ridge at a time.',
+  fireSit: 'The fire ticks and settles. I feed it a split now and then and let the afternoon burn down with it.',
+  fireSitCold: 'Cold ashes, a ring of stones, a log to sit on. The shadows of the trees walk slowly across the yard.',
 };
 
 export const NOTES_SIDE = {

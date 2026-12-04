@@ -16,7 +16,7 @@ Thank you to every recordist below.
 | `leaves` | [Wind through trees (loop)](https://freesound.org/people/NomadApe/sounds/444921/) | NomadApe | CC0 1.0 |
 | `creek` | [Creek 06 (loop)](https://freesound.org/people/VKProduktion/sounds/231536/) | VKProduktion | CC0 1.0 |
 | `lake` | [Gentle waves on a lake](https://freesound.org/people/TheFlyFishingFilmmaker/sounds/614299/) | TheFlyFishingFilmmaker | CC0 1.0 |
-| `rain` | [Rain_06.wav](https://freesound.org/people/Q.K./sounds/56311/) | Q.K. | CC0 1.0 |
+| `rain` | [rain in the forest atmo field recording](https://freesound.org/people/Garuda1982/sounds/536843/) | Garuda1982 | CC0 1.0 |
 | `rain_in` | [Indoors_Shed_RainOnTinRoof_01.wav](https://freesound.org/people/MrFossy/sounds/521773/) | MrFossy | CC0 1.0 |
 | `room` | [Soft Room Tone](https://freesound.org/people/callmethefoo/sounds/744447/) | callmethefoo | CC0 1.0 |
 | `mine` | [Cave Ambience](https://freesound.org/people/pointlessperson1/sounds/740041/) | pointlessperson1 | CC0 1.0 |
@@ -25,9 +25,9 @@ Thank you to every recordist below.
 | `fire` | [Fire in the stove](https://freesound.org/people/mcmikai/sounds/532191/) | mcmikai | CC0 1.0 |
 | `crickets` | [Night Crickets Back Porch.aiff](https://freesound.org/people/hdfreema/sounds/333221/) | hdfreema | CC0 1.0 |
 | `frogs` | [Frogs Toads and Night Birds in Utah.wav](https://freesound.org/people/Danjocross/sounds/503211/) | Danjocross | CC0 1.0 |
-| `bird_thrush` | [Hermit Thrush](https://freesound.org/people/selsel/sounds/824788/) | selsel | CC0 1.0 |
-| `bird_chickadee` | [Black Capped Chickadee bird call](https://freesound.org/people/nfrae/sounds/703254/) | nfrae | CC0 1.0 |
-| `bird_warbler` | [PineWarblerTrillApril132013PineGrove.wav](https://freesound.org/people/kvgarlic/sounds/184751/) | kvgarlic | CC0 1.0 |
+| `bird_thrush` | [hermit_thrush (2).wav](https://freesound.org/people/badbear904/sounds/702167/) | badbear904 | CC0 1.0 |
+| `bird_chickadee` | [Meise im Winter-Wald / chikadee in forest (winter)](https://freesound.org/people/FunkyFilms/sounds/458512/) | FunkyFilms | CC0 1.0 |
+| `bird_wren` | [Wren song close](https://freesound.org/people/Sacha.Julien/sounds/734533/) | Sacha.Julien | CC0 1.0 |
 | `bird_sparrow` | [SongSparrowSongMarch52012.wav](https://freesound.org/people/kvgarlic/sounds/171463/) | kvgarlic | CC0 1.0 |
 | `bird_finch` | [House Finch extended songs 77mel A 190404.flac](https://freesound.org/people/TRP/sounds/574281/) | TRP | CC0 1.0 |
 | `owl` | [R01-27-Great Horned Owl Hoot.wav](https://freesound.org/people/craigsmith/sounds/479588/) | craigsmith | CC0 1.0 |
@@ -62,6 +62,9 @@ Thank you to every recordist below.
 | `sizzle` | [Frying Pan Sizzle](https://freesound.org/people/BenjaminNelan/sounds/353124/) | BenjaminNelan | CC0 1.0 |
 | `yawn` | [Yawn (Male)](https://freesound.org/people/DrFortyseven/sounds/240139/) | DrFortyseven | CC0 1.0 |
 | `groan` | [Soft Male Vocal, Short Pained/Exhertion Groans - Vocal Efforts](https://freesound.org/people/salemaudio/sounds/803168/) | salemaudio | CC0 1.0 |
+| `sigh` | [BREATHING.mp3](https://freesound.org/people/fmarcond/sounds/656753/) | fmarcond | CC0 1.0 |
+| `rope_creak` | [Stretch - Short](https://freesound.org/people/NearTheAtmoshphere/sounds/676988/) | NearTheAtmoshphere | CC0 1.0 |
+| `rope_tight` | [ROPE_GOES_TIGHT.WAV](https://freesound.org/people/dansotak/sounds/137711/) | dansotak | CC0 1.0 |
 | `cloth` | [Foley - Cotton clothes rustling - Fabric movement sound.wav](https://freesound.org/people/khenshom/sounds/481075/) | khenshom | CC0 1.0 |
 | `cloth_walk` | [Clothes movements (walking foley)](https://freesound.org/people/xkeril/sounds/788342/) | xkeril | CC0 1.0 |
 | `phone` | [Phone, old wired handset, pick up hang up, cu then medium (2012).wav](https://freesound.org/people/TRP/sounds/616840/) | TRP | CC0 1.0 |
@@ -85,6 +88,7 @@ Thank you to every recordist below.
 | `music_title` | [...isn't the rain nice today?](https://opengameart.org/content/peace-is-king-here) | bbatv1 | CC BY 3.0 |
 | `music_intro` | [a long night,](https://opengameart.org/content/peace-is-king-here) | bbatv1 | CC BY 3.0 |
 | `music_cassette` | [Emotional Guitar Music](https://opengameart.org/content/emotional-guitar-music) | migfus20 | CC BY 4.0 |
+| `music_search` | [Lightless Dawn](https://incompetech.com/music/royalty-free/) | Kevin MacLeod | CC BY 4.0 |
 | `cue_warm` | [Ambient Solo Guitar Interlude 3](https://opengameart.org/content/ambient-solo-guitar-interludes) | SpringySpringo | CC BY 4.0 |
 | `cue_gentle` | [Ambient Solo Guitar Interlude 4](https://opengameart.org/content/ambient-solo-guitar-interludes) | SpringySpringo | CC BY 4.0 |
 | `cue_uneasy` | [Measured Paces](https://incompetech.com/music/royalty-free/) | Kevin MacLeod | CC BY 4.0 |

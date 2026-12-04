@@ -26,6 +26,7 @@ import { createWildlife } from './world/wildlife.js';
 import { TimeOfDay } from './world/timeofday.js';
 import { Colliders } from './player/collision.js';
 import { PlayerController } from './player/controller.js';
+import { createBody } from './player/body.js';
 import { AudioEngine } from './audio/audio.js';
 import { UI } from './ui/ui.js';
 import { Story } from './story/story.js';
@@ -112,6 +113,8 @@ class Game {
     this.time.lightningFlash = 0;
     this.time.onLightning = () => this.audio.thunder(1 + Math.random() * 1.5);
     this.player = new PlayerController(this.camera, this.canvas, this.colliders);
+    this.body = createBody(); // Sam's legs, when he looks down
+    this.scene.add(this.body.root);
     this.audio = new AudioEngine();
     this.music = new Music(this.audio);
     this.ui.sound = { hover: () => this.audio.uiHover(), click: () => this.audio.uiClick() };
@@ -539,13 +542,13 @@ class Game {
     this.ui.setPrompt(null);
     this.music.stop(3);
     this.audio.stopMusic();
-    // one continuous movement: step to the bed edge, sit down (a tired groan), slump a moment, lie back under the blanket
+    // one continuous movement: step to the bed edge, sit down (a relieved sigh), slump a moment, lie back under the blanket
     const out = B.sitLook.clone().sub(B.sit).setY(0).normalize();
     const edge = B.sit.clone().addScaledVector(out, 0.35).add(V(0, 0.42, 0));
     const slump = B.sit.clone().addScaledVector(out, 0.06).add(V(0, -0.06, 0));
     const lieMid = B.sit.clone().lerp(B.head, 0.55).add(V(0, 0.2, 0));
     this.sfxAt(0.1, 'cloth', { gain: 0.24 });
-    this.sfxAt(1.45, 'groan', { gain: 0.5, send: 0.15 });
+    this.sfxAt(1.6, 'sigh', { gain: 0.42, send: 0.15 }); // a long, relieved breath out as he sits
     this.sfxAt(1.65, 'bed_creak', { gain: 0.55 });
     this.sfxAt(2.6, 'cloth', { gain: 0.2, rate: 0.95 });
     this.sfxAt(3.0, 'sheets', { gain: 0.5 });
@@ -884,6 +887,7 @@ class Game {
       }
       if (this.state !== 'paused') for (const tk of this.tickers.slice()) tk(dt);
       if (this.camPose) { this.camera.position.copy(this.camPose.p); this.camera.quaternion.copy(this.camPose.q); }
+      this.body.update(dt, pl, this);
       if (this.viewer) { pl.zoom = Math.min(1, pl.zoom + dt * 1.5); this.ui.setGlasses(0); }
       else { // field glasses (they came with the flashlight): hold to look, the view narrows to two circles
         const want = this.state === 'play' && !this.ui.modal && !this.ui.mapOpen && !this.ui.journalOpen && this.story.s.inv.flashlight && down(pl.keys, 'glasses') ? 1 : 0;
@@ -1012,7 +1016,7 @@ class Game {
     // nearest repaired relay hums
     let best = 1e9, bp = null;
     for (const k of ['A', 'B', 'C', 'D']) {
-      if (!this.story.s.relays[k]) continue;
+      if (!this.story.s.relays[k] || this.story.s.flags.networkOff) continue; // shut down at dawn on day 5: silent
       const P = POI[k === 'D' ? 'damHouse' : 'repeater' + k], r = P && P.relay;
       if (!r) continue;
       const d = Math.hypot(r.x - cam.x, r.z - cam.z);
@@ -1262,10 +1266,24 @@ class Game {
     if (H.journal) setTimeout(() => this.ui.showJournal(true, this.story), 500);
     // animation staging for captures: holde (hold E on whatever is aimed at), passdoor=ms, sit=<seat id>&sitat=ms, sleep=ms, wake=ms
     if (H.holde) setTimeout(() => { this.player.keys[K.interact] = true; }, parseFloat(H.holde) || 0);
+    if (H.walkfwd) setTimeout(() => { this.player.keys[K.forward] = true; if (H.walkfwd === 'run') this.player.keys[K.run] = true; }, 500); // debug: walk (or run) forward
     if (H.stovelit) this.world.dynamic.cabinState.stove = true;
     if (H.lamp) this.world.dynamic.cabinState.lamp = true;
     if (H.campfire) { const c = this.world.dynamic.campfire; c.lit = true; c.amt = 1; c.day = this.story.s.day; }
     if (H.passdoor) setTimeout(() => this.passDoor(), +H.passdoor);
+    // June staging: june=sit|climb|edge (jk = how far up the shaft 0..1, js = climbing stroke), jcam=right,up,front
+    // metres from her (in her own frame: front = the way she faces), looking at jlook=right,up,front (default her chest)
+    if (H.june) {
+      const J = this.world.dynamic.june;
+      if (H.june === 'sit') J.show('sit'); else { J.show('climb'); J.climbTo(+(H.jk || 0.9), +(H.js || 0)); if (H.june === 'edge') J.toEdge(1); }
+      if (H.jcam) {
+        const r = J.rig.root, yaw = r.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw);
+        const L = (v) => { const [a, b2, f] = v.split(',').map(Number); return new THREE.Vector3(r.position.x + c * a + s * f, r.position.y + (H.june === 'sit' ? 0.9 : 0) + b2, r.position.z - s * a + c * f); };
+        const eye = L(H.jcam), at = L(H.jlook || (H.june === 'sit' ? '0,0.35,0.2' : '0,1.4,0'));
+        this.holdCamera(eye, this.poseQuat(eye, at));
+        this.player.teleport(eye.x, eye.z, 0);
+      }
+    }
     if (H.perfprobe) import('./perfprobe.js').then((m) => m.runPerfProbe(this)); // debug: frame times round the cabin
     if (H.sit) setTimeout(() => { const it = this.world.interactables.find((i) => i.id === H.sit); if (it) it.onUse(this, it); }, +(H.sitat || 0));
     if (H.sleep) setTimeout(() => this.goToSleep(), +H.sleep);

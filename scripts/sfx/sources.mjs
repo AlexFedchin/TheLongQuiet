@@ -15,7 +15,7 @@ export const SOURCES = [
   { id: 'leaves', src: 'fs:444921', type: 'loop', start: 1, dur: 44, xf: 4 },
   { id: 'creek', src: 'fs:231536', type: 'loop', start: 0, dur: 32, xf: 3 },
   { id: 'lake', src: 'fs:614299', type: 'loop', start: 10, dur: 40, xf: 4 },
-  { id: 'rain', src: 'fs:56311', type: 'loop', start: 10, dur: 40, xf: 4 },
+  { id: 'rain', src: 'fs:536843', type: 'loop', start: 1, dur: 38, xf: 4 }, // rain on the forest floor and leaves (rain_in is the cabin roof)
   { id: 'rain_in', src: 'fs:521773', type: 'loop', start: 10, dur: 40, xf: 4 },
   { id: 'room', src: 'fs:744447', type: 'loop', start: 5, dur: 24, xf: 4 },
   { id: 'mine', src: 'fs:740041', type: 'loop', start: 30, dur: 40, xf: 4 },
@@ -26,9 +26,9 @@ export const SOURCES = [
   { id: 'frogs', src: 'fs:503211', type: 'loop', start: 20, dur: 40, xf: 4, hp: 300 },
 
   // ---------------------------------------------------------------- wildlife & weather
-  { id: 'bird_thrush', src: 'fs:824788', type: 'phrases', n: 5, min: 0.8, max: 4, hp: 1200, drop: [0] },
-  { id: 'bird_chickadee', src: 'fs:703254', type: 'shot', start: 0, dur: 1.4, hp: 1500 },
-  { id: 'bird_warbler', src: 'fs:184751', type: 'phrases', n: 4, min: 0.8, max: 4, hp: 1500 },
+  { id: 'bird_thrush', src: 'fs:702167', type: 'phrases', n: 4, min: 0.8, max: 4, hp: 1200, dn: 18 }, // hermit thrush (the old take was mostly tent-muffled hiss)
+  { id: 'bird_chickadee', src: 'fs:458512', type: 'shot', start: 0, dur: 3, hp: 1500 },
+  { id: 'bird_wren', src: 'fs:734533', type: 'phrases', n: 5, min: 0.8, max: 5, hp: 1500 }, // close wren song, quiet background (replaced a noisy warbler)
   { id: 'bird_sparrow', src: 'fs:171463', type: 'phrases', n: 4, min: 0.8, max: 4, hp: 1500 },
   { id: 'bird_finch', src: 'fs:574281', type: 'phrases', n: 4, min: 0.8, max: 4, hp: 1500 },
   { id: 'owl', src: 'fs:479588', type: 'phrases', n: 2, min: 1, max: 6, hp: 150, gap: 0.9 },
@@ -66,7 +66,10 @@ export const SOURCES = [
   { id: 'chop', src: 'fs:452554', type: 'shot', start: 0, dur: 0.9, fadeOut: 0.2 },
   { id: 'sizzle', src: 'fs:353124', type: 'shot', start: 3, dur: 5, fadeIn: 0.3, fadeOut: 1.5 },
   { id: 'yawn', src: 'fs:240139', type: 'shot', start: 0.15, dur: 3.3, fadeOut: 0.5 },
-  { id: 'groan', src: 'fs:803168', type: 'phrases', n: 4, min: 0.25, max: 2.5 }, // tired effort when sitting down on the bed
+  { id: 'groan', src: 'fs:803168', type: 'phrases', n: 4, min: 0.25, max: 2.5 }, // effort: hauling June up the shaft
+  { id: 'sigh', src: 'fs:656753', type: 'shot', start: 1.85, dur: 1.25, fadeIn: 0.05, fadeOut: 0.7, dn: 24 }, // a relieved exhale, sitting down on the bed
+  { id: 'rope_creak', src: 'fs:676988', type: 'phrases', n: 4, min: 0.2, max: 3 }, // rope creaking under load
+  { id: 'rope_tight', src: 'fs:137711', type: 'phrases', n: 6, min: 0.2, max: 3 }, // rope drawn tight through the hands
   { id: 'cloth', src: 'fs:481075', type: 'slices', n: 8, len: 1.1, hp: 120 }, // clothes moving: sitting, standing, lying down
   { id: 'cloth_walk', src: 'fs:788342', type: 'slices', n: 8, len: 0.5 }, // jacket brushing while walking
   { id: 'phone', src: 'fs:616840', type: 'phrases', n: 1, min: 0.3, max: 3 },
@@ -98,6 +101,7 @@ export const SOURCES = [
   { id: 'music_title', src: "oga:peace-is-king-here/08%20%2C%20isn%27t%20the%20rain%20nice%20today_%201_0.mp3", title: "...isn't the rain nice today?", type: 'music', level: -20 },
   { id: 'music_intro', src: 'oga:peace-is-king-here/04%20a%20long%20night%2C%201.mp3', title: 'a long night,', type: 'music', start: 0, dur: 125, fadeOut: 12, level: -20 }, // quiet for 70 s, swells under the last shots and title card
   { id: 'music_cassette', src: 'oga:emotional-guitar-music/658151_migfus20_emotional-guitar-music_0.mp3', title: 'Emotional Guitar Music', type: 'music', level: -20 },
+  { id: 'music_search', src: 'im:Lightless Dawn', type: 'music', level: -21 }, // day 5: the run through the storm to the mine, calling June
   { id: 'cue_warm', src: 'oga:ambient-solo-guitar-interludes/music3_2.mp3', title: 'Ambient Solo Guitar Interlude 3', type: 'music', start: 0, dur: 18, fadeOut: 5, level: -22 },
   { id: 'cue_gentle', src: 'oga:ambient-solo-guitar-interludes/music4_2.mp3', title: 'Ambient Solo Guitar Interlude 4', type: 'music', start: 0, dur: 20, fadeOut: 6, level: -22 },
   { id: 'cue_uneasy', src: 'im:Measured Paces', type: 'music', start: 0, dur: 20, fadeOut: 6, level: -22 },

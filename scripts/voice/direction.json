@@ -3045,6 +3045,59 @@
   "june_6513092662": {
    "text": "Good man. He was probably older than your truck.",
    "grade": 1
+  },
+  "june_a79c763c60": {
+   "text": "Keep pulling. Don't stop.",
+   "grade": 4,
+   "style": "straining, out of breath, climbing a rope out of a deep shaft, urgent, effort in every word"
+  },
+  "june_e701f5deb9": {
+   "text": "Almost... almost.",
+   "grade": 4,
+   "style": "exhausted, gasping for breath, nearly at the top, the words pushed out with effort"
+  },
+  "sam_1d6595a361": {
+   "text": "Come on, June. Come on.",
+   "grade": 4,
+   "style": "straining hard while hauling a rope, through gritted teeth, urgent and encouraging"
+  },
+  "sam_f66b03ea81": {
+   "text": "June? June, are you there? Come in.",
+   "grade": 4,
+   "style": "worried, calling on a radio in the middle of the night, urgent but low"
+  },
+  "sam_75e3a3fe5d": {
+   "text": "June, it's Sam. Come in.",
+   "grade": 4,
+   "style": "anxious, keying a handheld radio while hurrying through a storm, a little breathless"
+  },
+  "sam_e0d8a73603": {
+   "text": "June? Talk to me. Just say something. Anything.",
+   "grade": 4,
+   "style": "pleading, worried, out of breath, talking into a radio"
+  },
+  "sam_90bbc4065f": {
+   "text": "Halvorsen, this is Kestrel. Come in, Halvorsen.",
+   "grade": 3,
+   "style": "calm and contained, low voice, held back, not loud; trying to sound formal and steady on the radio, worry underneath",
+   "voxcpm_mode": "prompt",
+   "voxcpm_cfg": 1.5,
+   "calm_pick": true
+  },
+  "sam_be9d03930f": {
+   "text": "June!",
+   "grade": 5,
+   "style": "shouting her name into a storm, desperate, loud"
+  },
+  "sam_a77ab2d03e": {
+   "text": "I'm on the trail, June. I'm coming. Just hold on.",
+   "grade": 4,
+   "style": "breathless from running, determined and scared, into a radio"
+  },
+  "sam_44c97c337d": {
+   "text": "Please. Please answer me.",
+   "grade": 5,
+   "style": "desperate, voice breaking, quiet pleading into a radio"
   }
  }
 }

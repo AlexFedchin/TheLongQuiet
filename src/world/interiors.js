@@ -101,7 +101,31 @@ export function buildDamHouse(ctx) {
   b.boxAt(3.0, 0.95, 0.6, 0, fy + 0.475, -hd + 0.42, C('#55605c'), 0, 0, 0, hf.m);
   b.boxAt(3.04, 0.05, 0.66, 0, fy + 0.97, -hd + 0.42, C('#3e4844'), 0, 0, 0, hf.m);
   b.boxAt(3.0, 0.5, 0.06, 0, fy + 0.72, -hd + 0.12, C('#4a5450'), -0.0, -0.35, 0, hf.m);
-  texturedPlane(ctx.root, T.gauges(), hf, 0, fy + 0.78, -hd + 0.735, 0, 2.9, 0.33, { rx: -0.0 });
+  // five round gauges on the console's front: steel bezel, enamel dial, black needle parked at zero, a glass, and under
+  // each a pilot lamp and an engraved label plate (the lamp under HEAD painted over by hand)
+  const face = -hd + 0.72;
+  for (let i = 0; i < 5; i++) {
+    const gx = -1.12 + i * 0.56, gy = fy + 0.72, gf = subFrame(hf, gx, gy, face, 0);
+    b.cylAt(0.142, 0.142, 0.05, 28, gx, gy, face + 0.025, C('#2c302e'), Math.PI / 2, 0, 0, hf.m); // case
+    b.addGeometry(new THREE.TorusGeometry(0.128, 0.014, 8, 32), new THREE.Matrix4().makeTranslation(0, 0, 0.052).premultiply(gf.m), C('#9a9a92')); // chrome bezel ring
+    for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + (k * Math.PI) / 2; b.cylAt(0.008, 0.008, 0.01, 6, gx + Math.cos(a) * 0.155, gy + Math.sin(a) * 0.155, face + 0.004, C('#7a7a72'), Math.PI / 2, 0, 0, hf.m); } // mounting screws
+    const dial = new THREE.Mesh(new THREE.CircleGeometry(0.122, 40), new THREE.MeshLambertMaterial({ map: T.gaugeFace(i), transparent: true }));
+    dial.position.copy(gf.toWorld(0, 0, 0.051)); dial.rotation.set(0, hf.rot, 0, 'YXZ'); dial.receiveShadow = true; ctx.root.add(dial);
+    // needle at the bottom of its scale (zero sits at 135 deg, lower left), a counterweight tail and a brass hub
+    const na = Math.PI * 0.75 + (i === 4 ? 0.04 : 0), tip = gf.toWorld(Math.cos(-na) * 0.1, Math.sin(-na) * 0.1, 0.057), tail = gf.toWorld(-Math.cos(-na) * 0.025, -Math.sin(-na) * 0.025, 0.057);
+    b.beam(tail, tip, 0.0045, C('#141414'), null, 4);
+    b.cylAt(0.011, 0.011, 0.008, 10, gx, gy, face + 0.06, C('#a8884a'), Math.PI / 2, 0, 0, hf.m);
+    // pilot lamp: a jewel in a knurled ring
+    const ly = fy + 0.46;
+    b.cylAt(0.032, 0.032, 0.02, 14, gx, ly, face + 0.01, C('#3a3e3c'), Math.PI / 2, 0, 0, hf.m);
+    const jewel = i === 3 ? C('#4a2418') : i === 4 ? C('#7a5a1e') : C('#2e4a2a');
+    b.addGeometry(new THREE.SphereGeometry(0.022, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(0, ly - gy, 0.02).premultiply(gf.m), jewel);
+    if (i === 3) b.boxAt(0.07, 0.012, 0.004, gx + 0.005, ly + 0.004, face + 0.042, C('#5a2c1c'), 0, 0, 0.5, hf.m); // the brush stroke over it
+    texturedPlane(ctx.root, T.gaugePlate(i), hf, gx, fy + 0.53, face + 0.004, 0, 0.2, 0.05);
+  }
+  // the glass over the dials (one pane each, faintly reflective)
+  const glass = new THREE.MeshPhongMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, shininess: 90, specular: 0x666666, depthWrite: false });
+  for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.CircleGeometry(0.124, 32), glass); m.position.copy(hf.toWorld(-1.12 + i * 0.56, fy + 0.72, face + 0.064)); m.rotation.set(0, hf.rot, 0, 'YXZ'); ctx.root.add(m); }
   for (let i = 0; i < 10; i++) {
     b.cylAt(0.02, 0.02, 0.03, 8, -1.3 + i * 0.29, fy + 0.99, -hd + 0.55, i % 3 ? PAL.white : PAL.red, 0, 0, 0, hf.m);
     b.beam(V(-1.3 + i * 0.29, fy + 1.0, -hd + 0.4).applyMatrix4(hf.m), V(-1.3 + i * 0.29 + 0.03, fy + 1.08, -hd + 0.38).applyMatrix4(hf.m), 0.012, PAL.black, null, 4);

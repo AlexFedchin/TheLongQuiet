@@ -1,7 +1,8 @@
 import { paperImage, drawLily } from './paper.js';
 import { GRID, POI, LAKE, RESERVOIR, heightAt, pathAt, waterLevelAt, buildWorld, TOWER_FAR } from '../world/layout.js';
 import { densityAt } from '../world/terrain.js';
-import { NOTES, CHAPTERS } from '../story/script.js';
+import { NOTES, CHAPTERS, DAY_DATES } from '../story/script.js';
+import { drawMapClock } from './mapclock.js';
 import { notebookEntries, REQUEST_LINES, REPORT_NAMES, ANIMAL_NAMES } from '../story/side.js';
 
 import { wait, TIMING } from '../engine/timing.js';
@@ -30,7 +31,7 @@ export class UI {
       <div id="prompt"></div>
       <div id="objective" style="opacity:0"><div class="d"></div><div class="o"></div></div>
       <div id="compass"></div>
-      <div id="clock"><svg viewBox="0 0 64 34"><path class="arc" d="M4 30 A28 28 0 0 1 60 30"/><line class="hz" x1="0" y1="30" x2="64" y2="30"/><circle class="sun" r="4" cx="4" cy="30"/></svg><div class="w"></div><div class="free"></div></div>
+      <div id="clock"><div class="free"></div></div>
       <div id="toasts"></div>
       <div id="edge" style="opacity:0">I shouldn't wander too far from the basin.</div>
       <div id="subs"><div id="choices"></div><div id="subline" style="opacity:0"><span class="who"></span><span class="txt"></span></div></div>`;
@@ -129,23 +130,16 @@ export class UI {
     if (target && showObj) place(this.markObj, bearing(target.x, target.z)); else this.markObj.style.display = 'none';
   }
 
-  // time of day, under the compass: the sun (or moon) on its arc and a word for the hour; in free time a reminder of how
-  // to pass the day
+  // Under the compass, in free time only: a reminder of how to pass the day. (The time itself is on the pocket watch
+  // beside the map.)
   updateClock(h, free) {
-    const key = Math.round(h * 20) + (free ? 'f' : '');
+    this.clockHour = h;
+    const key = free ? 'f' : '';
     if (key === this.clockKey) return;
     this.clockKey = key;
     const c = this.layers.hud.querySelector('#clock');
-    const day = h >= 5.2 && h < 21.2;
-    const t = day ? (h - 5.2) / 16 : ((h - 21.2 + 24) % 24) / 8;
-    const a = Math.PI * (1 - Math.min(1, Math.max(0, t)));
-    const sun = c.querySelector('.sun');
-    sun.setAttribute('cx', (32 + Math.cos(a) * 28).toFixed(1));
-    sun.setAttribute('cy', (30 - Math.sin(a) * 28).toFixed(1));
-    sun.classList.toggle('moon', !day);
-    const word = h < 4.5 ? 'deep night' : h < 6.2 ? 'dawn' : h < 8 ? 'early morning' : h < 11 ? 'morning' : h < 13.5 ? 'midday' : h < 16.5 ? 'afternoon' : h < 18.8 ? 'late afternoon' : h < 20.2 ? 'evening' : h < 21.3 ? 'dusk' : 'night';
-    c.querySelector('.w').textContent = word;
-    c.querySelector('.free').textContent = free ? 'free time · the bed or the porch rocker passes the day' : '';
+    c.classList.toggle('on', !!free);
+    c.querySelector('.free').textContent = free ? 'free time · the bed, the porch rocker or a seat by the fire passes the day' : '';
   }
 
   showObjective(text, flash = false, dayLabel) {
@@ -503,7 +497,7 @@ export class UI {
     this.mapBase = c;
     this.mapR = R;
     const L = this.layers.map;
-    L.innerHTML = '<div class="wrap"></div><div class="legend"></div>';
+    L.innerHTML = '<div class="wrap"></div><canvas class="watch"></canvas><div class="legend"></div>';
     const wrap = L.querySelector('.wrap');
     wrap.appendChild(c);
     const ov = document.createElement('canvas');
@@ -522,6 +516,9 @@ export class UI {
 
   drawMapOverlay(px, pz, heading, target, relays, story) {
     if (!this.mapOpen) return;
+    // the pocket watch beside the map (redrawn once a second: the seconds hand)
+    const wk = Math.floor(performance.now() / 1000) + ':' + Math.floor((this.clockHour || 0) * 60);
+    if (wk !== this.watchKey) { this.watchKey = wk; drawMapClock(this.layers.map.querySelector('.watch'), this.clockHour || 0, story && DAY_DATES[story.day]); }
     const ov = this.mapOverlay, x = ov.getContext('2d');
     const S = ov.width, R = this.mapR;
     const P = (w) => ((w + R) / (2 * R)) * S;

@@ -29,6 +29,7 @@ uniform float uCloudCover;
 uniform float uTime;
 uniform float uNight;
 uniform float uLightning;
+uniform float uStorm;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float vnoise(vec2 x) {
@@ -66,7 +67,7 @@ void main() {
       float d = length(p - c);
       float tw = 0.6 + 0.4 * sin(uTime * (2.0 + r * 6.0) + r * 50.0);
       float s = smoothstep(0.32, 0.0, d) * (r - 0.985) * 66.0 * tw;
-      col += vec3(0.85, 0.9, 1.0) * s * uStars * smoothstep(0.0, 0.25, h) * 2.2;
+      col += vec3(0.85, 0.9, 1.0) * s * uStars * smoothstep(0.0, 0.25, h) * 2.2 * (1.0 - uStorm);
     }
     // milky band
     float band = exp(-pow(dot(dir, normalize(vec3(0.3, 0.2, 1.0))) * 3.2, 2.0));
@@ -77,7 +78,7 @@ void main() {
   float md = dot(dir, uMoonDir);
   float moon = smoothstep(0.99935, 0.9996, md);
   vec3 moonCol = vec3(0.92, 0.95, 1.0) * (0.8 + 0.2 * fbm(dir.xy * 400.0));
-  col += moonCol * moon * 3.0 * uMoonVis + vec3(0.3, 0.38, 0.55) * pow(max(md, 0.0), 300.0) * 0.4 * uMoonVis;
+  col += (moonCol * moon * 3.0 * uMoonVis + vec3(0.3, 0.38, 0.55) * pow(max(md, 0.0), 300.0) * 0.4 * uMoonVis) * (1.0 - uStorm);
 
   // low sun: clouds take the sunset colour from below and stay lit a while after the sun is down (twilight)
   float lowSun = 1.0 - smoothstep(0.04, 0.38, uSunDir.y);
@@ -94,7 +95,7 @@ void main() {
   // stylized clouds
   if (h > -0.02) {
     vec2 uv = dir.xz / (h + 0.11) * 0.55;
-    uv += vec2(uTime * 0.004, uTime * 0.0015);
+    uv += vec2(uTime * 0.004, uTime * 0.0015) * (1.0 + uStorm * 2.5); // storm clouds race
     float n = fbm(uv * 1.1);
     float n2 = fbm(uv * 3.3 + 4.0);
     float shape = n * 0.75 + n2 * 0.25;
@@ -108,9 +109,16 @@ void main() {
     lit = mix(lit, uSunFogColor * (0.9 + 0.5 * pow(max(sd, 0.0), 2.0)) + uCloudShade * 0.25, dusk * (0.75 - thick * 0.45));
     // a heavy ceiling is lumpy: dark bellies and paler seams instead of one flat grey
     lit *= mix(1.0, 0.5 + 0.75 * smoothstep(0.25, 0.85, n2 * 0.7 + n * 0.3), smoothstep(0.75, 1.0, uCloudCover));
-    lit += vec3(0.6, 0.65, 0.85) * uLightning * 2.0;
+    // a thunderstorm: one unbroken, low ceiling of heavy cells, dark bellies with paler rolls between them (at night
+    // they read against the faint skyglow), lit from inside, cell by cell, when the lightning goes
+    float cells = fbm(uv * 0.7 + vec2(uTime * 0.01, 0.0));
+    float roll = smoothstep(0.3, 0.75, cells * 0.6 + n2 * 0.4);
+    vec3 stormCol = mix(uCloudShade * 0.55, uCloudLit * 0.9, roll) * (1.0 - uNight * 0.55) + vec3(0.016, 0.018, 0.026) * uNight * (0.5 + roll);
+    lit = mix(lit, stormCol, uStorm);
+    c = mix(c, 1.0, uStorm * 0.95);
+    lit += vec3(0.6, 0.65, 0.85) * uLightning * (2.0 + uStorm * 2.5 * smoothstep(0.35, 0.8, cells));
     float fade = smoothstep(-0.01, 0.18, h);
-    col = mix(col, lit, c * fade * 0.92);
+    col = mix(col, lit, c * fade * mix(0.92, 1.0, uStorm));
   }
   col += vec3(0.4, 0.45, 0.6) * uLightning * 0.5;
   gl_FragColor = vec4(col, 1.0);
@@ -135,6 +143,7 @@ export function createSky() {
     uTime: ATMOS.uTime,
     uNight: ATMOS.uNight,
     uLightning: ATMOS.uLightning,
+    uStorm: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, uniforms, side: THREE.BackSide, depthWrite: false, depthTest: true,

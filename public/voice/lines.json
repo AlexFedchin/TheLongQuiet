@@ -1690,5 +1690,45 @@
 "J|Good man. He was probably older than your truck.": {
 "file": "june_6513092662.ogg",
 "dur": 2.91
+},
+"J|Keep pulling. Don't stop.": {
+"file": "june_a79c763c60.ogg",
+"dur": 2.36
+},
+"S|Come on, June. Come on.": {
+"file": "sam_1d6595a361.ogg",
+"dur": 2.15
+},
+"J|Almost... almost.": {
+"file": "june_e701f5deb9.ogg",
+"dur": 2.06
+},
+"S|June? June, are you there? Come in.": {
+"file": "sam_f66b03ea81.ogg",
+"dur": 3.63
+},
+"S|June, it's Sam. Come in.": {
+"file": "sam_75e3a3fe5d.ogg",
+"dur": 2.74
+},
+"S|June? Talk to me. Just say something. Anything.": {
+"file": "sam_e0d8a73603.ogg",
+"dur": 4.76
+},
+"S|Halvorsen, this is Kestrel. Come in, Halvorsen.": {
+"file": "sam_90bbc4065f.ogg",
+"dur": 4.03
+},
+"S|June!": {
+"file": "sam_be9d03930f.ogg",
+"dur": 0.74
+},
+"S|I'm on the trail, June. I'm coming. Just hold on.": {
+"file": "sam_a77ab2d03e.ogg",
+"dur": 3.56
+},
+"S|Please. Please answer me.": {
+"file": "sam_44c97c337d.ogg",
+"dur": 2.34
 }
 }

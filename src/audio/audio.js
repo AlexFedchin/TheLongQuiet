@@ -274,9 +274,9 @@ export class AudioEngine {
   }
 
   bird(dusk) {
-    const species = dusk && Math.random() < 0.6 ? 'bird_thrush' : pick(['bird_warbler', 'bird_chickadee', 'bird_finch', 'bird_sparrow', 'bird_thrush']);
+    const species = dusk && Math.random() < 0.6 ? 'bird_thrush' : pick(['bird_wren', 'bird_chickadee', 'bird_finch', 'bird_sparrow', 'bird_thrush']);
     const dist = rand(0.4, 2.6);
-    this.play(species, { gain: 0.16 / (0.5 + dist), pan: rand(-0.9, 0.9), dist, bus: 'outdoor', jitter: 0.04 });
+    this.play(species, { gain: 0.13 / (0.5 + dist), pan: rand(-0.9, 0.9), dist, bus: 'outdoor', jitter: 0.04 });
   }
 
   thunder(dist = 1) {

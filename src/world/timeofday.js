@@ -153,7 +153,7 @@ export class TimeOfDay {
     // which body lights the world
     const useMoon = this.sunDir.y < -0.02;
     const lightDir = useMoon ? this.moonDir : this.sunDir;
-    let li = useMoon ? 0.2 * moonUp : c.sunI * sunUp;
+    let li = useMoon ? 0.2 * moonUp * (1 - w.rain * 0.9) : c.sunI * sunUp; // no moonlight through a storm
     li *= 1 - oc * 0.85;
     li *= 1 - this.indoor * 0.0;
     ATMOS.uSunDir.value.copy(this.sunDir.y > -0.25 ? this.sunDir : this.moonDir);
@@ -202,8 +202,9 @@ export class TimeOfDay {
     const su = this.sky.uniforms;
     su.uMoonDir.value.copy(this.moonDir);
     su.uSunVis.value = sunUp * (1 - oc);
-    su.uMoonVis.value = moonRise * (1 - sunUp * 0.8) * (1 - oc * 0.9);
-    su.uStars.value = night * (1 - w.cover * 0.85);
+    su.uMoonVis.value = moonRise * (1 - sunUp * 0.8) * (1 - oc * 0.9) * (1 - w.rain);
+    su.uStars.value = night * (1 - w.cover * 0.85) * (1 - w.rain);
+    su.uStorm.value = w.rain; // in rain: a solid storm ceiling, no moon, no stars
     su.uCloudCover.value = w.cover;
     su.uSunDisc.value.copy(c.sun).multiplyScalar(1.4);
     su.uCloudLit.value.copy(c.cloudLit);

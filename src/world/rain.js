@@ -78,7 +78,7 @@ export function createRain(group, hTex) {
   group.add(near.mesh, far.mesh);
 
   // splashes: tiny expanding rings on the ground around the player
-  const SN = 900;
+  const SN = 1100;
   const sg = new THREE.InstancedBufferGeometry();
   const ring = new THREE.PlaneGeometry(1, 1);
   ring.rotateX(-Math.PI / 2);
@@ -100,8 +100,11 @@ export function createRain(group, hTex) {
         float rate = 2.2;
         float slot = floor(uTime * rate + aSeed);
         float age = fract(uTime * rate + aSeed);
-        float a = rh(slot * 1.31 + aSeed) * 6.2831, r = sqrt(rh(slot * 2.17 + aSeed * 0.7)) * 14.0;
-        vec2 xz = uCam.xz + vec2(cos(a), sin(a)) * r;
+        // each splash lands at a fixed spot in the world (a 28 m tile wrapped around the camera, the seam out in the
+        // faded edge), so it stays on the ground while he walks instead of travelling with him
+        vec2 p = vec2(rh(slot * 1.31 + aSeed), rh(slot * 2.17 + aSeed * 0.7)) * 28.0;
+        vec2 xz = uCam.xz + mod(p - uCam.xz + 14.0, 28.0) - 14.0;
+        float r = length(xz - uCam.xz);
         float y = terrainH(xz) + 0.03;
         float size = 0.05 + age * 0.22;
         vec3 w = vec3(xz.x, y, xz.y) + position * size;

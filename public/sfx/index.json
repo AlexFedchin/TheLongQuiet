@@ -32,7 +32,7 @@
    "rain.ogg"
   ],
   "loop": true,
-  "dur": 40
+  "dur": 38
  },
  "rain_in": {
   "files": [
@@ -96,22 +96,23 @@
    "bird_thrush_1.ogg"
   ],
   "loop": false,
-  "dur": 1.16
+  "dur": 1.46
  },
  "bird_chickadee": {
   "files": [
    "bird_chickadee.ogg"
   ],
   "loop": false,
-  "dur": 1.4
+  "dur": 3
  },
- "bird_warbler": {
+ "bird_wren": {
   "files": [
-   "bird_warbler_0.ogg",
-   "bird_warbler_1.ogg"
+   "bird_wren_0.ogg",
+   "bird_wren_1.ogg",
+   "bird_wren_2.ogg"
   ],
   "loop": false,
-  "dur": 1.98
+  "dur": 3.6
  },
  "bird_sparrow": {
   "files": [
@@ -422,6 +423,30 @@
   "loop": false,
   "dur": 0.86
  },
+ "sigh": {
+  "files": [
+   "sigh.ogg"
+  ],
+  "loop": false,
+  "dur": 1.25
+ },
+ "rope_creak": {
+  "files": [
+   "rope_creak.ogg"
+  ],
+  "loop": false,
+  "dur": 1.13
+ },
+ "rope_tight": {
+  "files": [
+   "rope_tight_0.ogg",
+   "rope_tight_1.ogg",
+   "rope_tight_2.ogg",
+   "rope_tight_3.ogg"
+  ],
+  "loop": false,
+  "dur": 0.84
+ },
  "cloth": {
   "files": [
    "cloth_0.ogg",
@@ -614,6 +639,13 @@
   ],
   "loop": false,
   "dur": 135.65
+ },
+ "music_search": {
+  "files": [
+   "music_search.ogg"
+  ],
+  "loop": false,
+  "dur": 379.85
  },
  "cue_warm": {
   "files": [

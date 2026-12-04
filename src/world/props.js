@@ -11,6 +11,7 @@ import { buildDamHouse } from './interiors.js';
 import { buildMine } from './mine.js';
 import { buildCampfire } from './campfire.js';
 import { buildPOIs } from './pois.js';
+import { buildJune } from './june.js';
 
 export function createProps(colliders, quality, farSample) {
   buildWorld();
@@ -59,6 +60,7 @@ export function createProps(colliders, quality, farSample) {
   buildFarTower(ctx);
   buildCarvedTree(ctx);
   buildPOIs(ctx);
+  buildJune(ctx);
   return { group: root, interactables, dynamic, lights, anims };
 }
 

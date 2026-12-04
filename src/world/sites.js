@@ -1226,6 +1226,12 @@ export function buildOreCart(ctx) {
   const t = ties[ci], ta = ties[ci - 1], tb = ties[ci + 1];
   const yaw = Math.atan2(t.dx, t.dz), pitch = Math.atan2(tb.top - ta.top, 1.4);
   const pos = V(t.x, t.top + 0.085, t.z);
+  // where June sits at dawn (light ending): on the rail a few ties down from the cart, facing the trail
+  {
+    const ts = ties[Math.min(ties.length - 2, ci + 3)], spawn = { x: POI.mine.x + 1.5, z: POI.mine.z + 10 };
+    const side = (spawn.x - ts.x) * ts.nx + (spawn.z - ts.z) * ts.nz > 0 ? 1 : -1;
+    POI.orecart.seat = { x: ts.x + ts.nx * side * gauge, z: ts.z + ts.nz * side * gauge, y: ts.top + 0.1, ground: heightAt(ts.x + ts.nx * side * 0.95, ts.z + ts.nz * side * 0.95), yaw: Math.atan2(ts.nx * side, ts.nz * side) };
+  }
   const m = new THREE.Matrix4().compose(pos, new THREE.Quaternion().setFromEuler(new THREE.Euler(-pitch, yaw, 0, 'YXZ')), V(1, 1, 1));
   const fc = { m, rot: yaw, y: pos.y, toWorld: (x, y, z) => V(x, y, z).applyMatrix4(m) };
   const c = new GeoBuilder();

@@ -255,8 +255,11 @@ export async function runAutotest(game) {
       const cf = game.world.dynamic.campfire;
       await act('campfire');
       expect(cf.lit, 'campfire lit');
+      TIMING.pick = (opts) => Math.max(0, opts.findIndex((o) => o.startsWith('[Just sit'))); // just sit (the other choice passes the day)
       await act('sit_log1');
       await until(() => !!game.player.seat, 'sitting on the log by the fire', 5);
+      await until(() => !S.busy, 'the fire-seat choice answered', 10);
+      TIMING.pick = null;
       game.player.stand();
       await act('campfire');
       expect(!cf.lit, 'campfire let burn down');
@@ -473,7 +476,7 @@ export async function runAutotest(game) {
     await game.loadSlot('slot2');
     await tick(300);
     await idle();
-    S.s.trust = Math.max(S.s.trust, 8);
+    S.s.trust = Math.max(S.s.trust, 10);
     await act('shaft');
     await until(() => S.s.phase === 'shutdown', 'she asks for the tape to be turned off first');
     expect(S.s.flags.ending === 'light', 'the light ending (asked her to come up, she trusts you)');

@@ -99,7 +99,7 @@ export const PATHS = [
   { id: 'lake', width: 1.8, kind: 'trail', pts: [[-146, 230], [-128, 205], [-122, 182], [-98, 140], [-76, 98], [-62, 66], [-48, 22], [-30, -30], [-12, -80], [10, -118], [38, -138]] },
   { id: 'station', width: 1.7, kind: 'trail', pts: [[38, -138], [80, -152], [130, -160], [180, -166], [238, -172], [268, -180], [290, -177], [314, -186], [326, -214], [343, -236]] },
   { id: 'reservoir', width: 1.8, kind: 'trail', pts: [[-146, 230], [-108, 252], [-60, 282], [-10, 306], [38, 318], [86, 312], [128, 296], [160, 290], [200, 282], [240, 290]] },
-  { id: 'damtrail', width: 1.8, kind: 'trail', pts: [[160, 290], [150, 340], [170, 398], [230, 432], [290, 432], [312, 420]] },
+  { id: 'damtrail', width: 1.8, kind: 'trail', pts: [[160, 290], [150, 340], [170, 398], [200, 405], [235, 404], [265, 404], [292, 407], [310, 412]] },
   { id: 'mine', width: 1.6, kind: 'trail', pts: [[290, -177], [270, -230], [262, -262], [205, -318], [140, -350], [70, -362], [0, -372], [-80, -384], [-160, -380], [-215, -376], [-258, -374]] },
   { id: 'ridgemine', width: 1.4, kind: 'trail', pts: [[-340, 30], [-352, -40], [-352, -120], [-338, -210], [-310, -290], [-282, -350], [-262, -372]] },
   { id: 'lakeshore', width: 1.3, kind: 'trail', pts: [[-48, 22], [-20, 60], [30, 92], [90, 96], [130, 70], [160, 30], [178, -20], [168, -70], [160, -110], [180, -166]] },
@@ -590,7 +590,7 @@ export function buildWorld() {
     for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
     return { ...p, line, cum };
   });
-  W.paths.forEach((p, pi) => rasterizePolyline(p.line, p.width + 8, pathDist, pathS, pathId, pi + 1, p.cum));
+  W.paths.forEach((p, pi) => rasterizePolyline(p.line, p.width + 18, pathDist, pathS, pathId, pi + 1, p.cum));
   for (let i = 0; i < N; i++) if (pathId[i]) pathKind[i] = W.paths[pathId[i] - 1].kind === 'road' ? 2 : 1;
 
   // Creek beds: sample raw terrain along the line, enforce a monotonic descent.
@@ -667,13 +667,16 @@ function gradeTrails(height, pathDist, pathS, pathId, creekDist) {
     const w = p.width + 0.6;
     for (const idx of cells[pi]) {
       const d = pathDist[idx];
-      if (d > w + 7) continue;
+      if (d > w + 17) continue;
       let lo = 0, hi = p.cum.length - 1;
       const sv = pathS[idx];
       while (hi - lo > 1) { const m = (lo + hi) >> 1; if (p.cum[m] < sv) lo = m; else hi = m; }
       const t = clamp((sv - p.cum[lo]) / Math.max(1e-3, p.cum[hi] - p.cum[lo]), 0, 1);
       const target = lerp(prof[lo], prof[hi], t);
-      let m = smoothstep(w + 7, w, d) * smoothstep(4.5, 9, creekDist[idx]); // keep creek channels open
+      // the bank widens with the height it has to make up (a 1:1.3 batter at most), so a cut or fill reads as a
+      // sloping bank, not a wall
+      const bank = clamp(Math.abs(height[idx] - target) * 1.3, 5, 17);
+      let m = smoothstep(w + bank, w, d) * smoothstep(4.5, 9, creekDist[idx]); // keep creek channels open
       const cx = (idx % n) * GRID.cell - GRID.half, cz = Math.floor(idx / n) * GRID.cell - GRID.half;
       for (const pd of PADS) { if (!BUILDING_PADS[pd.k]) continue; const dd = Math.hypot(cx - pd.x, cz - pd.z); const R = BUILDING_PADS[pd.k]; if (dd < R) m *= smoothstep(R * 0.7, R, dd); } // never re-shape building footprints
       height[idx] = lerp(height[idx], target, m);
@@ -818,15 +821,29 @@ export function forestDensity(x, z) {
   // treeline on far mountains
   d *= smoothstep(190, 120, h);
   // keep structure areas clear
+  d *= structureClear(x, z);
+  // denser forest beyond the walkable basin
+  if (R > 520) d = Math.min(1, d * 1.25 + 0.1);
+  return clamp(d, 0, 1);
+}
+
+// on the Orrin Dam's body (crest 96 m long, the stepped face running ~18 m downstream), with a margin
+export function onDam(x, z, pad = 4) {
+  const q = POI.dam, c = Math.cos(q.rot), s = Math.sin(q.rot), dx = x - q.x, dz = z - q.z;
+  const lx = dx * c - dz * s, lz = dx * s + dz * c;
+  return Math.abs(lx) < 48 + pad && lz > -4 - pad && lz < 18 + pad;
+}
+
+// 0 on and around the buildings, the dam and the side clearings, 1 well away from them (trees, lone meadow trees)
+export function structureClear(x, z) {
+  let d = 1;
   for (const k of ['cabin', 'station', 'campsite', 'repeaterA', 'repeaterB', 'repeaterC', 'trailhead', 'overlook', 'mine', 'damHouse', 'dam']) {
     const q = POI[k];
     const r = k === 'cabin' ? 26 : k === 'dam' ? 50 : k === 'station' ? 18 : 10;
     d *= smoothstep(r, r + 6, Math.hypot(x - q.x, z - q.z));
   }
   for (const k in CLEARINGS) { const q = POI[k], r = CLEARINGS[k]; d *= smoothstep(r, r + 5, Math.hypot(x - q.x, z - q.z)); }
-  // denser forest beyond the walkable basin
-  if (R > 520) d = Math.min(1, d * 1.25 + 0.1);
-  return clamp(d, 0, 1);
+  return d;
 }
 
 export function insideMine(x, z, pad = 0) {

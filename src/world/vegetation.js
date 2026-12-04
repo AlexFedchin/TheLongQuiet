@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GeoBuilder, blobGeometry, mat4 } from '../engine/geo.js';
 import { ATMOS } from '../engine/atmosphere.js';
 import { makeRng, smoothstep, hash2 } from './noise.js';
-import { GRID, PLAY_RADIUS, heightAt, normalAt, birchAt, burnAt, creekAt, pathAt, waterLevelAt, POI, meadowAt, CLEARINGS } from './layout.js';
+import { GRID, PLAY_RADIUS, heightAt, normalAt, birchAt, burnAt, creekAt, pathAt, waterLevelAt, POI, meadowAt, CLEARINGS, structureClear, onDam } from './layout.js';
 const inClearing = (x, z, pad = 2) => Object.keys(CLEARINGS).some((k) => Math.hypot(x - POI[k].x, z - POI[k].z) < CLEARINGS[k] + pad);
 import { densityAt } from './terrain.js';
 import { rockGeometry, rockMaterial } from './rocks.js';
@@ -311,14 +311,13 @@ function snagGeometry(rng, burnt = false) {
 }
 
 function bushGeometry(rng, kind) {
-  // a shrub as a mound of many small leafy lumps (a lumpy, broken outline) with a few bare twigs poking out
+  // a shrub as a mound of many small leafy lumps (a lumpy, broken outline); no bare twigs (they read as black sticks)
   const b = new GeoBuilder();
   const base = kind === 0 ? C('#4a5c30') : kind === 1 ? C('#64703a') : C('#7a5a3a');
-  const twig = C('#4a3a2c');
-  const n = 11;
+  const n = 16;
   for (let i = 0; i < n; i++) {
     const a = rng() * 6.28, d = Math.pow(rng(), 0.7) * 0.75;
-    const r = 0.24 + rng() * 0.26 * (1 - d * 0.5);
+    const r = 0.2 + rng() * 0.24 * (1 - d * 0.5);
     const y = 0.25 + (1 - d) * 0.45 + rng() * 0.15;
     const g = blobGeometry(r, 1, rng, 0.22, 0.8);
     const cc = base.clone().multiplyScalar(0.8 + rng() * 0.32);
@@ -326,10 +325,6 @@ function bushGeometry(rng, kind) {
       normalFn: (v, nn) => { nn.set(v.x, v.y - 0.15, v.z).normalize(); },
     });
     g.dispose();
-  }
-  for (let i = 0; i < 6; i++) {
-    const a = rng() * 6.28, s0 = new THREE.Vector3(Math.cos(a) * 0.15, 0.05, Math.sin(a) * 0.15);
-    b.beam(s0, new THREE.Vector3(Math.cos(a) * (0.7 + rng() * 0.4), 0.7 + rng() * 0.6, Math.sin(a) * (0.7 + rng() * 0.4)), 0.025, twig, null, 3);
   }
   return b.build();
 }
@@ -482,7 +477,7 @@ export function createVegetation(colliders, quality = 'high') {
       }
       if (r > d * 0.92) {
         // occasional lone tree in meadows
-        if (d < 0.2 && r < 0.004 && meadowAt(x, z) > 0.5 && pathAt(x, z).d > 6 && waterLevelAt(x, z) < -1e8) {
+        if (d < 0.2 && r < 0.004 && meadowAt(x, z) > 0.5 && pathAt(x, z).d > 6 && waterLevelAt(x, z) < -1e8 && creekAt(x, z) > 6 && structureClear(x, z) > 0.99 && !onDam(x, z)) {
           push(variantOf('fir', rng()), x, z, 0.9 + rng() * 0.4, rng() * 6.28, null);
           colliders.addCircle(x, z, 0.45);
         }

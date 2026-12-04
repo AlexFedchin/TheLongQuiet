@@ -226,6 +226,52 @@ export const gauges = () => once('gauges', () => {
   return tex(c);
 });
 
+// One round dial face of the dam's control panel (a 1958 pressure-gauge style): aged cream enamel, numbered arc,
+// label and unit printed on the face. Transparent outside the dial, so it can sit on a disc.
+const GAUGES = [['GATE 1', 'FT OPEN', 10], ['GATE 2', 'FT OPEN', 10], ['GATE 3', 'FT OPEN', 10], ['HEAD', 'FEET', 100], ['FLOW', 'CFS x100', 50]];
+export const gaugeFace = (i) => once('gaugeFace' + i, () => {
+  const [c, x] = canvas(256, 256);
+  const [label, unit, max] = GAUGES[i], cx = 128, cy = 128;
+  const g = x.createRadialGradient(cx - 20, cy - 26, 10, cx, cy, 124);
+  g.addColorStop(0, '#f1ead6'); g.addColorStop(0.75, '#e2d8bc'); g.addColorStop(1, '#c6b894');
+  x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 124, 0, Math.PI * 2); x.fill();
+  // tea-coloured age stain creeping in from one side
+  const st = x.createRadialGradient(cx + 70, cy + 60, 4, cx + 70, cy + 60, 90);
+  st.addColorStop(0, 'rgba(150,110,50,0.28)'); st.addColorStop(1, 'rgba(150,110,50,0)');
+  x.fillStyle = st; x.beginPath(); x.arc(cx, cy, 124, 0, Math.PI * 2); x.fill();
+  const a0 = Math.PI * 0.75, span = Math.PI * 1.5;
+  // a red band at the top of the scale
+  x.strokeStyle = '#a8321e'; x.lineWidth = 7; x.beginPath(); x.arc(cx, cy, 98, a0 + span * 0.82, a0 + span); x.stroke();
+  x.strokeStyle = '#1c1a16';
+  for (let k = 0; k <= 50; k++) {
+    const a = a0 + (k / 50) * span, big = k % 5 === 0, r0 = big ? 86 : 93;
+    x.lineWidth = big ? 3 : 1.3;
+    x.beginPath(); x.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); x.lineTo(cx + Math.cos(a) * 103, cy + Math.sin(a) * 103); x.stroke();
+  }
+  x.fillStyle = '#1c1a16'; x.font = 'bold 19px "Josefin Sans", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (let k = 0; k <= 10; k += 2) { const a = a0 + (k / 10) * span; x.fillText(String(Math.round((k / 10) * max)), cx + Math.cos(a) * 70, cy + Math.sin(a) * 70); }
+  x.font = 'bold 22px "Josefin Sans", sans-serif'; x.fillText(label, cx, cy + 46);
+  x.font = '13px "Josefin Sans", sans-serif'; x.fillText(unit, cx, cy + 68);
+  x.font = 'italic 11px "Cormorant Garamond", serif'; x.fillStyle = '#4a4436'; x.fillText('Pacific Gauge Co. · Portland', cx, cy - 40);
+  x.lineWidth = 2; x.strokeStyle = '#2a261e'; x.beginPath(); x.arc(cx, cy, 122, 0, Math.PI * 2); x.stroke();
+  grain(x, 256, 256, 900, 0.06);
+  x.globalCompositeOperation = 'destination-in'; x.beginPath(); x.arc(cx, cy, 124, 0, Math.PI * 2); x.fill();
+  const t = tex(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+});
+
+// The engraved label plate under each gauge's lamp.
+export const gaugePlate = (i) => once('gaugePlate' + i, () => {
+  const [c, x] = canvas(256, 64);
+  x.fillStyle = '#1e211f'; x.fillRect(0, 0, 256, 64);
+  x.strokeStyle = '#8a8a80'; x.lineWidth = 3; x.strokeRect(4, 4, 248, 56);
+  x.fillStyle = '#d8d4c4'; x.font = 'bold 28px "Josefin Sans", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(GAUGES[i][0], 128, 34);
+  grain(x, 256, 64, 300, 0.08);
+  const t = tex(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+});
+
 export const photo = () => once('photo', () => {
   const [c, x] = canvas(200, 160);
   x.fillStyle = '#f2ead8'; x.fillRect(0, 0, 200, 160);

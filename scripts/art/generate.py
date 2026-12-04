@@ -45,6 +45,25 @@ SHOTS = {
     'drawing_cabin': ('sdxl', 1024, 768,
                       "child's crayon drawing on paper, a little brown log cabin with smoke from the chimney, a dad and a girl, a deer, pine trees, stars at night",
                       'naive art by an eight year old, wax crayon texture, scribbly, white paper', 'text, letters, watermark, photo, realistic, adult art, digital'),
+    # six more for the board in the mine (nine drawings, none the same)
+    'drawing_lookout': ('sdxl', 1024, 768,
+                        "child's crayon drawing on paper, a tall fire lookout tower on top of a pointy mountain, a woman with brown hair waving from the window, big binoculars, blue sky, fluffy clouds, a bird",
+                        'naive art by an eight year old, wax crayon texture, scribbly, white paper', 'text, letters, watermark, photo, realistic, adult art, digital'),
+    'drawing_fishing': ('sdxl', 1024, 768,
+                        "child's crayon drawing on paper, a wooden dock on a blue lake, a big stick figure and a small stick figure fishing with long rods, a huge orange fish jumping, yellow sun with rays",
+                        'naive art by an eight year old, wax crayon texture, scribbly, white paper', 'text, letters, watermark, photo, realistic, adult art, digital'),
+    'drawing_deer': ('sdxl', 1024, 768,
+                     "child's crayon drawing on paper, a brown deer and a baby deer in a green meadow, yellow and orange trees, purple flowers, a rainbow",
+                     'naive art by an eight year old, wax crayon texture, scribbly, white paper', 'text, letters, watermark, photo, realistic, adult art, digital'),
+    'drawing_cart': ('sdxl', 1024, 768,
+                     "child's crayon drawing on paper, a little rusty mine cart on railroad tracks going into a black hole in a grey mountain, rocks, a small stick figure girl with a yellow flashlight",
+                     'naive art by an eight year old, wax crayon texture, scribbly, white paper', 'text, letters, watermark, photo, realistic, adult art, digital'),
+    'drawing_towers': ('sdxl', 1024, 768,
+                       "child's crayon drawing on dark blue paper, three tall radio towers with red lights on top on three hills, a big yellow moon with a face, lots of stars, black pine trees",
+                       'naive art by an eight year old, wax crayon texture, scribbly, white paper', 'text, letters, watermark, photo, realistic, adult art, digital'),
+    'drawing_adult': ('sdxl', 1024, 768,
+                      "a careful drawing by an adult imitating a child's crayon drawing, a little girl with yellow pigtails holding a flashlight, standing by a pine tree, heavy pressed crayon lines, colouring kept neatly inside the lines, stiff and too tidy",
+                      'crayon on white paper, slightly sad, deliberate strokes', 'text, letters, watermark, photo, realistic, digital, painting'),
 }
 
 

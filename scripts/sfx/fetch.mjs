@@ -75,6 +75,7 @@ function rawFile(src) { const m = readMeta(src); return metaPath(src).replace(/\
 
 function decode(s, channels) {
   const af = [];
+  if (s.dn) af.push(`afftdn=nr=${s.dn}:nf=-40:tn=1`); // broadband noise reduction (hissy field recordings)
   if (s.hp) af.push(`highpass=f=${s.hp}:p=2`);
   if (s.lp) af.push(`lowpass=f=${s.lp}:p=2`);
   const args = ['-v', 'error'];

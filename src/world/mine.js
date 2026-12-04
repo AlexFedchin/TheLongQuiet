@@ -165,15 +165,24 @@ function lilyDrawingTexture(variant = 0) {
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  const art = ['drawing_tower', 'drawing_castle', 'drawing_cabin'][variant];
+  const [art, caption, adult] = DRAWINGS[variant];
   withArt(art, t, (img) => {
     const s = Math.max(256 / img.width, 192 / img.height);
     x.drawImage(img, (img.width - 256 / s) / 2, (img.height - 192 / s) / 2, 256 / s, 192 / s, 0, 0, 256, 192);
-    x.fillStyle = '#5a3a8a'; x.font = '16px "Special Elite", monospace';
-    x.fillText(['ME + DAD', 'DROWNED CASTLE', 'OUR CABIN'][variant], 14, 24);
+    // her captions wobble in purple crayon; the adult's copies are printed too neatly, in pencil
+    x.save(); x.translate(14, 24); x.rotate(adult ? 0 : -0.04 + (variant % 3) * 0.03);
+    x.fillStyle = adult ? '#4a4a4a' : ['#5a3a8a', '#2a5a9a', '#b03a2a'][variant % 3]; x.font = adult ? '14px "Josefin Sans", sans-serif' : '16px "Special Elite", monospace';
+    x.fillText(caption, 0, 0); x.restore();
   });
   return t;
 }
+
+// The nine drawings on the board in the mine: [art, caption, drawn by an adult]
+const DRAWINGS = [
+  ['drawing_tower', 'ME + DAD'], ['drawing_castle', 'DROWNED CASTLE'], ['drawing_cabin', 'OUR CABIN'],
+  ['drawing_lookout', 'MOM AT WORK'], ['drawing_fishing', 'BIGGEST FISH'], ['drawing_deer', 'DEERS'],
+  ['drawing_cart', 'THE ORE CART'], ['drawing_towers', 'ALFRED BETTY CARL'], ['drawing_adult', 'LILY', true],
+];
 
 // ---------------------------------------------------------------- small geometry helpers
 const _n = new THREE.Vector3(), _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
@@ -951,11 +960,11 @@ export function buildMine(ctx) {
   ctx.addMesh(glossB, { mat: glossMat, cast: false });
   ctx.addMesh(b, { cast: true });
 
-  // drawings on the board (three different pictures), pinned
-  const draws = [lilyDrawingTexture(0), lilyDrawingTexture(1), lilyDrawingTexture(2)];
+  // drawings on the board (nine different pictures), pinned
+  const draws = DRAWINGS.map((_, i) => lilyDrawingTexture(i));
   const pins = new GeoBuilder();
   for (let i = 0; i < 9; i++) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.32), new THREE.MeshLambertMaterial({ map: draws[(i + Math.floor(i / 3)) % 3], side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.32), new THREE.MeshLambertMaterial({ map: draws[[0, 3, 6, 4, 8, 1, 7, 2, 5][i]], side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
     const lx = CW / 2 - 0.445, ly = 1.0 + (i % 3) * 0.42, lz = z0 - 3.6 - Math.floor(i / 3) * 0.75 - (i % 2) * 0.1, rz = (rng() - 0.5) * 0.25;
     m.position.copy(W(lx, ly, lz));
     m.rotation.set(0, -Math.PI / 2, rz);
@@ -1044,6 +1053,8 @@ export function buildMine(ctx) {
   POI.mine.inside = W(0, 0, -4);
   POI.mine.den = W(0, 0, z0 - 6);
   POI.mine.shaftPos = W(shaft.x, 0, shaft.z);
+  POI.mine.ropePos = W(shaft.x + 0.4, 0, shaft.z); // the taut rope down the shaft
+  POI.mine.haulPos = W(shaft.x - 1.05, 0, shaft.z + 0.25); // where Sam kneels to haul it (on the collar, by the windlass)
 
   // Daniel's antenna on the cliff above
   const ax = M.x + 4, az = M.z - 22;

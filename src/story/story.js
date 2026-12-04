@@ -13,6 +13,16 @@ import {
 } from './side.js';
 
 Object.assign(NOTES, NOTES_SIDE);
+
+// day 5, on the way to the mine: what Sam says into the handheld (nobody answers)
+const JUNE_CALLS = [
+  { t: 'June, it\'s Sam. Come in.', after: 'Static.' },
+  { t: 'June? Talk to me. Just say something. Anything.' },
+  { t: 'Halvorsen, this is Kestrel. Come in, Halvorsen.', after: "The rain on the radio's grille. Nothing else." },
+  { t: 'June!', shout: true },
+  { t: 'I\'m on the trail, June. I\'m coming. Just hold on.' },
+  { t: 'Please. Please answer me.' },
+];
 Object.assign(REPORTS, SIDE_REPORTS);
 const _v = new THREE.Vector3(), _f = new THREE.Vector3();
 
@@ -72,6 +82,7 @@ export class Story {
     wrap('stove', () => this.onStove());
     wrap('trunk', () => this.onTrunk());
     wrap('sit_rocker', () => this.onRocker());
+    for (const it of its) if (/^sit_(log\d|stump)/.test(it.id)) wrap(it.id, () => this.onRocker(true)); // the seats round the yard fire pit
   }
 
   get flags() { return this.s.flags; }
@@ -155,6 +166,12 @@ export class Story {
     if (d.circled_map) d.circled_map.visible = !!s.flags.cabinMess && s.day <= 4 && !s.flags.mapTaken;
     g.setInteractEnabled('circled_map', !!s.flags.cabinMess && !s.flags.mapTaken && s.day <= 4);
     const day5 = s.day === 5;
+    // June: on the rope only while she is hauled up (haulUp drives her); sitting on the ore cart rails at dawn if she
+    // walked out with Sam
+    if (d.june) {
+      const sit = s.flags.ending === 'light' && (s.phase === 'dawn' || s.phase === 'ending');
+      if (sit) { if (d.june.mode !== 'sit') d.june.show('sit'); } else if (!(s.phase === 'haul' && s.flags.hauled)) d.june.show('hidden');
+    }
     for (const id of ['lantern_june', 'june_radio']) if (d[id]) d[id].visible = day5;
     g.world.lanternsOn = day5;
     for (const id of ['final_tape', 'daniel', 'drawings', 'shaft', 'tape_shelf', 'lily_diary']) g.setInteractEnabled(id, day5);
@@ -303,7 +320,22 @@ export class Story {
     g.audio.setStatic(0, 1);
     this.s.phase = 'toMine';
     this.setObjective('mine');
-    g.audio.cue('dark');
+  }
+
+  // day 5: Sam keys the handheld on the way to the mine. Squelch, his voice, then only static.
+  async callJune() {
+    const g = this.g, i = this.calls5 = (this.calls5 || 0) + 1, line = JUNE_CALLS[i - 1];
+    log('STORY', `calling June (${i}/${JUNE_CALLS.length}), no answer`);
+    if (line.shout) { await this.say([{ s: 'S', t: line.t }]); await sleep(2.5); return; }
+    g.audio.squelch(true);
+    await sleep(0.3);
+    await this.say([{ s: 'S', t: line.t }]);
+    g.audio.squelch(false);
+    await sleep(0.4);
+    g.audio.setStatic(0.55, 0.15);
+    await sleep(2.6);
+    g.audio.setStatic(0, 1.2);
+    if (line.after) await this.say([{ s: 'N', t: line.after }]);
   }
 
   // day 3 evening: someone left the cabin door standing open; it stays that way until Sam goes in
@@ -353,6 +385,11 @@ export class Story {
       g.setInteractEnabled('door_cabin', true);
       log('ACT', 'stepped in through the open door: it is shut behind him');
     }
+    // day 5, the run to the mine: a tense score under it (survives a load), gone once he reaches the portal
+    if (g.music) {
+      if (s.phase === 'toMine' && g.music.playing !== 'search' && g.state === 'play') g.music.play('search', { gain: 0.8, fadeIn: 6 });
+      else if (s.phase !== 'toMine' && g.music.playing === 'search') g.music.stop(8);
+    }
     if (this.busy || g.dlg.busy || g.state !== 'play') { this.quietT = 0; this.walked = Math.min(this.walked, 40); return; }
     this.quietT += dt;
     if (g.world.dynamic.cabinState) g.setInteractEnabled('cook', !!g.world.dynamic.cabinState.stove);
@@ -381,6 +418,8 @@ export class Story {
       if (s.phase === 'sleep4' && (g.time.hour > 21.8 || g.time.hour < 4) && once('juneLeaves')) this.run(() => this.d4JuneLeaves());
     }
     if (s.day === 5) {
+      // he keeps calling her on the way; nobody answers
+      if (s.phase === 'toMine' && !s.zones.includes('halfway') && (this.calls5 || 0) < JUNE_CALLS.length && this.quietT > (this.calls5 ? 40 : 18)) this.run(() => this.callJune());
       if (s.phase === 'toMine' && Math.hypot(p.x - 0, p.z + 372) < 40 && once('halfway')) this.run(() => this.say([
         { s: 'J', t: '...so quiet down here...', radio: 'weak' },
         { s: 'S', t: 'June? June, can you hear me?' },
@@ -399,7 +438,9 @@ export class Story {
   prompt(id) {
     const s = this.s;
     if (id === 'repeater_A' && s.phase === 'dawn') return s.flags.networkOff ? { label: 'Relay A — off', disabled: true } : { label: 'Shut down Relay A', hold: 2 };
+    if (id === 'final_tape' && s.flags.deckOff) return { label: 'The deck — disconnected', disabled: true };
     if (id === 'final_tape' && s.phase === 'shutdown') return { label: 'Disconnect the battery', hold: 1.8 };
+    if (id === 'shaft' && s.flags.hauled) return { label: 'The rope', disabled: true };
     if (id === 'shaft' && s.phase === 'haul') return { label: 'Haul the rope', hold: 6 };
     if (id === 'lily_diary') return { label: s.lily.includes(5) ? 'Open the diary with the little brass key' : 'Look at the little diary' };
     if (id.startsWith('repeater_')) {
@@ -1145,6 +1186,7 @@ export class Story {
 
   async playFinalTape() {
     const g = this.g, s = this.s;
+    if (s.flags.deckOff) return;
     if (s.phase === 'shutdown') { await this.shutDeck(); return; }
     if (s.flags.tapePlayed) { this.remark([{ s: 'T', t: 'I can\'t listen to it again.' }]); return; }
     s.flags.tapePlayed = true;
@@ -1175,10 +1217,19 @@ export class Story {
   }
 
   // How much June has come to trust Sam: the trust earned in conversation, plus what he chose to share and promise.
-  trustScore() {
+  // Conversation alone tops out around 16; the side content (her favors, telling her about her basin, her wildlife log,
+  // putting two and two together, Lily's tins) adds up to 9 more, so 'completely' needs both.
+  trustScore() { return this.talkTrust() + this.sideTrust(); }
+  talkTrust() {
     const s = this.s, f = s.flags;
     return s.trust + (f.toldDrawing ? 1 : 0) + (f.confronted3 ? 1 : 0) + (f.called3 ? 1 : 0) + (f.toldTreasure ? 2 : 0)
       + (f.promisedMorning ? 2 : 0) + (s.lily.length === 5 ? 1 : 0) - (f.lied3 ? 2 : 0);
+  }
+  sideTrust() {
+    const s = this.s, reportable = Object.keys(REPORT_NAMES);
+    const favors = Object.values(s.requests).filter((r) => r.done).length;
+    const told = s.reports.filter((r) => reportable.includes(r)).length;
+    return Math.min(9, favors + Math.floor(told / 3) + (s.wildlife.length >= 3 ? 1 : 0) + s.links.length + (s.lily.length >= 3 ? 1 : 0));
   }
 
   async atShaft() {
@@ -1226,9 +1277,9 @@ export class Story {
       ], timeout: 16 },
     ]);
     const pick = g.dlg.lastChoice;
-    const light = pick === 0 && score >= 7;
+    const light = pick === 0 && score >= 9;
     s.flags.ending = light ? 'light' : 'dark';
-    log('STORY', `the shaft: choice ${pick + 1}, trust ${score} -> ${s.flags.ending} ending`, { trust: s.trust, flags: Object.keys(s.flags).join(',') });
+    log('STORY', `the shaft: choice ${pick + 1}, trust ${score} (talk ${this.talkTrust()}, side ${this.sideTrust()}) -> ${s.flags.ending} ending`, { trust: s.trust, flags: Object.keys(s.flags).join(',') });
     const lastWords = [
       ...(s.flags.promisedMorning ? [{ s: 'J', t: 'I\'m sorry I didn\'t wait for you. You\'d have come. I know you would have.', radio: 'weak', pause: 0.8 }] : []),
       ...(s.flags.confronted3 ? [{ s: 'J', t: 'You always asked the right questions, Sam. Even when I didn\'t want you to.', radio: 'weak' }] : []),
@@ -1281,12 +1332,53 @@ export class Story {
 
   async haulUp() {
     const g = this.g, s = this.s;
+    if (s.flags.hauled) return;
     s.flags.hauled = true;
     g.player.moveEnabled = false;
-    await this.say([{ s: 'N', t: 'Hand over hand. The rope bites. Something knocks against the rock, far below, and then she\'s climbing too.' }]);
+    g.ui.setPrompt(null);
+    const J = g.world.dynamic.june, mp = POI.mine, sp = mp.shaftPos, rope = mp.ropePos, hp = mp.haulPos;
+    const V3 = (x, y, z) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), lookM = new THREE.Matrix4();
+    // down on one knee at the collar, the rope over the timber, looking straight down it into the dark
+    const kneel = V3(hp.x, sp.y + 1.0, hp.z), down = V3(rope.x, sp.y - 7, rope.z);
+    J.show('climb'); J.climbTo(0, 0);
+    g.player.setFlashlight(true);
+    await g.cameraPath([g.eyeKey(0), { t: 1.6, p: kneel, L: down }]);
+    this.say([{ s: 'N', t: "Hand over hand. The rope bites. Something knocks against the rock, far below, and then she's climbing too." }]);
+    // eight heaves: the rope drawn tight through his hands (a grunt, the creak of it on the timber), the view dipping
+    // with each pull; below, June climbing up into the flashlight, stroke by stroke, grit rattling down past her
+    const pulls = 8;
+    for (let i = 0; i < pulls; i++) {
+      g.audio.play('rope_tight', { gain: 0.5, jitter: 0.05 });
+      g.audio.play('groan', { gain: 0.32 + (i / pulls) * 0.12, delay: 0.1, send: 0.2, jitter: 0.04 });
+      if (i % 2) g.audio.play('step_gravel', { gain: 0.12, delay: 0.5, rate: 0.75, send: 0.5 });
+      if (i === 2) this.say([{ s: 'J', t: 'Keep pulling. Don\'t stop.', radio: 'live' }]);
+      if (i === 4) this.say([{ s: 'S', t: 'Come on, June. Come on.' }]);
+      if (i === 6) this.say([{ s: 'J', t: 'Almost... almost.', radio: 'live' }]);
+      const k0 = i / pulls, k1 = (i + 1) / pulls, from = down.clone(), to = down.clone().lerp(V3(rope.x, sp.y - 1, rope.z), k1 * 0.7);
+      await g.animate(0.95, (k) => {
+        J.climbTo(k0 + (k1 - k0) * k, i + k);
+        g.camPose.p.copy(kneel).add(V3(0, -0.07 * Math.sin(k * Math.PI), 0));
+        g.camPose.q.setFromRotationMatrix(lookM.lookAt(g.camPose.p, from.clone().lerp(to, k), UP));
+      });
+      down.copy(to);
+      g.audio.play('rope_creak', { gain: 0.35, jitter: 0.06 });
+      await sleep(0.35 + (i % 3) * 0.15);
+    }
+    // the last heave: her forearms come over the collar timber
+    g.audio.play('cloth', { gain: 0.45 });
+    g.audio.play('groan', { gain: 0.45, send: 0.2 });
+    const face = V3(rope.x, sp.y + 0.2, rope.z), from = down.clone();
+    await g.animate(1.4, (k) => {
+      J.toEdge(k);
+      g.camPose.p.copy(kneel).add(V3(0, 0.08 * k, 0));
+      g.camPose.q.setFromRotationMatrix(lookM.lookAt(g.camPose.p, from.clone().lerp(face, k), UP));
+    });
+    g.audio.play('step_gravel', { gain: 0.2, rate: 0.9 });
+    await sleep(1.2);
+    await this.say([{ s: 'N', t: 'Her hand on the edge. Then her arm. Then June Ash, grey with mud, holding something small wrapped in her coat.' }]);
     await g.fadeOut(3);
     await sleep(1);
-    await this.say([{ s: 'N', t: 'Her hand on the edge. Then her arm. Then June Ash, grey with mud, holding something small wrapped in her coat.' }]);
+    g.camPose = null;
     await this.dawn();
   }
 
@@ -1405,6 +1497,20 @@ export class Story {
       return;
     }
     if (s.phase === 'sleep3' && this.isEvening() && !s.zones.includes('nine3') && !s.flags.missed3) { await this.waitForNine(); return; }
+    // after June has gone (night 4 after she signs off, all of day 5) nobody is on the other end
+    if (s.day === 5 || s.zones.includes('juneLeaves')) {
+      if (s.flags.ending === 'light' && s.phase === 'dawn') { this.remark([{ s: 'N', t: "Just static on channel 3. She's here, not up there." }]); return; }
+      if (s.flags.baseNobody) { this.remark([{ s: 'N', t: 'Static on channel 3. Nobody.' }]); return; }
+      s.flags.baseNobody = true;
+      g.audio.squelch(true);
+      await this.say([{ s: 'S', t: 'June? June, are you there? Come in.' }]);
+      g.audio.squelch(false);
+      g.audio.setStatic(0.5, 0.15);
+      await sleep(2.5);
+      g.audio.setStatic(0, 1);
+      await this.say([{ s: 'N', t: 'Static. Nobody on the other end.' }]);
+      return;
+    }
     const key = `base${s.day}_${s.phase}`;
     if (s.flags[key]) { this.remark([{ s: 'N', t: 'Just static on channel 3.' }]); return; }
     s.flags[key] = true;
@@ -1615,14 +1721,17 @@ export class Story {
     });
   }
 
-  onRocker() {
+  // the porch rocker, or a seat by the yard fire: in free time, pass the day to evening
+  onRocker(fire = false) {
     const rest = this.restTarget();
     if (this.busy) return;
-    if (!rest) { this.remark([{ s: 'N', t: CHORE_THOUGHTS.rockerSit }]); return; } // nothing to wait for: just the view
+    const lit = fire && this.g.world.dynamic.campfire?.lit;
+    const line = !fire ? CHORE_THOUGHTS.rockerSit : lit ? CHORE_THOUGHTS.fireSit : CHORE_THOUGHTS.fireSitCold;
+    if (!rest) { if (!fire) this.remark([{ s: 'N', t: line }]); return; } // nothing to wait for: just the view
     this.run(async () => {
-      await this.say([{ choice: [{ t: '[Watch the day go by]' }, { t: '[Just sit for a minute]' }] }]);
+      await this.say([{ choice: [{ t: fire ? '[Sit by the fire until evening]' : '[Watch the day go by]' }, { t: '[Just sit for a minute]' }] }]);
       if (this.g.dlg.lastChoice !== 0 || !this.g.player.seat) return;
-      this.say([{ s: 'N', t: CHORE_THOUGHTS.rockerSit }]);
+      this.say([{ s: 'N', t: line }]);
       await this.passTime(rest, true);
     });
   }
@@ -1705,7 +1814,7 @@ export class Story {
         ['Things put together', `${s.links.length} of 3`],
         ['Best stone skip', s.bestSkip ? `${s.bestSkip}` : '—'],
         ['Biggest trout', s.bestFish ? `${s.bestFish} inches` : '—'],
-        ['June came to trust you', score >= 10 ? 'completely' : score >= 7 ? 'a great deal' : score >= 4 ? 'somewhat' : 'a little'],
+        ['June came to trust you', score >= 19 ? 'completely' : score >= 14 ? 'a great deal' : score >= 8 ? 'somewhat' : 'a little'],
         ['The letter to M', f.letterHome ? '"I\'m coming home."' : f.letterStay ? '"I\'m not running any more."' : 'not yet'],
       ],
     };

@@ -1,6 +1,6 @@
 // Music: recorded pieces from OpenGameArt (bbatv, migfus20, SpringySpringo) and Kevin MacLeod (CC BY — see CREDITS.md), streamed from
 // public/sfx through Web Audio so they share the music bus, reverb, voice ducking and the cassette's radio chain.
-const TRACKS = { title: 'music_title', intro: 'music_intro', cassette: 'music_cassette' };
+const TRACKS = { title: 'music_title', intro: 'music_intro', cassette: 'music_cassette', search: 'music_search' };
 
 export class Music {
   constructor(audio) {
