@@ -25,15 +25,16 @@ Requires [Node.js 20+](https://nodejs.org) to build. The built `.exe` needs noth
 | Key | Action |
 |---|---|
 | WASD / mouse | walk / look |
-| Shift | run |
+| Shift / Ctrl | run (or tap to toggle, in Settings) / walk slowly |
 | E | interact (hold for repairs) |
 | R | radio June about what you're looking at |
+| Right mouse (hold) | field glasses |
 | M | map |
-| J or Tab | journal (notes, objectives) |
+| J or Tab | Sam's notebook (notes, objectives, papers) |
 | F | flashlight |
 | 1 / 2 / 3 | choose a dialogue reply |
-| Enter | skip the current line |
-| Esc | pause: save, load, settings |
+| Enter | skip the current line / continue |
+| Esc | pause: save, load, settings (Settings › Controls rebinds every key) |
 | F11 | toggle fullscreen |
 | F8 | mark a moment in the bug log (+ screenshot) |
 
