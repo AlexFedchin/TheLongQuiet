@@ -59,9 +59,6 @@ scalp = np.zeros_like(Ls, bool); scalp[: int(h * 0.2), : int(w * 0.45)] = True
 scalp &= Ls < 0.3
 skin[scalp] = grade(np.clip(Ls[scalp] * 3, 0, 1), (30, 14, 9), (120, 66, 40))
 save(skin, 'june_body.jpg')
-# the eyelashes are a strip of the body atlas cut out by its opacity map (drawn solid they were black crescents)
-Image.open(io.BytesIO(z.read('textures/femeie_1_Body_Opacity.png'))).convert('L').resize((512, 512), Image.LANCZOS).save(OUT + 'june_lash_alpha.png')
-print(OUT + 'june_lash_alpha.png')
 
 
 def blur(a, r):

@@ -36,7 +36,7 @@ import { ANIMAL_NAMES, notebookEntries } from './story/side.js';
 import { Music } from './audio/music.js';
 import { VoiceBank } from './audio/voice.js';
 import { playIntro, holdShot } from './cinematic.js';
-import { TIMING, setPaused, wait as gameWait, newEpoch, currentEpoch } from './engine/timing.js';
+import { TIMING, setPaused, wait as gameWait, newEpoch, currentEpoch, gameNow } from './engine/timing.js';
 import { runAutotest } from './autotest.js';
 import { createTerrainShadow } from './engine/terrainShadow.js';
 import { K, is, down, kb, kn, setBindings } from './input.js';
@@ -152,7 +152,8 @@ class Game {
     await frame();
     this.ui.progress(1, '');
     this.clock = new THREE.Clock();
-    this.renderer.r.setAnimationLoop(() => this.loop());
+    this.tick = () => { this.loop(); if (TIMING.rec) this.recFrame(); };
+    this.renderer.r.setAnimationLoop(this.tick);
 
     log('BOOT', 'ready', { hash: location.hash || '', quality: q });
     this.diag = { t: 0, frames: 0, worst: 0, long: 0, posT: 0, perfT: 0, stuckT: 0, lastPos: null, lastState: null, busyT: 0, dlgT: 0, anomT: {} };
@@ -713,6 +714,27 @@ class Game {
     this.moving = false;
   }
 
+  // ------------------------------------------------------------ video recording (debug rec=fps&recfor=s)
+  // Game time steps exactly 1/fps per rendered frame; after each frame the loop pauses while Electron grabs it
+  // (rec:frame, into $LQ_REC_DIR). Every sound and voice line is logged with its time ([REC] lines in the capture log),
+  // so scripts/dev/video.mjs can mix the soundtrack the muted capture couldn't play.
+  startRec(fps = 30, seconds = 30) {
+    if (!window.lqNative || !window.lqNative.recFrame) { console.warn('[REC] no recorder in this build'); return; }
+    TIMING.rec = { fps, ms: gameNow(), t: this.clock.elapsedTime, n: 0, total: Math.round(fps * seconds) };
+    TIMING.recHook = (e) => this.recEvent(e);
+    log('REC', `start ${fps} fps ${seconds} s`);
+  }
+  recEvent(e) { if (TIMING.rec) log('REC', JSON.stringify({ t: +((TIMING.rec.n) / TIMING.rec.fps).toFixed(3), ...e })); }
+  recFrame() {
+    const R = TIMING.rec;
+    this.renderer.r.setAnimationLoop(null);
+    window.lqNative.recFrame(R.n).then(() => {
+      R.n++;
+      if (R.n >= R.total) { log('REC', `done ${R.n} frames`); TIMING.rec = null; console.warn('[REC] DONE'); }
+      this.renderer.r.setAnimationLoop(this.tick);
+    });
+  }
+
   // ------------------------------------------------------------ fades
   fadeTo(target, time) {
     const ep = currentEpoch();
@@ -720,9 +742,9 @@ class Game {
       const resolve = () => { if (ep === currentEpoch()) done(); }; // a fade from the old game doesn't resume its sequence
       const u = this.renderer.post.uFade;
       const from = u.value;
-      const t0 = performance.now();
+      const t0 = gameNow(); // (game time: a video recording steps it frame by frame, the Esc menu holds it)
       const step = () => {
-        const k = Math.min(1, (performance.now() - t0) / 1000 / Math.max(0.01, time * TIMING.scale));
+        const k = Math.min(1, (gameNow() - t0) / 1000 / Math.max(0.01, time * TIMING.scale));
         u.value = from + (target - from) * k;
         if (k < 1) requestAnimationFrame(step); else resolve();
       };
@@ -864,8 +886,10 @@ class Game {
   // ------------------------------------------------------------ main loop
   loop() {
     const rawDt = this.clock.getDelta(); // the real frame time, for the hitch log (the simulation clamps it)
-    const dt = Math.min(0.05, rawDt);
-    const t = this.clock.elapsedTime;
+    const R = TIMING.rec;
+    if (R) { R.ms += 1000 / R.fps; R.t += 1 / R.fps; }
+    const dt = R ? 1 / R.fps : Math.min(0.05, rawDt);
+    const t = R ? R.t : this.clock.elapsedTime;
     ATMOS.uTime.value = t;
     const pl = this.player;
 
@@ -1291,7 +1315,13 @@ class Game {
     }
     if (H.haul) setTimeout(() => { // debug: the haul up the shaft (snaps=... to watch it)
       const s = this.story.s, hp = POI.mine.haulPos; Object.assign(s, { day: 5, phase: 'haul' }); s.flags.ending = 'light'; s.flags.deckOff = true;
-      this.player.teleport(hp.x - 0.6, hp.z, 0); this.story.run(() => this.story.haulUp());
+      // standing back from the collar facing the rope (as you would be when you use it), then the haul a moment later
+      const m = POI.mine, at = m.shaftPos.clone().addScaledVector(m.shaftX, -2.9).addScaledVector(m.shaftZ, 0.9), rp = m.ropePos;
+      this.player.teleport(at.x, at.z, Math.atan2(-(rp.x - at.x), -(rp.z - at.z)));
+      setTimeout(() => {
+        if (H.rec) this.startRec(+H.rec || 30, +(H.recfor || 30));
+        this.story.run(() => this.story.haulUp());
+      }, 600);
     }, +H.haul || 800);
     if (H.junehide) this.world.dynamic.june.show('hidden'); // report captures: the same camera without her
     if (H.nolegs) this.body.update = () => {};

@@ -64,6 +64,15 @@ ipcMain.handle('log:shot', async (e, tag) => {
   fs.writeFileSync(path.join(LOG.dir(), name), img.toPNG());
   return name;
 });
+// video recording (debug rec=...): one PNG per frame into $LQ_REC_DIR (scripts/dev/video.mjs sets it)
+ipcMain.handle('rec:frame', async (e, n) => {
+  const w = BrowserWindow.fromWebContents(e.sender), dir = process.env.LQ_REC_DIR;
+  if (!w || !dir) return null;
+  const img = await w.webContents.capturePage();
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `f${String(n).padStart(5, '0')}.png`), img.toPNG());
+  return n;
+});
 ipcMain.handle('log:info', () => ({ file: LOG.open(), version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, platform: `${process.platform} ${require('os').release()} ${process.arch}`, capture: CAPTURE }));
 app.on('child-process-gone', (_e, d) => LOG.main(`child process gone: ${d.type} reason=${d.reason} exit=${d.exitCode}`));
 process.on('uncaughtException', (err) => LOG.main('uncaught exception in main: ' + (err && err.stack ? err.stack : err)));
@@ -181,7 +190,7 @@ function createWindow() {
     win.webContents.on('console-message', (e) => {
       const level = e.level, message = String(e.message);
       if (level === 'warning' || level === 'error') console.log('[renderer]', message);
-      if (message.startsWith('[TEST] DONE') || message.startsWith('[AUDIO] DONE')) {
+      if (message.startsWith('[TEST] DONE') || message.startsWith('[AUDIO] DONE') || message.startsWith('[REC] DONE')) {
         setTimeout(async () => {
           const img = await win.webContents.capturePage();
           fs.writeFileSync(process.env.LQ_CAPTURE, img.toPNG());

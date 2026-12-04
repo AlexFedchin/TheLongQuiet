@@ -11,5 +11,6 @@ contextBridge.exposeInMainWorld('lqNative', {
   quit: () => ipcRenderer.send('app:quit'),
   appendLog: (text) => ipcRenderer.send('log:append', text),
   logShot: (tag) => ipcRenderer.invoke('log:shot', tag),
+  recFrame: (n) => ipcRenderer.invoke('rec:frame', n),
   logInfo: () => ipcRenderer.invoke('log:info'),
 });

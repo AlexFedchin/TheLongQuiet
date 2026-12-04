@@ -1,6 +1,7 @@
 // Ambience, foley, radio and cues built from real recordings (public/sfx, see scripts/sfx and CREDITS.md).
 // One-shots are decoded up front; ambience beds are decoded while audible and released after they go quiet;
 // music and cues stream from media elements so long pieces never sit in memory as raw PCM.
+import { TIMING } from '../engine/timing.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[(Math.random() * a.length) | 0];
@@ -190,6 +191,7 @@ export class AudioEngine {
   // Plays a random variant of a recorded sound. opts: gain, rate (±jitter added), pan, dist (far = duller),
   // delay (s), bus ('sfx' | 'amb' | 'voice' | 'outdoor'), send (reverb amount)
   play(name, opts = {}) {
+    if (TIMING.rec && TIMING.recHook) TIMING.recHook({ k: 'sfx', name, gain: opts.gain ?? 1, rate: opts.rate ?? 1, delay: opts.delay || 0 });
     if (!this.ready) return null;
     const buf = this.variant(name);
     if (!buf) return null;

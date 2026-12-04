@@ -105,13 +105,15 @@ export function buildJune(ctx) {
     model.updateMatrixWorld(true);
     const mats = {
       Bodymat_0: mat('june_body.jpg'), Glovemat: mat('june_gloves.jpg'), Shoesmat: mat('june_boots.jpg'), Bottommat: mat('june_jeans.jpg'), Hairmat: mat('june_hair.jpg', { side: THREE.DoubleSide }), Topmat: mat('june_sweater.jpg'),
-      // the eyelashes: a strip of the body atlas, cut out by its opacity map
-      Bodymat: mat('june_body.jpg', { alphaMap: map('june_lash_alpha.png', false), alphaTest: 0.5, side: THREE.DoubleSide }),
     };
     const parts = {};
     model.traverse((o) => {
       if (o.isBone) bones[o.name.replace(/^mixamorig/, '').replace(/_\d+$/, '')] = o;
       if (!o.isSkinnedMesh) return;
+      // the eyelash cards were made for a texture of their own that the model doesn't ship (their UVs land on plain
+      // skin): drawn solid they were black crescents, with the body texture skin-coloured flaps. Hidden; the face
+      // texture has the lash line painted on the lids.
+      if (o.material.name === 'Bodymat') { o.visible = false; return; }
       o.material = mats[o.material.name] || mats.Bodymat_0;
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
       if (o.material === mats.Bodymat_0 && o.geometry.attributes.position.count > 5000) parts.body = o;
@@ -181,7 +183,7 @@ export function buildJune(ctx) {
     root.position.add(d);
     root.updateMatrixWorld(true);
   }
-  // on the rope, k up the shaft (0 = 7 m down, out of the light; 1 = her head just under the lip), mid-stroke
+  // on the rope, k up the shaft (0 = 5 m down, out of the light; 1 = her head just under the lip), mid-stroke
   function placeClimb(k, stroke) {
     const S = shaft(), i = Math.floor(stroke) % 2, f = stroke - Math.floor(stroke);
     root.rotation.set(0, S.yaw, 0);
@@ -192,7 +194,7 @@ export function buildJune(ctx) {
     root.updateMatrixWorld(true);
     const near = Math.min(...['LeftToeBase', 'RightToeBase', 'LeftLeg', 'RightLeg'].map((n) => world(n).sub(S.sp).dot(S.X)));
     root.position.addScaledVector(S.X, -1.25 - near);
-    touch(['Head'], S.P(0, -0.3 - (1 - k) * 7, 0), 'y');
+    touch(['Head'], S.P(0, -0.3 - (1 - k) * 5, 0), 'y');
   }
   function attachBundleBack() {
     const sp2 = bones.Spine2, ws = sp2.getWorldScale(V(1, 1, 1)).x;

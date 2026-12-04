@@ -127,6 +127,7 @@ export class Dialogue {
     if (l.t === '...') { this.ui.subtitle(speaker, NAMES[speaker], '. . .', l.radio); await wait(1.6); this.ui.subtitle(null); return; }
     let voiceDur = 0;
     let handle = null;
+    if (TIMING.rec && TIMING.recHook && this.voices && this.voices.has(speaker, l.t)) TIMING.recHook({ k: 'voice', who: speaker, text: l.t, radio: l.radio || '' });
     if (this.voices && !TIMING.fast && this.voices.has(speaker, l.t)) {
       const p = this.voices.get(speaker, l.t);
       const buf = p ? await Promise.race([p, wait(0.8)]) : null;
