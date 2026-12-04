@@ -299,6 +299,7 @@ function buildRepeater(ctx, k) {
   ctx.box(f, -1.6, 0.3, 0.7, 0.5, 0, -1, 1.8, { walk: false });
   ctx.interact('repeater_' + k, f.toWorld(1.6, 1.1, 0.9), { label: 'Repair relay', radius: 2.0 });
   POI[key].relay = f.toWorld(1.6, 0, 1.4);
+  POI[key].relayFrame = f;
 }
 
 // ------------------------------------------------------------------ GUARD STATION RUINS

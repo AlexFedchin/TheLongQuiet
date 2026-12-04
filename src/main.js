@@ -1137,6 +1137,14 @@ class Game {
       eye.y = Math.max(gy + dy, heightAt(eye.x, eye.z) + 1.2);
       this.holdCamera(eye, this.poseQuat(eye, at));
     }
+    if (H.relaycam) { // debug: hold the camera in front of a relay cabinet (relaycam=A..D, rcam=lx,ly,lz in the relay's frame)
+      const P = POI[H.relaycam === 'D' ? 'damHouse' : 'repeater' + H.relaycam], f = P && P.relayFrame;
+      if (f) { const [a, b2, c2] = (H.rcam || '2.4,1.75,2.6').split(',').map(Number); const eye = f.toWorld(a, b2, c2), at = f.toWorld(1.6, 1.0, 0.3); this.holdCamera(eye, this.poseQuat(eye, at)); }
+    }
+    if (H.mcam) { // debug: camera in the mine's local frame (mcam=lx,ly,lz&mlook=lx,ly,lz; the mouth is 0,0,0, the den runs to -z)
+      const M = MINE.mouth, fy = POI.mine.floor, L = (v) => { const [a, b2, c2] = v.split(',').map(Number); return new THREE.Vector3(M.x + a, fy + b2, M.z + c2); };
+      const eye = L(H.mcam), at = L(H.mlook || '0,1,-46'); this.holdCamera(eye, this.poseQuat(eye, at));
+    }
     if (H.sitdesk) this.world.interactables.find((i) => i.id === 'sit_desk').onUse(this);
     if (H.stove) this.world.dynamic.cabinState.stove = true;
     if (H.desklamp) this.world.dynamic.cabinState.deskLamp = true;
