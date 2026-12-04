@@ -2708,6 +2708,343 @@
    "voxcpm_mode": "prompt",
    "voxcpm_cfg": 1.5,
    "calm_pick": true
+  },
+  "june_b49efb7715": {
+   "text": "See the haze? That's smoke. There's a fire over past Sisters, forty miles out. The wind's carrying it away from us. It'll just make the sunset pretty.",
+   "grade": 1
+  },
+  "june_20a8521a6b": {
+   "text": "You listened last night. Didn't you.",
+   "grade": 3,
+   "style": "quiet, knowing, a little hurt, not angry"
+  },
+  "sam_1a93773887": {
+   "text": "He said good night to her.",
+   "grade": 3,
+   "style": "calm and contained, low voice, held back, not loud; subdued, unsettled, quiet",
+   "voxcpm_mode": "prompt",
+   "voxcpm_cfg": 1.5,
+   "calm_pick": true
+  },
+  "june_1faac80254": {
+   "text": "...He always does.",
+   "grade": 3,
+   "style": "heavy, resigned, very quiet"
+  },
+  "june_6ff4b6eb45": {
+   "text": "Thank you for not listening last night.",
+   "grade": 2
+  },
+  "june_42cb95b991": {
+   "text": "The fog's thick this morning. Good for the fire. Bad for you. Stay on the trail.",
+   "grade": 1
+  },
+  "june_072dd2a0f9": {
+   "text": "There's a room at the end of the tunnel. His things. All of his things.",
+   "grade": 4,
+   "style": "hushed and shaken, whispering on the radio in a dark tunnel"
+  },
+  "june_505b14fb73": {
+   "text": "And something's playing. His voice. It's coming from right here, Sam. Right in front of me.",
+   "grade": 4,
+   "style": "frightened whisper, trembling, barely holding together"
+  },
+  "june_d335adf66f": {
+   "text": "I have to look.",
+   "grade": 4,
+   "style": "scared but resolved, a whisper to herself"
+  },
+  "june_967799f0bb": {
+   "text": "Kestrel. It's nine. He's starting. Get on the base set.",
+   "grade": 3,
+   "style": "tense and urgent, low, focused"
+  },
+  "daniel_979b5c103d": {
+   "text": "...follow the rails, Lil... the light's on... follow the rails home...",
+   "grade": 4,
+   "style": "a haunted old tape on the radio, exhausted and tender, slow, voice catching, pleading softly"
+  },
+  "june_d117c62c60": {
+   "text": "I told you not to listen.",
+   "grade": 3,
+   "style": "tired, disappointed, quietly sad"
+  },
+  "june_63c4b4105c": {
+   "text": "I've heard it every night since October, Sam. Go to sleep.",
+   "grade": 4,
+   "style": "weary and haunted, grief close to the surface, quiet"
+  },
+  "june_85b884f9a9": {
+   "text": "Then the fire came through that August. They pulled the searchers out for eleven days. When they came back, they only looked in the lake.",
+   "grade": 4,
+   "style": "bitter grief held tight, slow, low voice"
+  },
+  "june_c4ab8042ca": {
+   "text": "I circled where I thought it was. With three relays I couldn't be sure. That's why the question mark.",
+   "grade": 3,
+   "style": "guarded, a little ashamed, quiet"
+  },
+  "june_2212f3112e": {
+   "text": "Tonight at nine he'll start again. Your base set can talk to every relay and turn its antenna. Take a bearing from each one, Sam. Then we'll both know.",
+   "grade": 3,
+   "style": "grave and steady, a quiet resolve"
+  },
+  "daniel_03b2cbc483": {
+   "text": "...thirty-eight... thirty-nine... Lil, are you counting with me...",
+   "grade": 4,
+   "style": "a haunted old tape on the radio, exhausted and tender, slow, voice catching, counting softly, gentle and lost"
+  },
+  "june_a5b89f58d1": {
+   "text": "Relay by relay, Sam. Swing the antenna until he's loudest. Call out the bearing.",
+   "grade": 2
+  },
+  "june_c88eb4423a": {
+   "text": "Copy. North by a little west. Next.",
+   "grade": 1
+  },
+  "june_53b997d613": {
+   "text": "Copy.",
+   "grade": 1
+  },
+  "daniel_65da5a0024": {
+   "text": "...forty... ready or not, Lil... here I come...",
+   "grade": 4,
+   "style": "a haunted old tape on the radio, exhausted and tender, slow, voice catching, a sad imitation of a playful game voice"
+  },
+  "sam_609ba3340b": {
+   "text": "June. They cross at the old Kestrel Mine.",
+   "grade": 3,
+   "style": "calm and contained, low voice, held back, not loud; quiet certainty, a little stunned",
+   "voxcpm_mode": "prompt",
+   "voxcpm_cfg": 1.5,
+   "calm_pick": true
+  },
+  "june_f51da86111": {
+   "text": "...That's what I got. Every time I've ever tried. I just couldn't be sure.",
+   "grade": 4,
+   "style": "shaken, quiet, the truth landing"
+  },
+  "june_579e24c75e": {
+   "text": "He's been playing hide-and-seek with her for nine years, Sam. Counting to forty, every night.",
+   "grade": 4,
+   "style": "grief close to the surface, almost whispering"
+  },
+  "june_17cb028e8a": {
+   "text": "Get some rest, Sam. You've done more than anyone had a right to ask.",
+   "grade": 3,
+   "style": "warm and tired, grateful, gentle"
+  },
+  "daniel_7bcccc1694": {
+   "text": "...thirty-nine... forty... ready or not, Lil...",
+   "grade": 4,
+   "style": "a haunted old tape on the radio, exhausted and tender, slow, voice catching, counting, almost a whisper"
+  },
+  "samt_9adc08023a": {
+   "text": "Daniel.",
+   "grade": 4,
+   "style": "quietly to himself, inner thoughts, close to the microphone; a stunned whisper, realization"
+  },
+  "samt_c786d77682": {
+   "text": "You never left her. Did you.",
+   "grade": 4,
+   "style": "quietly to himself, inner thoughts, close to the microphone; soft, sorrowful, close to tears"
+  },
+  "samt_197a85bb1a": {
+   "text": "He's been counting to forty for her. Every night. For nine years.",
+   "grade": 4,
+   "style": "quietly to himself, inner thoughts, close to the microphone; quiet sorrow, barely holding it together"
+  },
+  "june_e0b83c14e8": {
+   "text": "...What is —",
+   "grade": 3,
+   "style": "startled, confused, cut off"
+  },
+  "june_81d82d8ece": {
+   "text": "Her marble. Her feather. Her tooth... All five. Nobody ever found all five.",
+   "grade": 5,
+   "style": "breaking, crying softly, wonder through tears"
+  },
+  "june_fe5e65677e": {
+   "text": "She'd have let you in the club, Sam.",
+   "grade": 4,
+   "style": "tearful, a small smile through crying"
+  },
+  "june_fa86d93f60": {
+   "text": "Her tins. She kept these all over the basin. Oh, Lil.",
+   "grade": 5,
+   "style": "crying, overwhelmed, tender"
+  },
+  "june_961647bc6a": {
+   "text": "I'm sorry I didn't wait for you. You'd have come. I know you would have.",
+   "grade": 5,
+   "style": "crying, full of regret and love, very quiet"
+  },
+  "june_f77645697e": {
+   "text": "You always asked the right questions, Sam. Even when I didn't want you to.",
+   "grade": 4,
+   "style": "tender and tearful, grateful, slow"
+  },
+  "june_879f6301dd": {
+   "text": "I'm so tired, Sam.",
+   "grade": 5,
+   "style": "exhausted, breaking, a whisper"
+  },
+  "june_88aa547f9b": {
+   "text": "Okay. Okay. Turn off the tape first. I can't listen to him anymore. Then pull us up.",
+   "grade": 5,
+   "style": "trembling, crying, giving in, relieved and afraid"
+  },
+  "june_34b25ca578": {
+   "text": "I can't, Sam. I can't leave her down here again.",
+   "grade": 5,
+   "style": "crying, refusing gently, heartbroken"
+  },
+  "june_e957b66ed6": {
+   "text": "I'm here. I'm right here. Just a little longer.",
+   "grade": 4,
+   "style": "whispering to her daughter, tender and broken"
+  },
+  "june_664820cc5e": {
+   "text": "Don't come down, Sam. Go home. Turn it off for me — the tape, and then Alfred. He carries all the others. Let him rest.",
+   "grade": 5,
+   "style": "calm through tears, a goodbye, gentle and final"
+  },
+  "june_b2165ee99d": {
+   "text": "Thank you. ...Pull, Sam.",
+   "grade": 4,
+   "style": "a tearful whisper, then steadying"
+  },
+  "june_ea543bf259": {
+   "text": "Go on, Sam. Alfred first. He was always first.",
+   "grade": 4,
+   "style": "gentle and sad, a quiet smile in it"
+  },
+  "june_91b88c0189": {
+   "text": "I'll be here. I'm not going anywhere today.",
+   "grade": 3,
+   "style": "soft, peaceful, tired"
+  },
+  "samt_bf33609732": {
+   "text": "Alfred first. That's what she asked.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; calm and contained, low voice, held back, not loud; resolved, sad",
+   "voxcpm_mode": "prompt",
+   "voxcpm_cfg": 1.5,
+   "calm_pick": true
+  },
+  "samt_27e61081b8": {
+   "text": "Not yet. Nine o'clock first.",
+   "grade": 2,
+   "style": "quietly to himself, inner thoughts, close to the microphone; relaxed and nonchalant, calm, laid-back, soft conversational voice, not loud, dry, a little tense",
+   "voxcpm_mode": "prompt",
+   "voxcpm_cfg": 1.5,
+   "calm_pick": true
+  },
+  "samt_ddbb8d1b39": {
+   "text": "Not yet.",
+   "grade": 1,
+   "style": "quietly to himself, inner thoughts, close to the microphone; relaxed and nonchalant, calm, laid-back, soft conversational voice, not loud, dry, matter-of-fact",
+   "voxcpm_mode": "prompt",
+   "voxcpm_cfg": 1.5,
+   "calm_pick": true
+  },
+  "sam_084bb4fd99": {
+   "text": "June... are you hearing this?",
+   "grade": 4,
+   "style": "shaken, hushed, calling on the radio in the dark"
+  },
+  "sam_0d4726c957": {
+   "text": "Seen any?",
+   "grade": 1,
+   "style": "relaxed and nonchalant, calm, laid-back, soft conversational voice, not loud, curious, friendly",
+   "voxcpm_mode": "prompt",
+   "voxcpm_cfg": 1.5,
+   "calm_pick": true
+  },
+  "june_8692e6b05e": {
+   "text": "I never saw it.",
+   "grade": 2
+  },
+  "june_5ea9e46ecd": {
+   "text": "Sam, a favor, if you've got the afternoon. The old dock on the south shore. Tell me if there's still a rope on the end post.",
+   "grade": 2
+  },
+  "june_0d4d284d74": {
+   "text": "Cut clean.",
+   "grade": 3,
+   "style": "quiet, flat, holding something back"
+  },
+  "june_ae85149a63": {
+   "text": "...Yeah. I cut it. The summer after. It was a swing rope.",
+   "grade": 4,
+   "style": "a confession, grief close to the surface, slow"
+  },
+  "june_f067b027f0": {
+   "text": "If you're out walking this afternoon, the old logging camp on the ridge trail. Tell me if the big saw is still in that log.",
+   "grade": 1
+  },
+  "june_0b1022dc91": {
+   "text": "Still there. Good. Some things ought to stay put.",
+   "grade": 2
+  },
+  "june_57f383c53f": {
+   "text": "And somebody told me the beavers are back on Kestrel Creek. If you pass the ponds, I want to hear it from you.",
+   "grade": 2
+  },
+  "june_cc6a926e18": {
+   "text": "They're back. Okay. I wanted one thing in this basin to come back.",
+   "grade": 3,
+   "style": "moved, quietly hopeful, voice catching a little"
+  },
+  "june_8eea23805e": {
+   "text": "One more thing. Out in the old burn there's a fire engine. If you see it, tell me it's still there.",
+   "grade": 2
+  },
+  "june_a8c00fd36b": {
+   "text": "Still there. Some things don't get to leave.",
+   "grade": 3,
+   "style": "dry and sad, quiet"
+  },
+  "june_76bbcbb2e7": {
+   "text": "The reservoir trail goes past a chimney standing on its own. If you stop there, tell me about the apple tree.",
+   "grade": 2
+  },
+  "june_51266ffa1d": {
+   "text": "Thank you, Sam. I needed to know something there was still alive.",
+   "grade": 4,
+   "style": "moved, tearful, grateful, quiet"
+  },
+  "samt_e6aad16e59": {
+   "text": "Hollis. Lily. June.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; calm and contained, low voice, held back, not loud; slow realization, quiet",
+   "voxcpm_mode": "prompt",
+   "voxcpm_cfg": 1.5,
+   "calm_pick": true
+  },
+  "samt_364e8acee5": {
+   "text": "This was their cabin. She grew an inch a year in my doorway.",
+   "grade": 3,
+   "style": "quietly to himself, inner thoughts, close to the microphone; calm and contained, low voice, held back, not loud; tender, moved, quiet",
+   "voxcpm_mode": "prompt",
+   "voxcpm_cfg": 1.5,
+   "calm_pick": true
+  },
+  "june_f3ea573ba7": {
+   "text": "Did I just hear you whoop? Are you fishing off my — off the old dock?",
+   "grade": 2
+  },
+  "sam_9f31801f78": {
+   "text": "Cutthroat. I put him back.",
+   "grade": 1,
+   "style": "relaxed and nonchalant, calm, laid-back, soft conversational voice, not loud, pleased, easy, a little proud",
+   "voxcpm_mode": "prompt",
+   "voxcpm_cfg": 1.5,
+   "calm_pick": true
+  },
+  "june_6513092662": {
+   "text": "Good man. He was probably older than your truck.",
+   "grade": 1
   }
  }
 }

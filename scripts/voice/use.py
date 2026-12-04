@@ -3,7 +3,7 @@
     python scripts/voice/use.py --cast               every line from its cast engine (engine_for): best QA-passing take
     python scripts/voice/use.py --picks              use .cache/picks.json (saved from the bake-off page)
     python scripts/voice/use.py --engine indextts    take 0 of that engine for every line it has
-    ... [--take 2] [--dry]
+    ... [--take 2] [--dry] [--ids a,b]   --ids: only these lines (the rest keep their current take)
 
 Chosen takes are copied into .cache/takes/<id>.wav (the Qwen3 takes are backed up once to .cache/takes_qwen/),
 then public/voice/*.ogg + lines.json are re-exported. Lines with no pick keep their current take.
@@ -83,6 +83,9 @@ elif '--engine' in args:
             choice[f[:-len(f'_{take}.wav')]] = os.path.join(folder, f)
 else:
     sys.exit(__doc__)
+if '--ids' in args:
+    only = set(args[args.index('--ids') + 1].split(','))
+    choice = {k: v for k, v in choice.items() if k in only}
 
 backup = os.path.join(CACHE, 'takes_qwen')
 if not os.path.exists(backup) and os.path.isdir(TAKES) and not dry:

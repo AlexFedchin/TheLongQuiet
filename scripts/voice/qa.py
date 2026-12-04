@@ -3,7 +3,7 @@
 Whisper (large-v3-turbo, local) transcribes every take; the word error rate against the script
 flags slurred, skipped or invented words. Failed takes are deleted so record.py re-records them.
 
-    <venv>/python scripts/voice/qa.py [--max-wer 0.3] [--keep] [--engine indextts|chatterbox|...]
+    <venv>/python scripts/voice/qa.py [--max-wer 0.3] [--keep] [--engine indextts|chatterbox|...]  [--ids a,b]
 Writes scripts/voice/.cache/qa.json (or engines/<engine>/qa.json).
 
 --engine checks the candidate takes of an alternative engine (engines/<engine>/<id>_<k>.wav) instead.
@@ -100,6 +100,9 @@ def main():
     import whisper
     model = whisper.load_model(WHISPER, device='cuda')
     lines = json.load(open(os.path.join(CACHE, 'lines.json'), encoding='utf8'))
+    only = set(args[args.index('--ids') + 1].split(',')) if '--ids' in args else None  # check just these lines
+    if only:
+        lines = [l for l in lines if l['id'] in only]
     report, failed = [], 0
     for l, take, p, slow in takes_for(lines, engine):
         if not os.path.exists(p):
@@ -121,7 +124,10 @@ def main():
             print(f"FAIL {take} wer={e:.2f} pace={pace:.2f}\n   ref: {ref}\n   got: {hyp}", flush=True)
             if '--keep' not in args:
                 os.remove(p)
-    json.dump(report, open(os.path.join(ENGINES, engine, 'qa.json') if engine else os.path.join(CACHE, 'qa.json'), 'w', encoding='utf8'), indent=1, ensure_ascii=False)
+    out = os.path.join(ENGINES, engine, 'qa.json') if engine else os.path.join(CACHE, 'qa.json')
+    if only and os.path.exists(out):  # keep the earlier results of the other lines
+        report = [r for r in json.load(open(out, encoding='utf8')) if r['id'] not in only] + report
+    json.dump(report, open(out, 'w', encoding='utf8'), indent=1, ensure_ascii=False)
     ok = len(report) - failed
     mean = np.mean([r['wer'] for r in report]) if report else 0
     print(f'QA: {ok}/{len(report)} takes pass, mean WER {mean:.3f}', flush=True)
