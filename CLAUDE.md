@@ -48,6 +48,14 @@ Firewood is dropped, not placed: `makePile(groundAt, frame)` in `firewood.js` se
 - New debug params: `relaycam=A..D` (+`rcam`, `rstep`), `mcam`/`mlook` (mine frame), `dialtest`, `glasses`, `nav=explorer`, `bear`, `nbdemo` (mid-game notebook state), `summary=light|dark`, `chapters`, `recap`, `settings`, `controls`.
 - New voiced lines (June/Daniel/Sam) need recording with the casting pipeline; until then they show as subtitles.
 
+## People, the haul, the watch (Dec 2026)
+
+- **June's figure** is a rigged model ("Woman character", Incod ART 3D, CC BY 4.0, credited in CREDITS.md and the end credits): `node scripts/models/june.mjs` (gltf-transform from LastBastion: gloves out, textures stripped, `prune({ keepAttributes: true })` or the UVs go) → `public/models/june.glb`; `python scripts/models/june_textures.py` repaints its maps → `public/models/june_*.jpg`. `world/june.js` loads it, hides the top and grows Daniel's coat as skinned shells over the top, the arms and the jeans (`coatShell`), puts the braid on the head bone, and poses by aiming Mixamo bones at directions in her frame (`POSES`). `dynamic.june.show('sit'|'climb'|'edge'|'hidden')`, `climbTo`, `toEdge`; the haul cutscene is `Story.haulUp`. Debug: `june=sit|climb|edge&jcam=right,up,front&jlook=...`, `haul=ms` (+`snaps`).
+- **Sam's legs**: `player/body.js` (rig parts from `world/figure.js`), gait from the controller's `bobT` (a foot lands as the bob dips), hips shift back as he looks down; hidden whenever the camera is held (`camPose`) or the state is not `play`. Debug `walkfwd=1|run`.
+- **Trust** = `talkTrust()` + `sideTrust()` (favors answered, places told / 3, wildlife, links, Lily's tins); the light ending needs 9; the end screen's "completely" needs 19.
+- The HUD clock is gone: the time is the pocket watch beside the open map (`ui/mapclock.js`); free time shows only its hint under the compass.
+- Lone meadow trees respect `structureClear` / `onDam` (layout.js); trail banks widen with the cut depth (`gradeTrails`); `node scripts/dev/trailcuts.mjs` reports cut depth and the steepest bank per trail.
+
 ## Gotchas learned the hard way
 
 - Shadow-casting lights keep `castShadow = true` permanently and gate the cost with `shadow.autoUpdate` / `shadow.needsUpdate`: toggling `castShadow` changes the shadow count in every program and recompiles all materials (a hitch of seconds on a big screen). The same goes for hiding a light, or a group a light hangs in: an invisible light drops out of the light count. Keep lights visible at the scene root and switch them with `intensity` (the campfire light is not in its fire group; the sun/moon gates `shadow.autoUpdate`, never `castShadow`). Check with `node scripts/dev/perfprobe.mjs` (frame times round the cabin: door, stove, lantern, campfire, rocker, dusk); the session log's `ANOM hitch` uses the real, unclamped frame time.

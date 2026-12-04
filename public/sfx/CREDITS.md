@@ -95,3 +95,10 @@ Thank you to every recordist below.
 | `cue_dark` | [Dark Times](https://incompetech.com/music/royalty-free/) | Kevin MacLeod | CC BY 4.0 |
 | `cue_sting` | [Trepidation](https://incompetech.com/music/royalty-free/) | Kevin MacLeod | CC BY 4.0 |
 | `cue_ending` | [That feeling you give me.](https://opengameart.org/content/peace-is-king-here) | bbatv1 | CC BY 3.0 |
+
+## 3D models
+
+June is ["Woman character"](https://sketchfab.com/3d-models/woman-character-97620b79b0ce459e96175beedabfbabd) by
+**Incod ART 3D** ([Sketchfab](https://sketchfab.com/incodart)), licensed under
+[CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Changed for the game: gloves removed, repainted (hair, boots,
+jeans), a wool coat and a braid added, posed (`scripts/models/`).

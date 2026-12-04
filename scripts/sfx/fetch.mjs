@@ -248,6 +248,13 @@ Thank you to every recordist below.
 | Used as | Source | Author | License |
 |---|---|---|---|
 ${rows.join('\n')}
+
+## 3D models
+
+June is ["Woman character"](https://sketchfab.com/3d-models/woman-character-97620b79b0ce459e96175beedabfbabd) by
+**Incod ART 3D** ([Sketchfab](https://sketchfab.com/incodart)), licensed under
+[CC BY 4.0](http://creativecommons.org/licenses/by/4.0/). Changed for the game: gloves removed, repainted (hair, boots,
+jeans), a wool coat and a braid added, posed (\`scripts/models/\`).
 `;
   fs.writeFileSync(path.join(ROOT, 'CREDITS.md'), md);
   fs.writeFileSync(path.join(OUT, 'CREDITS.md'), md); // ships inside the game build too
