@@ -3,7 +3,7 @@
 // Lily pads and reeds dress the shallow margins of Mirror Lake.
 import * as THREE from 'three';
 import { fogUniforms, ATMOS } from '../engine/atmosphere.js';
-import { GRID, LAKE, RESERVOIR, buildWorld, creekSurfaceAt, heightAt, waterShapeD } from './layout.js';
+import { GRID, LAKE, POI, RESERVOIR, belowDam, buildWorld, creekSurfaceAt, heightAt, waterShapeD } from './layout.js';
 import { makeRng } from './noise.js';
 
 const VERT = /* glsl */ `
@@ -351,6 +351,7 @@ function dressShore(group) {
     for (let i = 0; i < (isLake ? 9000 : 5000); i++) {
       const a = rng() * Math.PI * 2, r = body.r * (0.7 + rng() * 0.75);
       const x = body.x + Math.cos(a) * r, z = body.z + Math.sin(a) * r;
+      if (!isLake && belowDam(x, z)) continue;
       const depth = body.level - heightAt(x, z);
       const clump = Math.sin(x * 0.05 + body.seed) * Math.sin(z * 0.06 - body.seed) > 0.1; // patches, not a ring
       if (isLake && depth > 0.35 && depth < 1.6 && clump && pads.length < 900) {
@@ -396,8 +397,24 @@ export function createWater(hTex) {
   const resMat = makeMat(false, '#7a8a72', '#22404a', hTex, refl);
   const creekMat = makeMat(true, '#7c9a86', '#2c4a50', hTex, refl);
 
-  const disc = (body, mat) => {
-    const g = new THREE.CircleGeometry(body.r * 1.45, 128);
+  // `cut` (optional) clips the disc to one side of a line: the reservoir stops inside the dam body, so its level
+  // doesn't flood the canyon below the dam (the ground there drops far below it)
+  const disc = (body, mat, cut) => {
+    let g;
+    if (cut) {
+      const pts = [], R = body.r * 1.45, inside = (p) => cut(p.x + body.x, p.y + body.z) <= 0;
+      const ring = []; for (let i = 0; i < 256; i++) { const a = (i / 256) * Math.PI * 2; ring.push(new THREE.Vector2(Math.cos(a) * R, Math.sin(a) * R)); }
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length], ia = inside(a), ib = inside(b);
+        if (ia) pts.push(a);
+        if (ia !== ib) {
+          const da = cut(a.x + body.x, a.y + body.z), db = cut(b.x + body.x, b.y + body.z);
+          pts.push(a.clone().lerp(b, da / (da - db)));
+        }
+      }
+      // shape is in (x, z); ShapeGeometry lies in xy, so map y -> z with the rotation below (z = -y)
+      g = new THREE.ShapeGeometry(new THREE.Shape(pts.map((p) => new THREE.Vector2(p.x, -p.y))), 1);
+    } else g = new THREE.CircleGeometry(body.r * 1.45, 128);
     g.rotateX(-Math.PI / 2);
     const m = new THREE.Mesh(g, mat);
     m.position.set(body.x, body.level, body.z);
@@ -405,7 +422,10 @@ export function createWater(hTex) {
     group.add(m);
   };
   disc(LAKE, lakeMat);
-  disc(RESERVOIR, resMat);
+  {
+    const q = POI.dam, c = Math.cos(q.rot), sn = Math.sin(q.rot);
+    disc(RESERVOIR, resMat, (x, z) => (x - q.x) * sn + (z - q.z) * c + 0.5); // = belowDam: dam-local z beyond -0.5
+  }
 
   // creek ribbons
   W.creeks.forEach((c, ci) => {

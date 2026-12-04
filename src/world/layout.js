@@ -769,7 +769,7 @@ export function creekAt(x, z) {
 export function waterLevelAt(x, z) {
   // returns water surface height or -Infinity
   if (waterShapeD(LAKE, x, z) < 1.25) return LAKE.level;
-  if (waterShapeD(RESERVOIR, x, z) < 1.3) return RESERVOIR.level;
+  if (waterShapeD(RESERVOIR, x, z) < 1.3 && !belowDam(x, z)) return RESERVOIR.level;
   const [fx, fz] = rasterIndex(x, z);
   const n = GRID.n;
   if (fx >= 0 && fz >= 0 && fx < n - 1 && fz < n - 1) {
@@ -815,7 +815,7 @@ export function forestDensity(x, z) {
   const wl = waterLevelAt(x, z);
   const h = heightAt(x, z);
   if (wl > -1e9 && h < wl + 1.2) d = 0;
-  if (waterShapeD(LAKE, x, z) < 1.12 || waterShapeD(RESERVOIR, x, z) < 1.18) d = 0;
+  if (waterShapeD(LAKE, x, z) < 1.12 || (waterShapeD(RESERVOIR, x, z) < 1.18 && !belowDam(x, z))) d = 0;
   normalAt(x, z, _n);
   d *= smoothstep(0.62, 0.8, _n[1]);
   // treeline on far mountains
@@ -832,6 +832,12 @@ export function onDam(x, z, pad = 4) {
   const q = POI.dam, c = Math.cos(q.rot), s = Math.sin(q.rot), dx = x - q.x, dz = z - q.z;
   const lx = dx * c - dz * s, lz = dx * s + dz * c;
   return Math.abs(lx) < 48 + pad && lz > -4 - pad && lz < 18 + pad;
+}
+
+// downstream of the dam's axis (the canyon below it): the reservoir's water, shore colours and reeds stop here
+export function belowDam(x, z) {
+  const q = POI.dam;
+  return (x - q.x) * Math.sin(q.rot) + (z - q.z) * Math.cos(q.rot) > -0.5;
 }
 
 // ground below the reservoir's water level near it (the pool under the dam shows the reservoir's water surface too)

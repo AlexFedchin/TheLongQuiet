@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
   GRID, buildWorld, heightAt, farHeight, LOOKOUT, pathAt, creekAt, meadowAt, burnAt, birchAt, forestDensity,
-  waterLevelAt, LAKE, RESERVOIR, waterShapeD, MINE, POI, nB, nC, nE, groundPatchAt, PATCH_COLORS,
+  waterLevelAt, LAKE, RESERVOIR, waterShapeD, belowDam, MINE, POI, nB, nC, nE, groundPatchAt, PATCH_COLORS,
 } from './layout.js';
 import { smoothstep, clamp, fbm } from './noise.js';
 
@@ -67,7 +67,7 @@ function groundColor(x, z, h, ny, out) {
     if (sh < 0) out.copy(PAL.bedShallow).lerp(PAL.bedDeep, smoothstep(0, -6, sh));
   }
   const dr = waterShapeD(RESERVOIR, x, z);
-  if (dr < 1.5) {
+  if (dr < 1.5 && !belowDam(x, z)) {
     const sh = h - RESERVOIR.level;
     if (sh < 6.5 && sh > 0) out.lerp(PAL.ring, smoothstep(6.5, 4.5, sh) * (0.75 + n2 * 0.15));
     if (sh < 1.2 && sh > -0.5) out.lerp(PAL.mud, smoothstep(1.2, 0.0, sh) * 0.8);
@@ -394,7 +394,7 @@ export function createGroundTextures() {
     g *= smoothstep(1.0, 0.55, slope);
     g *= smoothstep(0, 0.5, h - (wl > -1e9 ? wl : -1e9));
     g *= smoothstep(1.2, 4.5, creekAt(x, z));
-    if (waterShapeD(RESERVOIR, x, z) < 1.25 && h < RESERVOIR.level + 6) g *= 0.25;
+    if (waterShapeD(RESERVOIR, x, z) < 1.25 && h < RESERVOIR.level + 6 && !belowDam(x, z)) g *= 0.25;
     g *= 1 - burn * 0.5;
     if (h > 170) g *= smoothstep(220, 170, h);
     // flowers: meadows + burn (fireweed)
