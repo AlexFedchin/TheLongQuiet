@@ -1257,7 +1257,7 @@
 },
 "S|Searchers?": {
 "file": "sam_be8bb6f8fc.ogg",
-"dur": 1.0
+"dur": 1
 },
 "J|...Somebody was lost that summer. It's a long story.": {
 "file": "june_7784d65c5d.ogg",
@@ -1369,7 +1369,7 @@
 },
 "S|Mostly the quiet, lately.": {
 "file": "sam_ae861bdc85.ogg",
-"dur": 2.0
+"dur": 2
 },
 "S|Every day.": {
 "file": "sam_7a10fd7994.ogg",
@@ -1669,7 +1669,7 @@
 },
 "J|Thank you, Sam. I needed to know something there was still alive.": {
 "file": "june_51266ffa1d.ogg",
-"dur": 4.0
+"dur": 4
 },
 "T|Hollis. Lily. June.": {
 "file": "samt_e6aad16e59.ogg",
@@ -1730,5 +1730,29 @@
 "S|Please. Please answer me.": {
 "file": "sam_44c97c337d.ogg",
 "dur": 2.34
+},
+"J|I said I'd wait for you. I'm sorry. I couldn't.": {
+"file": "june_9dde855c6e.ogg",
+"dur": 4.39
+},
+"J|I'm at the mine. I couldn't wait for the light.": {
+"file": "june_89ffb68675.ogg",
+"dur": 3.76
+},
+"J|You know what the job really is? Not the radio. I sit up here and I look for smoke.": {
+"file": "june_87c4d97b93.ogg",
+"dur": 6.46
+},
+"J|For ten years I've been watching for one particular kind. A little campfire, somewhere it shouldn't be.": {
+"file": "june_ee4d6bf1b9.ogg",
+"dur": 6.63
+},
+"S|Relay A. 012.": {
+"file": "sam_0c87b9d324.ogg",
+"dur": 2.53
+},
+"S|B. 308.": {
+"file": "sam_70859751cd.ogg",
+"dur": 2.47
 }
 }

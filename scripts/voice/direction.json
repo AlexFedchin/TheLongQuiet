@@ -3098,6 +3098,46 @@
    "text": "Please. Please answer me.",
    "grade": 5,
    "style": "desperate, voice breaking, quiet pleading into a radio"
+  },
+  "june_9dde855c6e": {
+   "text": "I said I'd wait for you. I'm sorry. I couldn't.",
+   "grade": 4,
+   "style": "exhausted and guilty, quiet, voice close to breaking, over a weak radio at night",
+   "note": "She broke her promise to wait for morning. Guilt, apology, she can't stop herself."
+  },
+  "june_89ffb68675": {
+   "text": "I'm at the mine. I couldn't wait for the light.",
+   "grade": 3,
+   "style": "tired and quiet, determined underneath, a little ashamed",
+   "note": "She went to the mine alone in the dark. Tells him plainly, half apologising."
+  },
+  "june_87c4d97b93": {
+   "text": "You know what the job really is? Not the radio. I sit up here and I look for smoke.",
+   "grade": 3,
+   "style": "thoughtful, wry, a little sad underneath, talking while walking",
+   "note": "Walk-and-talk. Starts almost light, the subtext is her daughter."
+  },
+  "june_ee4d6bf1b9": {
+   "text": "For ten years I've been watching for one particular kind. A little campfire, somewhere it shouldn't be.",
+   "grade": 4,
+   "style": "quiet, aching, holding back grief, slow and tender on the last words",
+   "note": "Ten years looking for Lily's campfire. The hope she's ashamed of."
+  },
+  "sam_0c87b9d324": {
+   "text": "Relay A. 012.",
+   "grade": 1,
+   "style": "relaxed and nonchalant, calm, laid-back, soft conversational voice, not loud, reading a number off a dial into a radio",
+   "voxcpm_mode": "prompt",
+   "voxcpm_cfg": 1.5,
+   "calm_pick": true
+  },
+  "sam_70859751cd": {
+   "text": "B. 308.",
+   "grade": 1,
+   "style": "relaxed and nonchalant, calm, laid-back, soft conversational voice, not loud, reading a number off a dial into a radio",
+   "voxcpm_mode": "prompt",
+   "voxcpm_cfg": 1.5,
+   "calm_pick": true
   }
  }
 }

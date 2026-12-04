@@ -36,6 +36,9 @@ REF_TEXT['T'] = REF_TEXT['S']
 EMOTIONS = ['happy', 'angry', 'sad', 'afraid', 'disgusted', 'melancholic', 'surprised', 'calm']
 
 
+DIGITS = 'zero one two three four five six seven eight nine'.split()
+
+
 def spoken(text):
     """The line as the TTS should read it. Pauses are set afterwards by pauses.py, so written beats
     (". ..." / " — ") are reduced to plain punctuation instead of confusing the model."""
@@ -46,6 +49,8 @@ def spoken(text):
     t = re.sub(r'\s+[—–]\s+', ', ', t)                # dashes: the model reads them inconsistently; pauses.py times them
     t = t.replace('146.52', 'one four six point five two').replace('9/80', 'nine eighty').replace('D.A.', 'D. A.')
     t = re.sub(r"'(\d\d)\b", lambda m: 'nineteen ' + m.group(1), t)
+    # compass bearings read digit by digit, the way they're called over a radio ("Relay A. 012." -> zero one two)
+    t = re.sub(r'\b(\d{3})\.$', lambda m: ' '.join(DIGITS[int(c)] for c in m.group(1)) + '.', t)
     if t and not re.search(r'[.!?\]]$', t):
         t += '.'
     return t[0].upper() + t[1:] if t else t

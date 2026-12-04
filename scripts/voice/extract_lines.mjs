@@ -17,14 +17,35 @@ const add = (who, text) => {
   seen.set(key, { who, text, id });
 };
 const STR = "'((?:[^'\\\\]|\\\\.)*)'";
-const lineRe = new RegExp("s:\\s*'([JDST])',\\s*t:\\s*" + STR, 'g');
+const lineHead = /s:\s*'([JDST])',\s*t:\s*/g;
+// The string literals of the expression starting at i, up to the next key (", name:") or the closing brace / bracket
+// at depth 0. Template literals with ${...} are dynamic and skipped (fixed ones go in EXTRA below).
+function exprStrings(src, i) {
+  const out = []; let depth = 0;
+  for (; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === "'" || ch === '"' || ch === '`') {
+      let j = i + 1, t = '';
+      while (j < src.length && src[j] !== ch) { if (src[j] === '\\') { t += src[j + 1]; j += 2; } else t += src[j++]; }
+      if (!(ch === '`' && src.slice(i, j).includes('${'))) out.push(t);
+      i = j; continue;
+    }
+    if (ch === '(' || ch === '[' || ch === '{') depth++;
+    else if (ch === ')' || ch === ']' || ch === '}') { if (depth === 0) break; depth--; }
+    else if (ch === ',' && depth === 0) break;
+  }
+  return out;
+}
+// lines built at runtime whose text is still fixed: the night-4 bearings (Math.round of the true bearing)
+const EXTRA = [['S', 'Relay A. 012.'], ['S', 'B. 308.']];
 // choice options open with t: (the objectives table also does, but carries a target: right after)
 const choiceRe = new RegExp('\\{\\s*t:\\s*' + STR + '(?!\\s*,\\s*target)', 'g');
 const strRe = new RegExp(STR, 'g');
 for (const f of files) {
   if (!fs.existsSync(f)) continue;
   const src = fs.readFileSync(f, 'utf8');
-  for (const m of src.matchAll(lineRe)) add(m[1], unq(m[2]));
+  // every string literal of the t: expression (plain, ternaries `c ? 'a' : 'b'`, double quotes, static templates)
+  for (const m of src.matchAll(lineHead)) for (const t of exprStrings(src, m.index + m[0].length)) add(m[1], t);
   // the bed's "not yet" thoughts (a phase -> line table in trySleep) and the fallback
   const tbl = src.match(/const lines = \{([\s\S]*?)\};/);
   if (tbl) for (const m of tbl[1].matchAll(strRe)) if (m[1].includes(' ') || m[1].length > 3) add('T', unq(m[1]));
@@ -53,6 +74,7 @@ for (const f of files) {
     for (const m of line.slice(i).matchAll(strRe)) if (m[1].includes(' ')) add('T', unq(m[1]));
   }
 }
+for (const [w, t] of EXTRA) add(w, t);
 fs.mkdirSync('scripts/voice/.cache', { recursive: true });
 const lines = [...seen.values()];
 fs.writeFileSync('scripts/voice/.cache/lines.json', JSON.stringify(lines, null, 1));
