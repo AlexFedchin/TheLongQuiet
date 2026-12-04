@@ -60,6 +60,12 @@ export const BANTER = {
       ] },
     ],
     [
+      { s: 'J', t: "You know what the job really is? Not the radio. I sit up here and I look for smoke." },
+      { s: 'S', t: 'Seen any?' },
+      { s: 'J', t: "For ten years I've been watching for one particular kind. A little campfire, somewhere it shouldn't be.", pause: 1 },
+      { s: 'J', t: 'I never saw it.' },
+    ],
+    [
       { s: 'J', t: 'The fire in seventy-nine came right down to the creek. It burned for eleven days. You could see the glow from up here all night.' },
       { choice: [
         { t: 'Were you up there then?', then: [{ s: 'J', t: '...No. Not that year.', pause: 1.2 }] },
@@ -323,6 +329,24 @@ P.S. If you hear things at night, it's the wind in the stovepipe. Mostly.`,
   STATE OF WEATHER ... clear
 
 [The last pencilled card in the box is dated 10/01/80. Initials D.A. Someone has drawn a tiny sun in the corner.]`,
+    ],
+  },
+  bearings_map: {
+    title: 'Bearings — Night of June 16',
+    style: 'hand',
+    pages: [
+      `[Four pencil lines on my map, ruled against the edge of the logbook. One from each relay, along the bearing where the voice was loudest.]
+
+A — Birch Ridge
+B — Mirror Lake
+C — Guard Station
+D — Orrin Dam
+
+They cross in the northwest hills. Right on top of June's red circle.
+
+KESTREL MINE.
+
+[Under it, the question mark she drew. I don't cross it out.]`,
     ],
   },
   lily_club: {

@@ -347,11 +347,14 @@ export async function runAutotest(game) {
     await until(() => S.s.phase === 'sleep3', 'June: lock the door');
     expect(S.s.objective === 'rest3', 'daytime: free until dark, not "get some sleep"');
     await act('bed');
-    expect(game.time.hour > 20.8, 'rested until dark');
+    expect(game.time.hour > 20.5, 'rested until dark (hour ' + game.time.hour.toFixed(2) + ')');
+    expect(S.prompt('radio_base').label.startsWith('Wait by the radio'), "the base set offers to wait up for nine o'clock");
     const inside = POI.cabin.frame.toWorld(0, 0, 0.5);
     await goTo(inside.x, inside.z);
+    await act('radio_base'); // stay up for it
     await until(() => S.s.zones.includes('nine3'), '9 PM transmission on the base radio', 40);
     await idle();
+    expect(S.s.flags.listened3 && !S.s.flags.missed3, 'stayed up and listened');
     await sleepNow(4);
 
     log('--- Day 4');
@@ -367,7 +370,16 @@ export async function runAutotest(game) {
     await act('records_box');
     expect(S.s.flags.records, 'found the newspaper and memo');
     await repair('D');
-    await until(() => S.s.phase === 'sleep4', 'June confesses');
+    await until(() => S.s.phase === 'listen4', 'June confesses, the bearings are for tonight');
+    await idle();
+    expect(S.prompt('bed').label.startsWith('Rest'), 'the bed rests until nine (' + S.prompt('bed').label + ')');
+    await act('bed');
+    expect(game.time.hour > 20.9, 'rested until nine (hour ' + game.time.hour.toFixed(2) + ')');
+    await idle();
+    expect(S.prompt('radio_base').label === 'Take bearings on the voice', 'the base set takes bearings');
+    await act('radio_base');
+    await until(() => S.s.phase === 'sleep4', 'four bearings taken, they cross at the mine');
+    expect(Object.keys(S.s.bearings).length === 4 && S.s.notes.includes('bearings_map'), 'bearings from all four relays on the map'); 
 
     log('--- Save / load round trip');
     const data = game.saveData();

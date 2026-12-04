@@ -1178,6 +1178,7 @@ class Game {
     if (H.nav) { this.settings.navigation = H.nav; this.applySettings(); }
     if (H.rstep) { const k = H.relaycam || 'A'; this.story.s.rsteps[k] = +H.rstep; this.story.applyEnvironment(); } // debug: a relay part-way through its repair
     if (H.dialtest) setTimeout(() => this.ui.tuneDial({ title: 'Relay A', sub: 'Tune the receiver to channel 3 — 146.52', min: 144, max: 148, start: +(H.dialtest > 1 ? H.dialtest : 146.31), target: 146.52, width: 0.12, tol: 0.012, unit: 'MHz', fmt: (v) => v.toFixed(2), ticks: 0.5, minor: 0.1 }), 600);
+    if (H.bear) { const m = POI.mine; for (const [k, q] of Object.entries({ A: POI.repeaterA, B: POI.repeaterB, C: POI.repeaterC, D: POI.damHouse })) { const r = q.relay || q; this.story.s.bearings[k] = Math.round(((Math.atan2(m.x - r.x, -(m.z - r.z)) * 180) / Math.PI + 360) % 360); } } // debug: night-4 bearings drawn
     if (H.glasses) setTimeout(() => { this.player.keys[K.glasses] = true; }, 300); // debug: look through the field glasses
     if (H.settings) setTimeout(() => this.ui.settingsPanel(this.settings, (s2, k) => this.onSettingChange(s2, k), () => this.ui.hidePanel()), 500);
     if (H.controls) setTimeout(() => this.ui.controlsPanel(this.settings, (s2, k) => this.onSettingChange(s2, k), () => this.ui.hidePanel()), 500);

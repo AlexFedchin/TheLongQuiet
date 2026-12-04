@@ -531,6 +531,17 @@ export class UI {
     for (const k of Object.keys(rp)) if (relays[k]) {
       const q = rp[k]; x.beginPath(); x.moveTo(P(q.x) - 10, P(q.z)); x.lineTo(P(q.x) - 2, P(q.z) + 9); x.lineTo(P(q.x) + 14, P(q.z) - 12); x.stroke();
     }
+    // night 4: the bearings from each relay, ruled in pencil (they cross at the mine)
+    if (story && story.bearings) {
+      x.strokeStyle = 'rgba(50,40,36,0.75)'; x.lineWidth = 2; x.setLineDash([14, 5]);
+      for (const k of Object.keys(story.bearings)) {
+        const q = rp[k] && (rp[k].relay || rp[k]); if (!q) continue;
+        const a = (story.bearings[k] * Math.PI) / 180;
+        const len = Math.hypot(POI.mine.x - q.x, POI.mine.z - q.z) + 140; // ruled a little past where they cross
+        x.beginPath(); x.moveTo(P(q.x), P(q.z)); x.lineTo(P(q.x + Math.sin(a) * len), P(q.z - Math.cos(a) * len)); x.stroke();
+      }
+      x.setLineDash([]);
+    }
     // Lily's treasures, copied onto my map in red crayon once her map is found: an X for each, circled when found
     if (story && (story.flags.lilyMap || story.lily.length) && POI.lilyStones) {
       x.lineCap = 'round';

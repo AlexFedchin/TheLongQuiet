@@ -33,6 +33,7 @@ const OBJ = {
   rest3: { t: 'The rest of the day is yours. Be back inside by dark', target: 'cabin' },
   rest4: { t: 'Head home and rest until nightfall', target: 'cabin' },
   sleep: { t: 'Get some sleep', target: 'cabin' },
+  bearings: { t: 'At nine, take bearings on the voice from the base radio', target: 'cabin' },
   mine: { t: 'Get to the Kestrel Mine', target: 'mine' },
   findJune: { t: 'Find June', target: 'mine' },
   walkout: { t: 'Walk out into the morning', target: null },
@@ -44,7 +45,7 @@ function defaultState() {
     notes: [], inv: { radio: false, map: false, flashlight: false, crate: false }, objective: 'explore',
     reports: [], zones: [], trust: 0,
     wildlife: [], lily: [], banter: {}, bestSkip: 0,
-    rsteps: {}, // relay repair progress: steps done (1 battery, 2 cabinet open, 3 new board, 4 tuned; then logged = restored)
+    rsteps: {}, bearings: {}, // bearings: night 4, the direction of the voice from each relay (degrees) // relay repair progress: steps done (1 battery, 2 cabinet open, 3 new board, 4 tuned; then logged = restored)
   };
 }
 
@@ -234,6 +235,7 @@ export class Story {
     await sleep(3);
     await this.say([
       { s: 'J', t: 'Kestrel, Halvorsen. Rise and shine.' },
+      { s: 'J', t: 'See the haze? That\'s smoke. There\'s a fire over past Sisters, forty miles out. The wind\'s carrying it away from us. It\'ll just make the sunset pretty.' },
       { s: 'J', t: 'Relay C sits on the hill above the old Kestrel Creek guard station. Go past the lake, cross the footbridge over the creek, and keep heading east.' },
       { s: 'J', t: 'The station\'s been empty a long time. Don\'t go poking around in the ruins, the floor\'s rotten through.' },
       { choice: [
@@ -254,8 +256,13 @@ export class Story {
         { t: 'I\'m here. I barely slept.', then: [{ s: 'J', t: 'I know. Me neither.' }] },
         { t: 'Who was in my cabin, June?', set: 'askedIntruder', then: [{ s: 'J', t: '...', pause: 2.5 }, { s: 'J', t: 'Not on the radio, Sam. Not yet.' }] },
       ] },
+      ...(this.s.flags.listened3 ? [
+        { s: 'J', t: 'You listened last night. Didn\'t you.' },
+        { s: 'S', t: 'He said good night to her.' },
+        { s: 'J', t: '...He always does.', pause: 1.5 },
+      ] : this.s.flags.missed3 ? [{ s: 'J', t: 'Thank you for not listening last night.', pause: 0.6 }] : []),
       { s: 'J', t: 'Last relay. D, at the Orrin Dam, south-east of you. Take the overlook trail and follow the reservoir around.' },
-      { s: 'J', t: 'The fog\'s thick this morning. Stay on the trail.' },
+      { s: 'J', t: 'The fog\'s thick this morning. Good for the fire. Bad for you. Stay on the trail.' },
       { s: 'J', t: 'When it\'s done... I\'ll tell you everything. I promise you that.' },
     ]);
     this.s.phase = 'toD';
@@ -312,10 +319,14 @@ export class Story {
     if (s.day === 3) {
       if (s.phase === 'toC' && near('bridge', 14) && once('bridge')) this.run(() => this.d3Bridge());
       if (s.phase === 'returnC' && near('cabin', 30) && once('home3')) this.run(() => this.d3Home());
-      if (s.phase === 'sleep3' && g.time.hour > 20.95 && g.time.hour < 23 && g.isIndoors() && once('nine3')) this.run(() => this.nightTransmission());
+      if (s.phase === 'sleep3' && g.time.hour > 20.95 && g.time.hour < 23 && !s.flags.missed3 && once('nine3')) this.run(() => this.nightTransmission());
     }
     if (s.day === 4) {
       if (s.phase === 'toD' && near('town', 55) && once('town')) this.run(() => this.say([{ s: 'N', t: 'Stone foundations, stumps, a fence going nowhere. A whole town under the water line.' }]));
+      if (s.phase === 'listen4' && s.objective === 'rest4' && this.isEvening()) this.setObjective('bearings');
+      if (s.phase === 'listen4' && g.time.hour > 20.95 && !s.flags.nine4 && once('nine4call')) this.run(() => this.say([
+        { s: 'J', t: 'Kestrel. It\'s nine. He\'s starting. Get on the base set.' },
+      ]));
       if (s.phase === 'sleep4' && (g.time.hour > 21.8 || g.time.hour < 4) && once('juneLeaves')) this.run(() => this.d4JuneLeaves());
     }
     if (s.day === 5) {
@@ -361,7 +372,11 @@ export class Story {
     if (id === 'chop_wood') return this.s.objective === 'chop' ? { label: 'Split firewood', hold: 2.4 } : { label: 'Split firewood' };
     if (id === 'cook') return this.s.objective === 'cook' && !this.s.flags.cooked ? { label: 'Cook dinner', hold: 3 } : { label: 'Heat something up' };
     if (id.startsWith('lily_stone_') && this.s.lily.includes(+id.slice(-1))) return { label: 'Look at the painted stone' };
-    if (id === 'radio_base') return { label: 'Use base radio' };
+    if (id === 'radio_base') {
+      if (s.phase === 'listen4' && this.g.time.hour > 20.9) return { label: 'Take bearings on the voice' };
+      if (s.phase === 'sleep3' && this.isEvening() && !s.zones.includes('nine3') && !s.flags.missed3) return { label: 'Wait by the radio for nine o\'clock' };
+      return { label: 'Use base radio' };
+    }
     return null;
   }
 
@@ -397,12 +412,13 @@ export class Story {
         if (ph === 'returnC') return W(14.0, 17.0);
         if (ph === 'mess3') return W(17.0, 18.0);
         if (o === 'rest3') return W(18.0, 19.0);
-        if (ph === 'sleep3') return s.zones.includes('nine3') ? W(21.0, 23.6) : W(20.9, 21.0); // wait for the 9 PM broadcast
+        if (ph === 'sleep3') return s.zones.includes('nine3') || s.flags.missed3 ? W(21.0, 23.6) : W(this.isEvening() ? this.g.time.hour : 19.3, 21.0); // the evening runs on to the 9 PM broadcast
         break;
       case 4:
         if (ph === 'start') return W(7.3, 7.7);
         if (o === 'relayD') return W(7.7, 13.5);
         if (o === 'rest4') return W(13.6, 17.5);
+        if (ph === 'listen4') return W(Math.max(20.6, this.g.time.hour), 21.3); // nine o'clock: the bearings
         if (ph === 'sleep4') return W(21.85, 23.9);
         break;
       case 5:
@@ -420,10 +436,11 @@ export class Story {
   // When the day's work is done but it is still light: the hour that resting (bed) or the porch rocker skips to.
   restTarget() {
     const ph = this.s.phase;
-    const t = { evening1: 20.45, evening2: 19.9, sleep1: 19.6, sleep2: 19.6, sleep3: 20.97, sleep4: 21.85 }[ph];
+    const t = { evening1: 20.45, evening2: 19.9, sleep1: 19.6, sleep2: 19.6, sleep3: 20.6, sleep4: 21.85, listen4: 20.92 }[ph];
     if (!t) return null;
     const h = this.g.time.hour;
     if (h < 5 || h >= t - 0.05) return null;
+    if ((ph.startsWith('sleep') || ph === 'listen4') && this.isEvening() && h >= 20.5) return null;
     if (ph.startsWith('sleep') && this.isEvening()) return null;
     return t;
   }
@@ -817,14 +834,35 @@ export class Story {
   }
 
   async nightTransmission() {
-    const g = this.g;
+    const g = this.g, s = this.s;
+    s.flags.listened3 = true;
     g.audio.setStatic(0.7, 0.8);
     await sleep(1.5);
     await this.say([
-      { s: 'N', t: 'Nine o\'clock. The base radio clicks on by itself.' },
+      { s: 'N', t: g.isIndoors() ? 'Nine o\'clock. The base radio clicks on by itself.' : 'Nine o\'clock. The handheld on my belt clicks on by itself.' },
       { s: 'D', t: '...good night, Lil. Good night, little bird. Dad\'s right here. Dad\'s still here...' },
+      { s: 'D', t: '...follow the rails, Lil... the light\'s on... follow the rails home...' },
     ]);
     g.audio.setStatic(0, 1);
+    await this.say([
+      { choice: [
+        { t: '[Radio] June... are you hearing this?', set: 'called3', then: [
+          { s: 'J', t: '...', pause: 2.5 },
+          { s: 'J', t: 'I told you not to listen.' },
+          { s: 'J', t: 'I\'ve heard it every night since October, Sam. Go to sleep.' },
+        ], trust: 1 },
+        { t: '[Turn the volume down and sit in the dark]', then: [{ s: 'N', t: 'The static hisses on for a long time after.' }] },
+      ] },
+    ]);
+  }
+
+  // Night 3, before nine: June said not to listen. Stay up by the set, or go to bed and miss it.
+  async waitForNine() {
+    const g = this.g;
+    await this.say([{ choice: [{ t: '[Sit by the radio and wait for nine o\'clock]' }, { t: '[Leave it]' }] }]);
+    if (g.dlg.lastChoice !== 0) return;
+    this.say([{ s: 'N', t: 'I pull the chair up to the base set. The minute hand crawls.' }]);
+    await this.passTime(20.97, true);
   }
 
   // ------------------------------------------------------------------ day 4
@@ -874,6 +912,7 @@ export class Story {
       { s: 'J', t: 'Yes. Lily was my daughter.', pause: 1.2 },
       { s: 'J', t: 'Daniel put those relays up. After she was gone he kept them running. Every night on channel 3 he\'d talk to her. Telling her which way to walk. Then in the fall of 1980 he went down into the basin and he didn\'t come back.' },
       { s: 'J', t: 'They shut the network down. And for nine years it was quiet.' },
+      { s: 'J', t: 'Then the fire came through that August. They pulled the searchers out for eleven days. When they came back, they only looked in the lake.' },
       { s: 'J', t: 'Then last October I heard him. Just for a second, under the static on my set. His voice. Counting.' },
       { s: 'J', t: 'One relay can hear a signal. Four relays can tell you where it\'s coming from. I couldn\'t walk down there myself. I couldn\'t... I can\'t go near that basin.' },
       { s: 'J', t: 'So I put an ad in the paper.' },
@@ -882,17 +921,74 @@ export class Story {
         { t: 'You could have just told me.', then: [{ s: 'J', t: 'And you would have gotten back in your truck. Anyone would.' }], trust: 1 },
         { t: 'Is he alive?', then: [{ s: 'J', t: 'I don\'t know. I don\'t know what I want the answer to be.' }], trust: 1 },
       ] },
-      { s: 'J', t: 'The signal is coming from the Kestrel Mine. The place I circled on your map.' },
       { s: 'J', t: 'That was me, in your cabin. I came down two nights ago. I needed his old survey maps — they were under the floorboards. That cabin was ours, Sam. Before.' },
+      { s: 'J', t: 'I circled where I thought it was. With three relays I couldn\'t be sure. That\'s why the question mark.' },
       { s: 'J', t: 'I\'m sorry I frightened you.' },
+      { s: 'J', t: 'Tonight at nine he\'ll start again. Your base set can talk to every relay and turn its antenna. Take a bearing from each one, Sam. Then we\'ll both know.' },
+    ]);
+    s.phase = 'listen4';
+    this.setObjective(this.isEvening() ? 'bearings' : 'rest4');
+  }
+
+  // Night 4: direction finding from the base set. For each relay, swing its antenna until the voice peaks; the four
+  // bearings are drawn on the map and cross at the mine. Esc on a dial stops; the base set picks up where it left off.
+  async takeBearings() {
+    const g = this.g, s = this.s;
+    const relays = { A: POI.repeaterA, B: POI.repeaterB, C: POI.repeaterC, D: POI.damHouse };
+    const m = POI.mine;
+    const bearingOf = (k) => { const r = relays[k].relay || relays[k]; return ((Math.atan2(m.x - r.x, -(m.z - r.z)) * 180) / Math.PI + 360) % 360; };
+    const first = !s.flags.nine4;
+    s.flags.nine4 = true;
+    g.player.moveEnabled = false;
+    if (first) {
+      g.audio.setStatic(0.6, 0.6);
+      await this.say([
+        { s: 'N', t: 'The base set hums. Under the static, faint, a man\'s voice.' },
+        { s: 'D', t: '...thirty-eight... thirty-nine... Lil, are you counting with me...' },
+        { s: 'J', t: 'Relay by relay, Sam. Swing the antenna until he\'s loudest. Call out the bearing.' },
+      ]);
+    }
+    const names = { A: 'Relay A — Birch Ridge', B: 'Relay B — Mirror Lake', C: 'Relay C — Guard Station', D: 'Relay D — Orrin Dam' };
+    for (const k of ['A', 'B', 'C', 'D']) {
+      if (s.bearings[k] != null) continue;
+      const target = bearingOf(k);
+      g.player.lookEnabled = false;
+      const ok = await g.ui.tuneDial({
+        title: names[k], sub: 'Swing the antenna until the voice is loudest', min: 0, max: 360, wrap: true, start: (target + 120 + Math.random() * 120) % 360, target,
+        width: 16, tol: 3.5, unit: '°', fmt: (v) => String(Math.round(v) % 360).padStart(3, '0'), ticks: 45, minor: 15,
+        label: (v) => ({ 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW', 360: 'N' }[Math.round(v)] || ''),
+        onSignal: (sig) => g.audio.setStatic(0.5 * (1 - sig) + 0.08, 0.08),
+      });
+      g.player.lookEnabled = true;
+      if (!ok) { g.audio.setStatic(0, 0.6); g.player.moveEnabled = true; g.player.lock(); return; }
+      s.bearings[k] = Math.round(target);
+      log('STORY', `bearing from relay ${k}: ${s.bearings[k]}°`);
+      g.ui.toast(`Relay ${k}  ·  bearing ${String(s.bearings[k]).padStart(3, '0')}°  ·  drawn on your map`);
+      if (k === 'A') await this.say([{ s: 'S', t: `Relay A. ${String(s.bearings[k]).padStart(3, '0')}.` }, { s: 'J', t: 'Copy. North by a little west. Next.' }]);
+      if (k === 'B') await this.say([{ s: 'S', t: `B. ${String(s.bearings[k]).padStart(3, '0')}.` }, { s: 'J', t: 'Copy.' }]);
+      if (k === 'C') await this.say([{ s: 'N', t: 'Three pencil lines on my map, leaning toward the same hills.' }]);
+    }
+    g.player.lookEnabled = true;
+    g.audio.setStatic(0.3, 0.5);
+    await this.say([
+      { s: 'D', t: '...forty... ready or not, Lil... here I come...' },
+    ]);
+    g.audio.setStatic(0, 1.2);
+    g.player.moveEnabled = true;
+    this.addNote('bearings_map');
+    g.audio.cue('dark');
+    await this.say([
+      { s: 'N', t: 'Four lines. They cross in the northwest hills, right on top of June\'s red circle.' },
+      { s: 'S', t: 'June. They cross at the old Kestrel Mine.' },
+      { s: 'J', t: '...That\'s what I got. Every time I\'ve ever tried. I just couldn\'t be sure.', pause: 1.5 },
+      { s: 'J', t: 'He\'s been playing hide-and-seek with her for nine years, Sam. Counting to forty, every night.' },
       { s: 'J', t: 'I\'m going to the mine.' },
       { choice: [
-        { t: 'Not alone. Wait for me — we\'ll go together in the morning.', set: 'promisedMorning', then: [{ s: 'J', t: '...Okay. In the morning.', pause: 1 }] },
+        { t: 'Not alone. Wait for me — we\'ll go together in the morning.', set: 'promisedMorning', then: [{ s: 'J', t: '...Okay. In the morning.', pause: 1 }], trust: 1 },
         { t: 'June, whatever\'s in there, you don\'t want to find it.', then: [{ s: 'J', t: 'I\'ve wanted to find it for ten years.' }] },
       ] },
-      { s: 'J', t: 'Go home, Sam. Get some rest. You\'ve done more than anyone had a right to ask.' },
+      { s: 'J', t: 'Get some rest, Sam. You\'ve done more than anyone had a right to ask.' },
     ]);
-    s.phase = 'returnD';
     this.goSleepPhase(4);
   }
 
@@ -1021,6 +1117,12 @@ export class Story {
   async baseRadio() {
     const s = this.s, g = this.g;
     if (!s.inv.radio) { this.remark([{ s: 'N', t: 'A big old base station. The handheld should be around here somewhere.' }]); return; }
+    if (s.phase === 'listen4') {
+      if (g.time.hour > 20.9) { await this.takeBearings(); return; }
+      this.remark([{ s: 'N', t: 'Static on channel 3. Not yet. Nine o\'clock.' }]);
+      return;
+    }
+    if (s.phase === 'sleep3' && this.isEvening() && !s.zones.includes('nine3') && !s.flags.missed3) { await this.waitForNine(); return; }
     const key = `base${s.day}_${s.phase}`;
     if (s.flags[key]) { this.remark([{ s: 'N', t: 'Just static on channel 3.' }]); return; }
     s.flags[key] = true;
@@ -1055,12 +1157,23 @@ export class Story {
     const g = this.g;
     const rest = this.restTarget();
     if (!this.canSleep() && rest) { this.run(() => this.passTime(rest)); return; }
+    const s3 = this.s;
+    if (s3.phase === 'sleep3' && !s3.zones.includes('nine3') && !s3.flags.missed3 && g.time.hour < 20.95 && !s3.flags.askedNine) {
+      s3.flags.askedNine = true;
+      this.run(async () => {
+        await this.say([{ choice: [{ t: '[Sleep. June said not to listen.]' }, { t: '[Stay up for nine o\'clock]' }] }]);
+        if (g.dlg.lastChoice === 0) { s3.flags.missed3 = true; log('STORY', 'slept through the 9 PM broadcast'); this.trySleep(); }
+        else await this.waitForNine();
+      });
+      return;
+    }
     if (!this.canSleep()) {
       const lines = {
         start: 'I just got here. I should look around first.', gear: 'Not now. I should get my gear together.', radioIntro: 'Not now.',
         toA: 'I should get Relay A working first.', toB: 'Relay B first. Then sleep.', toC: 'I need to get to Relay C.', toD: 'One more relay. Then sleep.',
         returnA: 'I should head back... wait, I am back.', mess3: 'Not with the cabin like this. What happened here?', toMine: 'Sleep? June is out there.', inMine: '...',
         chores1: 'Dinner first. My stomach is louder than the creek.', supplies: 'The supply crate first. Before the bears find it.',
+        listen4: 'Not yet. Nine o\'clock first.', returnD: 'Not yet.',
       };
       this.remark([{ s: 'T', t: lines[this.s.phase] || 'I can\'t sleep now.' }]);
       return;
