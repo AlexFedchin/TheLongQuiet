@@ -1288,6 +1288,9 @@ class Game {
       const s = this.story.s, hp = POI.mine.haulPos; Object.assign(s, { day: 5, phase: 'haul' }); s.flags.ending = 'light'; s.flags.deckOff = true;
       this.player.teleport(hp.x - 0.6, hp.z, 0); this.story.run(() => this.story.haulUp());
     }, +H.haul || 800);
+    if (H.junehide) this.world.dynamic.june.show('hidden'); // report captures: the same camera without her
+    if (H.nolegs) this.body.update = () => {};
+    if (H.nowatch) document.head.insertAdjacentHTML('beforeend', '<style>#map .watch{display:none}</style>');
     if (H.perfprobe) import('./perfprobe.js').then((m) => m.runPerfProbe(this)); // debug: frame times round the cabin
     if (H.sit) setTimeout(() => { const it = this.world.interactables.find((i) => i.id === H.sit); if (it) it.onUse(this, it); }, +(H.sitat || 0));
     if (H.sleep) setTimeout(() => this.goToSleep(), +H.sleep);
