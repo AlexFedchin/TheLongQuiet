@@ -834,6 +834,11 @@ export function onDam(x, z, pad = 4) {
   return Math.abs(lx) < 48 + pad && lz > -4 - pad && lz < 18 + pad;
 }
 
+// ground below the reservoir's water level near it (the pool under the dam shows the reservoir's water surface too)
+export function underReservoir(x, z) {
+  return heightAt(x, z) < RESERVOIR.level + 0.4 && Math.hypot(x - RESERVOIR.x, z - RESERVOIR.z) < RESERVOIR.r * 1.9;
+}
+
 // 0 on and around the buildings, the dam and the side clearings, 1 well away from them (trees, lone meadow trees)
 export function structureClear(x, z) {
   let d = 1;

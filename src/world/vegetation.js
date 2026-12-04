@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GeoBuilder, blobGeometry, mat4 } from '../engine/geo.js';
 import { ATMOS } from '../engine/atmosphere.js';
 import { makeRng, smoothstep, hash2 } from './noise.js';
-import { GRID, PLAY_RADIUS, heightAt, normalAt, birchAt, burnAt, creekAt, pathAt, waterLevelAt, POI, meadowAt, CLEARINGS, structureClear, onDam } from './layout.js';
+import { GRID, PLAY_RADIUS, heightAt, normalAt, birchAt, burnAt, creekAt, pathAt, waterLevelAt, POI, meadowAt, CLEARINGS, structureClear, onDam, underReservoir } from './layout.js';
 const inClearing = (x, z, pad = 2) => Object.keys(CLEARINGS).some((k) => Math.hypot(x - POI[k].x, z - POI[k].z) < CLEARINGS[k] + pad);
 import { densityAt } from './terrain.js';
 import { rockGeometry, rockMaterial } from './rocks.js';
@@ -477,12 +477,14 @@ export function createVegetation(colliders, quality = 'high') {
       }
       if (r > d * 0.92) {
         // occasional lone tree in meadows
-        if (d < 0.2 && r < 0.004 && meadowAt(x, z) > 0.5 && pathAt(x, z).d > 6 && waterLevelAt(x, z) < -1e8 && creekAt(x, z) > 6 && structureClear(x, z) > 0.99 && !onDam(x, z)) {
+        if (d < 0.2 && r < 0.004 && meadowAt(x, z) > 0.5 && pathAt(x, z).d > 6 && waterLevelAt(x, z) < -1e8 && creekAt(x, z) > 6 && structureClear(x, z) > 0.99 && !onDam(x, z) && !underReservoir(x, z)) {
           push(variantOf('fir', rng()), x, z, 0.9 + rng() * 0.4, rng() * 6.28, null);
           colliders.addCircle(x, z, 0.45);
         }
         continue;
       }
+      // the density raster is coarse: it bleeds onto the dam, into creek channels and up to buildings
+      if (onDam(x, z) || creekAt(x, z) < 3.5 || structureClear(x, z) < 0.05 || underReservoir(x, z)) continue;
       const birch = birchAt(x, z);
       let sp;
       const q = rng();
@@ -509,7 +511,7 @@ export function createVegetation(colliders, quality = 'high') {
       const d = densityAt(x, z);
       const edge = d * (1 - d) * 4; // forest edges get the most shrubs
       if (rng() > edge * 0.16 + d * 0.03) continue;
-      if (pathAt(x, z).d < 2.6 || creekAt(x, z) < 3 || waterLevelAt(x, z) > -1e8) continue;
+      if (pathAt(x, z).d < 2.6 || creekAt(x, z) < 3 || waterLevelAt(x, z) > -1e8 || underReservoir(x, z)) continue;
       push(rng() < 0.6 ? 'bush' : 'bush2', x, z, 0.7 + rng() * 0.7, rng() * 6.28, null, 0);
     }
   }
