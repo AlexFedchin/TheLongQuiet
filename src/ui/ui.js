@@ -273,6 +273,82 @@ export class UI {
     });
   }
 
+  // ------------------------------------------------------------ tuning dial (relay receivers, direction finding)
+  // A radio dial on the screen: turn it with the left/right keys (held), the mouse wheel or by moving the mouse; the
+  // meter follows the signal, peaking at `target` (a gaussian `width` wide). Holding within `tol` of the peak for a
+  // moment locks it. Esc lets go (resolves false). opts: title, sub, min, max, start, target, width, tol, unit, fmt,
+  // ticks (labelled every), minor, wrap (a circular scale, e.g. compass bearings), label(v) for tick text, onSignal(sig).
+  tuneDial(o) {
+    return new Promise((resolve) => {
+      if (TIMING.fast) { setTimeout(() => resolve(true), 5); return; }
+      let L = this.layers.dial;
+      if (!L) { L = el('div', 'layer'); L.id = 'dial'; this.root.appendChild(L); this.layers.dial = L; }
+      const range = o.max - o.min;
+      const ticks = [];
+      for (let v = Math.ceil(o.min / o.minor) * o.minor; v <= o.max + 1e-6; v += o.minor) {
+        const major = Math.abs(v / o.ticks - Math.round(v / o.ticks)) < 1e-4;
+        const x = ((v - o.min) / range) * 100;
+        ticks.push(`<i class="${major ? 'M' : ''}" style="left:${x}%"></i>${major ? `<b style="left:${x}%">${o.label ? o.label(v) : o.fmt(v)}</b>` : ''}`);
+      }
+      L.innerHTML = `<div class="dialbox">
+        <div class="ttl">${o.title}</div><div class="sub">${o.sub || ''}</div>
+        <div class="scale"><div class="ticks">${ticks.join('')}<div class="needle"></div></div></div>
+        <div class="read"><span class="v"></span> <span class="u">${o.unit || ''}</span></div>
+        <div class="meter"><span>SIGNAL</span><div class="bar"><i></i></div><div class="lock"></div></div>
+        <div class="hint">${kn('left')} / ${kn('right')} or the mouse wheel to turn &nbsp;·&nbsp; hold steady on the peak &nbsp;·&nbsp; Esc to step away</div></div>`;
+      L.classList.remove('hidden');
+      this.modal = 'dial';
+      const needle = L.querySelector('.needle'), read = L.querySelector('.v'), bar = L.querySelector('.bar i'), lockEl = L.querySelector('.lock');
+      let v = o.start, held = { l: false, r: false }, lockT = 0, last = performance.now(), done = false, sigS = 0, wob = 0;
+      const clampV = (x) => (o.wrap ? ((x - o.min) % range + range) % range + o.min : Math.max(o.min, Math.min(o.max, x)));
+      const dist = (a, b) => { let d = a - b; if (o.wrap) { d = ((d + range / 2) % range + range) % range - range / 2; } return Math.abs(d); };
+      const finish = (ok) => {
+        if (done) return;
+        done = true;
+        window.removeEventListener('keydown', onKey, true);
+        window.removeEventListener('keyup', onUp, true);
+        window.removeEventListener('wheel', onWheel, true);
+        document.removeEventListener('mousemove', onMove, true);
+        if (ok) { lockEl.textContent = 'LOCKED'; L.classList.add('locked'); }
+        setTimeout(() => { L.classList.add('hidden'); L.classList.remove('locked'); this.modal = null; resolve(ok); }, ok ? 900 : 50);
+      };
+      const onKey = (e) => {
+        if (e.code === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); finish(false); return; }
+        if (is(e, 'left') || e.code === 'ArrowLeft') held.l = true;
+        if (is(e, 'right') || e.code === 'ArrowRight') held.r = true;
+      };
+      const onUp = (e) => {
+        if (is(e, 'left') || e.code === 'ArrowLeft') held.l = false;
+        if (is(e, 'right') || e.code === 'ArrowRight') held.r = false;
+      };
+      const onWheel = (e) => { v = clampV(v + Math.sign(e.deltaY) * -(o.minor / 4)); };
+      const onMove = (e) => { if (document.pointerLockElement) v = clampV(v + e.movementX * range * 0.00045); };
+      window.addEventListener('keydown', onKey, true);
+      window.addEventListener('keyup', onUp, true);
+      window.addEventListener('wheel', onWheel, true);
+      document.addEventListener('mousemove', onMove, true);
+      const frame = () => {
+        if (done) return;
+        const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        const dir = (held.r ? 1 : 0) - (held.l ? 1 : 0);
+        if (dir) { held.t = (held.t || 0) + dt; v = clampV(v + dir * range * dt * (0.04 + Math.min(1, held.t) * 0.12)); } else held.t = 0;
+        const d = dist(v, o.target);
+        const sig = Math.exp(-((d / o.width) ** 2));
+        wob += dt * 9;
+        sigS += (sig - sigS) * Math.min(1, dt * 8);
+        const shown = Math.max(0, Math.min(1, sigS + (Math.sin(wob) * 0.5 + Math.sin(wob * 2.7) * 0.5) * 0.04 * (1 - sigS) + 0.03));
+        needle.style.left = `${((v - o.min) / range) * 100}%`;
+        read.textContent = o.fmt(v);
+        bar.style.width = `${(shown * 100).toFixed(1)}%`;
+        if (o.onSignal) o.onSignal(sigS);
+        if (d < o.tol) { lockT += dt; lockEl.textContent = lockT > 0.25 ? 'holding…' : ''; if (lockT > 1.0) { finish(true); return; } } else { lockT = 0; lockEl.textContent = ''; }
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+  }
+
   // ------------------------------------------------------------ notes
   showNote(note) {
     return new Promise((resolve) => {

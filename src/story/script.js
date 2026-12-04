@@ -338,3 +338,36 @@ export const REPORTS = {
     { s: 'T', t: 'Good old truck. Two hundred and eleven thousand miles and one working speaker.' },
   ],
 };
+
+// Restoring a relay, the manual's way (Section 4): battery bank, open the cabinet, swap the RX-12 board, tune to
+// channel 3, log it inside the door. One set of things to notice per relay; all N (seen, not said).
+export const RELAY_STEPS = {
+  A: {
+    batt: 'Battery bank: eleven point nine volts. Low, but the panel has kept it alive for nine years.',
+    open: 'The padlock has rusted through. It comes off in my hand, and the door swings open with a groan.',
+    board: 'The old RX-12 comes out scorched black along one edge. The new one slides into the rack with a click.',
+    tag: 'There\'s a maintenance tag inside the door. "Serviced — D.A. — 9/80."',
+  },
+  B: {
+    batt: 'A lightning scorch runs across the battery lid. The cells still read twelve volts. Tough old things.',
+    open: 'The hasp is already broken off. Someone pried it a long time ago.',
+    board: 'This board is cooked right through. Lightning. Scratched into the corner of the rack: a small, careful smiley face.',
+    tag: 'The tag inside the door: "Serviced — D.A. & L.A. (assistant) — 6/79." In crayon, under it, a lopsided star. Then, in pencil: "D.A. — 9/80."',
+  },
+  C: {
+    batt: 'The solar panel is cracked corner to corner and taped with electrical tape gone brittle. The battery reads eleven volts. Enough.',
+    open: 'The padlock has been cut, clean. A long time ago.',
+    board: 'Mice have nested in the bottom of the cabinet. The old board is chewed. The new one goes in above the nest; they can keep the rest.',
+    tag: 'The tag: "D.A. — 9/80." And under it, smaller, pressed hard: "Still here, Lil."',
+  },
+  D: {
+    batt: 'Two of the cells are newer than the rest. "10/80" on them in grease pencil. He kept this one going right to the end.',
+    open: 'Unlocked. The key is still in the padlock, on a ring with a little plastic lighthouse.',
+    board: 'Water got in. The board is green with corrosion. The new one goes in; the old one goes in my pocket. I don\'t know why.',
+    tag: 'The last entry on the tag: "D.A. — 10/1/80." The pencil pressed so hard it tore the card.',
+  },
+  noBattery: 'The manual says the battery bank first. It\'s the black box under the solar panel.',
+  tuned: 'The needle settles on one-four-six point five two. A clean carrier. The status lamp goes green.',
+  sign: (d) => `I write mine underneath. "S. — ${d}."`,
+};
+export const DAY_DATES = { 1: '6/13/89', 2: '6/14/89', 3: '6/15/89', 4: '6/16/89', 5: '6/17/89' };

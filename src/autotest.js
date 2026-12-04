@@ -64,6 +64,15 @@ export async function runAutotest(game) {
     await tick(60);
     await idle();
   };
+  // a relay the manual's way: battery bank, open, board, tune (the dial locks at once when fast), log it
+  const repair = async (k) => {
+    expect(S.prompt('repeater_' + k).disabled, `relay ${k}: the cabinet waits for the battery check`);
+    expect(S.prompt('relaybatt_' + k).hold > 0, `relay ${k}: checking the battery bank is hold-to-act`);
+    await act('relaybatt_' + k);
+    expect(S.s.rsteps[k] === 1, `relay ${k}: battery checked`);
+    for (let i = 0; i < 4 && !S.s.relays[k]; i++) await act('repeater_' + k);
+    expect(S.s.relays[k] && S.relayVisual(k).newBoard && !S.relayVisual(k).open, `relay ${k}: restored in steps (new board, door shut again)`);
+  };
   const sleepNow = async (day) => {
     await act('bed');
     await until(() => S.s.day === day && !S.busy, 'woke up on day ' + day, 40);
@@ -225,8 +234,7 @@ export async function runAutotest(game) {
     await act('woodcamp', true);
     expect(S.s.reports.includes('woodcamp'), 'logging camp reported to June');
     await act('lily_stone_2');
-    expect(S.prompt('repeater_A').hold > 0, 'relay A is hold-to-repair');
-    await act('repeater_A');
+    await repair('A');
     await until(() => S.s.phase === 'returnA', 'relay A repaired');
     await goTo(POI.cabin.spawn.x, POI.cabin.spawn.z);
     await until(() => S.s.phase === 'chores1', 'back home: June sends you to make dinner');
@@ -278,7 +286,7 @@ export async function runAutotest(game) {
     await act('campsite_tent', true);
     await act('lily_drawing');
     expect(S.s.notes.includes('lily_drawing'), 'drawing added to journal');
-    await act('repeater_B');
+    await repair('B');
     await until(() => S.s.phase === 'supplies' && S.s.objective === 'supplies', 'strange transmission, then the supply crate errand');
     await idle();
     expect(game.world.dynamic.supply_crate.visible, 'supply crate waits at the road gate');
@@ -328,7 +336,7 @@ export async function runAutotest(game) {
     await act('blind_down');
     await act('burntruck'); await act('burntruck', true);
     await act('logbook');
-    await act('repeater_C');
+    await repair('C');
     await until(() => S.s.phase === 'returnC', 'relay C + second transmission');
     expect(game.world.dynamic.cabin_mess.visible, 'cabin has been ransacked');
     await goTo(POI.cabin.spawn.x, POI.cabin.spawn.z);
@@ -358,7 +366,7 @@ export async function runAutotest(game) {
     expect(S.s.lily.length === 5 && S.s.notes.includes('lily_club'), 'all five of Lily\'s treasures found');
     await act('records_box');
     expect(S.s.flags.records, 'found the newspaper and memo');
-    await act('repeater_D');
+    await repair('D');
     await until(() => S.s.phase === 'sleep4', 'June confesses');
 
     log('--- Save / load round trip');

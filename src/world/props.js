@@ -246,9 +246,27 @@ function buildRepeater(ctx, k) {
   void topP;
   // cabinet
   b.boxAt(0.9, 1.4, 0.55, 1.6, 0.95, 0.2, PAL.green, 0, 0, 0, f.m);
-  b.boxAt(0.86, 1.34, 0.02, 1.6, 0.95, 0.48, PAL.green.clone().multiplyScalar(0.85), 0, 0, 0, f.m);
-  b.boxAt(0.04, 0.16, 0.04, 1.9, 1.0, 0.5, PAL.metal, 0, 0, 0, f.m);
-  b.boxAt(0.5, 0.12, 0.02, 1.6, 1.45, 0.5, PAL.white, 0, 0, 0, f.m);
+  // the cabinet door is its own mesh on a hinge (it opens during the repair); behind it: a dark inside, a rack, the board
+  const HX = 1.17, HY = 0.95, HZ = 0.495; // hinge line, in the relay's frame
+  const db = new GeoBuilder();
+  db.boxAt(0.86, 1.34, 0.02, 0.43, 0, 0, PAL.green.clone().multiplyScalar(0.85));
+  db.boxAt(0.04, 0.16, 0.04, 0.73, 0.05, 0.015, PAL.metal);
+  db.boxAt(0.5, 0.12, 0.02, 0.43, 0.5, 0.012, PAL.white);
+  db.boxAt(0.86, 1.34, 0.004, 0.43, 0, -0.012, PAL.green.clone().multiplyScalar(0.55)); // inner face, darker
+  db.boxAt(0.26, 0.15, 0.004, 0.43, 0.22, -0.016, C('#d8cca8')); // the maintenance tag inside the door
+  for (let i = 0; i < 4; i++) db.boxAt(0.2, 0.005, 0.002, 0.43, 0.26 - i * 0.025, -0.0185, C('#5a5040'));
+  b.boxAt(0.8, 1.26, 0.008, 1.6, 0.95, 0.479, C('#4a5048'), 0, 0, 0, f.m); // inside of the cabinet (grey-painted steel)
+  for (const x of [1.36, 1.84]) b.boxAt(0.03, 1.1, 0.012, x, 0.95, 0.484, PAL.metal, 0, 0, 0, f.m); // rack rails
+  b.boxAt(0.36, 0.1, 0.03, 1.6, 0.5, 0.488, C('#2e2e2a'), 0, 0, 0, f.m); // power supply
+  b.boxAt(0.12, 0.04, 0.01, 1.48, 1.45, 0.488, C('#c8b878'), 0, 0, 0, f.m); // fuse strip
+  const boardOld = new GeoBuilder(), boardNew = new GeoBuilder();
+  boardOld.boxAt(0.34, 0.44, 0.012, 1.6, 1.0, 0.486, C('#6a5a3e'), 0, 0, 0, f.m);
+  boardOld.boxAt(0.14, 0.3, 0.004, 1.71, 1.0, 0.4935, C('#120e0a'), 0, 0, 0, f.m); // scorched edge
+  boardNew.boxAt(0.34, 0.44, 0.012, 1.6, 1.0, 0.486, C('#3f9a52'), 0, 0, 0, f.m);
+  for (let i = 0; i < 6; i++) boardNew.boxAt(0.05, 0.03, 0.008, 1.5 + (i % 3) * 0.1, 0.9 + Math.floor(i / 3) * 0.16, 0.494, i % 2 ? C('#1a1a1a') : C('#c8a050'), 0, 0, 0, f.m); // chips
+  const bOld = new THREE.Mesh(boardOld.build(), ctx.mat), bNew = new THREE.Mesh(boardNew.build(), ctx.mat);
+  bNew.visible = false;
+  ctx.root.add(bOld, bNew);
   // solar panel
   const sp = new THREE.Matrix4().compose(V(-1.6, 1.4, 0.3), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.75, 0, 0)), V(1, 1, 1)).premultiply(f.m);
   b.boxAt(1.4, 0.05, 1.0, 0, 0, 0, C('#1c2a44'), 0, 0, 0, sp);
@@ -261,10 +279,10 @@ function buildRepeater(ctx, k) {
   // ten years unattended: louvred vents, hinges and a padlocked hasp on the cabinet, a stencilled plate; grey conduit
   // from the cabinet down into the pad and up the tower leg with straps; a ground rod with its copper lead gone green;
   // a gravel apron round the pad with weeds and needles in it
-  for (let i = 0; i < 5; i++) b.boxAt(0.4, 0.018, 0.03, 1.6, 0.45 + i * 0.05, 0.495, C('#3a4438'), 0, 0.4, 0, f.m);
+  for (let i = 0; i < 5; i++) db.boxAt(0.4, 0.018, 0.03, 0.43, -0.5 + i * 0.05, 0.003, C('#3a4438'), 0, 0.4, 0);
   for (const y of [0.45, 1.45]) b.cylAt(0.018, 0.018, 0.1, 6, 1.17, y, 0.5, PAL.metal, 0, 0, 0, f.m);
   b.boxAt(0.05, 0.08, 0.03, 2.0, 1.12, 0.51, PAL.iron, 0, 0, 0, f.m); b.cylAt(0.025, 0.025, 0.03, 8, 2.0, 1.04, 0.53, C('#8a7a48'), Math.PI / 2, 0, 0, f.m);
-  b.boxAt(0.22, 0.1, 0.005, 1.6, 1.25, 0.505, C('#c8b878'), 0, 0, 0, f.m);
+  db.boxAt(0.22, 0.1, 0.005, 0.43, 0.3, 0.013, C('#c8b878'));
   const conduit = C('#8a8c86');
   b.beam(f.toWorld(1.4, 0.28, 0.2), f.toWorld(1.4, 0.32, 0.25), 0.05, conduit, null, 6);
   b.beam(f.toWorld(1.4, 0.3, 0.2), f.toWorld(0.95, 0.3, 0.05), 0.05, conduit, null, 6);
@@ -278,10 +296,26 @@ function buildRepeater(ctx, k) {
     const p = f.toWorld(lx, 0, lz);
     stoneAt(b, rng, p.x, p.z, 0.05 + rng() * 0.08, C('#8a867c').multiplyScalar(0.8 + rng() * 0.3), { sy: 0.5, sink: 0.4 });
   }
-  ctx.addMesh(b, { mat: weatheredMaterial({ baseY: f.y + 0.25, streak: 0.7, rust: 0.6, moss: 0.5, grime: 0.7 }) });
+  const wmat = weatheredMaterial({ baseY: f.y + 0.25, streak: 0.7, rust: 0.6, moss: 0.5, grime: 0.7 });
+  ctx.addMesh(b, { mat: wmat });
+  const door = new THREE.Mesh(db.build(), wmat);
+  door.castShadow = true; door.receiveShadow = true;
+  door.matrixAutoUpdate = false;
+  ctx.root.add(door);
+  const hinge = new THREE.Matrix4().makeTranslation(HX, HY, HZ).premultiply(f.m), rot = new THREE.Matrix4();
+  let ang = -1;
+  const setDoor = (a) => { if (Math.abs(a - ang) < 1e-4) return; ang = a; door.matrix.multiplyMatrices(hinge, rot.makeRotationY(-a)); door.matrixWorldNeedsUpdate = true; };
+  setDoor(0);
+  // the story says how far along the repair is (see Story.relayVisual): door open, old or new board
+  ctx.anims.push((dt, g) => {
+    const v = g.story && g.story.relayVisual ? g.story.relayVisual(k) : null;
+    const want = v && v.open ? 1.95 : 0;
+    setDoor(ang + (want - ang) * Math.min(1, dt * (want ? 3.2 : 4.5)));
+    if (v) { bNew.visible = v.newBoard; bOld.visible = !v.newBoard; }
+  });
   // status lamp
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.2, 0.1) }));
-  lamp.position.copy(f.toWorld(1.35, 1.55, 0.5));
+  lamp.position.copy(f.toWorld(1.32, 1.69, 0.36)); // on the cabinet roof (the door opens)
   ctx.root.add(lamp);
   const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0) }));
   beacon.position.copy(top.clone().add(V(0, 3.25, 0)));
@@ -298,6 +332,7 @@ function buildRepeater(ctx, k) {
   ctx.box(f, 1.6, 0.2, 0.45, 0.3, 0, -1, 1.7, { walk: false });
   ctx.box(f, -1.6, 0.3, 0.7, 0.5, 0, -1, 1.8, { walk: false });
   ctx.interact('repeater_' + k, f.toWorld(1.6, 1.1, 0.9), { label: 'Repair relay', radius: 2.0 });
+  ctx.interact('relaybatt_' + k, f.toWorld(-1.5, 0.75, -0.6), { label: 'Battery bank', radius: 1.9, size: 0.15 });
   POI[key].relay = f.toWorld(1.6, 0, 1.4);
   POI[key].relayFrame = f;
 }

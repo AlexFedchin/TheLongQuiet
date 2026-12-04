@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CHAPTERS, NOTES, REPORTS, PROLOGUE, EPILOGUE } from './script.js';
+import { CHAPTERS, NOTES, REPORTS, PROLOGUE, EPILOGUE, RELAY_STEPS, DAY_DATES } from './script.js';
 import { POI } from '../world/layout.js';
 
 import { wait as sleep, TIMING } from '../engine/timing.js';
@@ -44,6 +44,7 @@ function defaultState() {
     notes: [], inv: { radio: false, map: false, flashlight: false, crate: false }, objective: 'explore',
     reports: [], zones: [], trust: 0,
     wildlife: [], lily: [], banter: {}, bestSkip: 0,
+    rsteps: {}, // relay repair progress: steps done (1 battery, 2 cabinet open, 3 new board, 4 tuned; then logged = restored)
   };
 }
 
@@ -128,7 +129,8 @@ export class Story {
     const g = this.g, d = g.world.dynamic, s = this.s;
     for (const k of ['A', 'B', 'C', 'D']) {
       const lamp = d['lamp_' + k];
-      if (lamp) lamp.material.color.setRGB(s.relays[k] ? 0.2 : 3, s.relays[k] ? 3 : 0.15, s.relays[k] ? 0.4 : 0.1);
+      const on = s.relays[k] || (s.rsteps[k] || 0) >= 4;
+      if (lamp) lamp.material.color.setRGB(on ? 0.2 : 3, on ? 3 : 0.15, on ? 0.4 : 0.1);
     }
     for (const id of ['pickup_radio', 'pickup_map', 'pickup_flashlight']) {
       const key = id.replace('pickup_', '');
@@ -341,9 +343,19 @@ export class Story {
     if (id.startsWith('repeater_')) {
       const k = id.slice(-1);
       if (s.relays[k]) return { label: `Relay ${k} — working`, disabled: true };
-      const need = { A: 'toA', B: 'toB', C: 'toC', D: 'toD' }[k];
-      if (s.phase !== need) return { label: `Relay ${k} — not today`, disabled: true };
-      return { label: `Repair Relay ${k}`, hold: 3.5 };
+      if (!this.relayToday(k)) return { label: `Relay ${k} — not today`, disabled: true };
+      const st = s.rsteps[k] || 0;
+      if (st === 0) return { label: `Relay ${k} — check the battery bank first`, disabled: true };
+      if (st === 1) return { label: 'Open the cabinet' };
+      if (st === 2) return { label: 'Swap the receiver board', hold: 2.6 };
+      if (st === 3) return { label: 'Tune the relay to channel 3' };
+      return { label: 'Log the service inside the door' };
+    }
+    if (id.startsWith('relaybatt_')) {
+      const k = id.slice(-1);
+      if (s.relays[k]) return { label: 'Battery bank — charging', disabled: true };
+      if (!this.relayToday(k)) return { label: 'Battery bank', disabled: true };
+      return (s.rsteps[k] || 0) === 0 ? { label: 'Check the battery bank', hold: 1.6 } : { label: 'Battery bank — checked', disabled: true };
     }
     if (id === 'bed') return { label: this.canSleep() ? 'Sleep' : this.restTarget() ? (this.s.day >= 3 ? 'Rest until dark' : 'Rest until evening') : 'Sleep (not yet)' };
     if (id === 'chop_wood') return this.s.objective === 'chop' ? { label: 'Split firewood', hold: 2.4 } : { label: 'Split firewood' };
@@ -436,7 +448,8 @@ export class Story {
     if (id === 'truck') { this.addNote('unsent_letter'); g.ui.showNote(NOTES.unsent_letter); return; }
     if (this.onSideInteract(id)) return;
     if (id.startsWith('pickup_')) { this.pickup(id.replace('pickup_', '')); return; }
-    if (id.startsWith('repeater_')) { this.run(() => this.repairRelay(id.slice(-1))); return; }
+    if (id.startsWith('repeater_')) { this.run(() => this.relayStep(id.slice(-1))); return; }
+    if (id.startsWith('relaybatt_')) { this.run(() => this.relayStep(id.slice(-1), 'batt')); return; }
     if (id === 'bed') { this.trySleep(); return; }
     if (id === 'radio_base') { this.run(() => this.baseRadio()); return; }
     if (id === 'viewer') { g.useViewer(); if (s.day === 4 && !s.flags.viewer4) { s.flags.viewer4 = true; this.run(() => this.d4Viewer()); } return; }
@@ -541,6 +554,65 @@ export class Story {
     ]);
   }
 
+  relayToday(k) { return this.s.phase === { A: 'toA', B: 'toB', C: 'toC', D: 'toD' }[k]; }
+  // how the cabinet looks (props.js animates the door and swaps the board from this)
+  relayVisual(k) {
+    const st = this.s.rsteps[k] || 0, done = !!this.s.relays[k];
+    return { open: !done && st >= 2, newBoard: done || st >= 3 };
+  }
+
+  // One step of a repair: battery bank, open the cabinet, swap the board, tune to channel 3, log it (= restored).
+  async relayStep(k, part) {
+    const g = this.g, s = this.s;
+    if (s.relays[k] || !this.relayToday(k)) return;
+    const st = s.rsteps[k] || 0, L = RELAY_STEPS[k];
+    const note = (t) => this.say([{ s: 'N', t }]);
+    log('STORY', `relay ${k} step ${part || st}`);
+    if (part === 'batt') {
+      if (st > 0) return;
+      s.rsteps[k] = 1;
+      g.audio.play('repair_tink', { gain: 0.3 });
+      await note(L.batt);
+      return;
+    }
+    if (st === 0) { this.remark([{ s: 'N', t: RELAY_STEPS.noBattery }]); return; }
+    if (st === 1) {
+      s.rsteps[k] = 2;
+      g.audio.play('creak_wood', { gain: 0.4, rate: 1.3 });
+      await note(L.open);
+      return;
+    }
+    if (st === 2) {
+      s.rsteps[k] = 3;
+      g.audio.play('ratchet', { gain: 0.4 });
+      await note(L.board);
+      return;
+    }
+    if (st === 3) {
+      g.player.moveEnabled = false;
+      g.player.lookEnabled = false;
+      const ok = await g.ui.tuneDial({
+        title: `Relay ${k}`, sub: 'Tune the receiver to channel 3 — 146.52', min: 144, max: 148, start: 144.6 + Math.random() * 0.6, target: 146.52,
+        width: 0.12, tol: 0.012, unit: 'MHz', fmt: (v) => v.toFixed(2), ticks: 0.5, minor: 0.1,
+        onSignal: (sig) => g.audio.setStatic(0.42 * (1 - sig), 0.08),
+      });
+      g.audio.setStatic(0, 0.4);
+      g.player.moveEnabled = true;
+      g.player.lookEnabled = true;
+      g.player.lock();
+      if (!ok) return;
+      s.rsteps[k] = 4;
+      this.applyEnvironment();
+      g.audio.play('relay', { gain: 0.45 });
+      g.audio.squelch(true);
+      await note(RELAY_STEPS.tuned);
+      return;
+    }
+    g.audio.play('page', { gain: 0.35 });
+    await this.say([{ s: 'N', t: L.tag }, { s: 'N', t: RELAY_STEPS.sign(DAY_DATES[s.day]) }]);
+    await this.repairRelay(k);
+  }
+
   async repairRelay(k) {
     const g = this.g, s = this.s;
     s.relays[k] = true;
@@ -552,7 +624,6 @@ export class Story {
     await sleep(1.2);
     if (k === 'A') {
       await this.say([
-        { s: 'N', t: 'There\'s a maintenance tag inside the cabinet door. "Serviced — D.A. — 9/80."' },
         { s: 'J', t: 'Whoa — there it is! I\'ve got A on my board. Clean as a whistle. Nice work, Sam.' },
         { s: 'J', t: 'That\'s plenty for your first day. Head home and make some dinner. The sunset from your porch is the one thing in this job I can actually promise.' },
       ]);
