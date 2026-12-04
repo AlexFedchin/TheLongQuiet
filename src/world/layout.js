@@ -64,9 +64,11 @@ export const GROUND_PATCHES = [
   { k: 'cabin', face: [-115.71, 313.94], at: [-6.2, -0.6], r: 2.2, kind: 'chips', s: 0.8 },
   { k: 'cabin', face: [-115.71, 313.94], at: [-6, -8], r: 1.7, kind: 'dirt', s: 0.7 },
   // gravel round the relay pads, where the crews worked
-  { k: 'repeaterA', face: null, at: [0, 0], r: 3.4, kind: 'gravel', s: 0.7 },
-  { k: 'repeaterB', face: null, at: [0, 0], r: 3.4, kind: 'gravel', s: 0.7 },
-  { k: 'repeaterC', face: null, at: [0, 0], r: 3.4, kind: 'gravel', s: 0.7 },
+  // (wide and full strength: no grass may grow up through the 5 x 3.6 m pad)
+  { k: 'repeaterA', face: null, at: [0, 0], r: 6.6, kind: 'gravel', s: 1 },
+  { k: 'repeaterB', face: null, at: [0, 0], r: 6.6, kind: 'gravel', s: 1 },
+  { k: 'repeaterC', face: null, at: [0, 0], r: 6.6, kind: 'gravel', s: 1 },
+  { k: 'damHouse', face: null, at: [4.5, -6], r: 6.6, kind: 'gravel', s: 1 },
 ];
 export const PATCH_COLORS = { dirt: '#6b5a40', chips: '#a07c50', ash: '#3c3834', mud: '#4a3e30', gravel: '#77716a' };
 export function patchFrame(k, face) {

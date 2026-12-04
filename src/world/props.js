@@ -193,6 +193,72 @@ function buildOuthouse(ctx, b, at, rot, rng) {
 }
 
 // ------------------------------------------------------------------ REPEATERS
+// ---- relay pads: painted concrete. Top: the whole slab on one canvas (PW x PD metres), unique per relay.
+function padTopTexture(k, PW, PD, PZ) {
+  const PX = 160, W = Math.round(PW * PX), H = Math.round(PD * PX);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  let seed = 1000 + k.charCodeAt(0) * 97; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const U = (lx) => (lx + PW / 2) * PX, Vv = (lz) => (lz - PZ + PD / 2) * PX; // relay frame (lx, lz) -> canvas
+  x.fillStyle = '#a4a097'; x.fillRect(0, 0, W, H);
+  const blot = (cx, cy, rad, col, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, col.replace('A', a)); g.addColorStop(1, col.replace('A', 0)); x.fillStyle = g; x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2); };
+  for (let i = 0; i < 60; i++) blot(r() * W, r() * H, 30 + r() * 120, r() < 0.5 ? 'rgba(70,66,58,A)' : 'rgba(200,196,186,A)', 0.05 + r() * 0.08); // mottle
+  for (let i = 0; i < 14000; i++) { const v = r(); x.fillStyle = v < 0.55 ? `rgba(70,66,58,${0.08 + r() * 0.18})` : `rgba(215,210,200,${0.06 + r() * 0.14})`; const s = 0.6 + r() * 1.4; x.fillRect(r() * W, r() * H, s, s); } // fine aggregate, low contrast
+  // trowel arcs, faint
+  x.strokeStyle = 'rgba(255,250,240,0.05)'; x.lineWidth = 6;
+  for (let i = 0; i < 26; i++) { x.beginPath(); x.arc(r() * W, r() * H, 40 + r() * 80, r() * 6, r() * 6 + 1.2); x.stroke(); }
+  // water stains: darker rings where puddles dried
+  for (let i = 0; i < 7; i++) { const cx = r() * W, cy = r() * H, rr = 40 + r() * 90; blot(cx, cy, rr, 'rgba(80,78,70,A)', 0.18); x.strokeStyle = 'rgba(70,66,58,0.18)'; x.lineWidth = 2; x.beginPath(); x.ellipse(cx, cy, rr * 0.8, rr * 0.6, r() * 3, 0, 6.3); x.stroke(); }
+  // cracks: wandering hairlines from the edges, one bigger settlement crack with a spalled lip
+  const crack = (x0, y0, ang, len, wdt, a) => { x.strokeStyle = `rgba(40,36,32,${a})`; x.lineWidth = wdt; x.beginPath(); x.moveTo(x0, y0); let px = x0, py = y0; for (let s = 0; s < len; s += 8) { ang += (r() - 0.5) * 0.7; px += Math.cos(ang) * 8; py += Math.sin(ang) * 8; x.lineTo(px, py); if (r() < 0.06) crack(px, py, ang + (r() - 0.5) * 2, len * 0.3, wdt * 0.6, a * 0.8); } x.stroke(); };
+  for (let i = 0; i < 7; i++) { const side = Math.floor(r() * 4); const x0 = side < 2 ? r() * W : side === 2 ? 0 : W, y0 = side === 0 ? 0 : side === 1 ? H : r() * H; crack(x0, y0, Math.atan2(H / 2 - y0, W / 2 - x0) + (r() - 0.5), 80 + r() * 220, 1.4, 0.55); }
+  { const y0 = H * (0.3 + r() * 0.4); x.fillStyle = 'rgba(90,86,78,0.35)'; x.beginPath(); x.moveTo(0, y0 - 6); for (let s = 0; s <= W * 0.45; s += 12) x.lineTo(s, y0 + Math.sin(s * 0.05) * 10 - 7 - r() * 4); for (let s = W * 0.45; s >= 0; s -= 12) x.lineTo(s, y0 + Math.sin(s * 0.05) * 10 + 7 + r() * 4); x.fill(); crack(0, y0, 0, W * 0.5, 2.6, 0.75); }
+  // chipped corners and edges: broken-away concrete showing coarse aggregate
+  for (const [cx, cy] of [[0, 0], [W, 0], [0, H], [W, H]]) if (r() < 0.75) { x.fillStyle = 'rgba(110,104,94,0.9)'; x.beginPath(); x.moveTo(cx, cy); for (let a = 0; a < 7; a++) { const ang = (a / 6) * Math.PI / 2 + (cx ? Math.PI / 2 : 0) * (cy ? 1 : 0); x.lineTo(cx + (cx ? -1 : 1) * (12 + r() * 28) * Math.abs(Math.cos(ang)), cy + (cy ? -1 : 1) * (12 + r() * 28) * Math.abs(Math.sin(ang))); } x.fill(); }
+  // rust runs: from the three tower legs and the cabinet's feet, downhill toward the front edge
+  const rust = (lx, lz, len) => { const cx = U(lx), cy = Vv(lz); blot(cx, cy, 26, 'rgba(120,66,30,A)', 0.55); for (let i = 0; i < 4; i++) { const g = x.createLinearGradient(cx, cy, cx, cy + len); g.addColorStop(0, 'rgba(128,70,32,0.45)'); g.addColorStop(1, 'rgba(128,70,32,0)'); x.fillStyle = g; x.fillRect(cx - 10 + i * 6 + r() * 4, cy, 3 + r() * 4, len * (0.6 + r() * 0.5)); } };
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; rust(Math.cos(a) * 0.9, Math.sin(a) * 0.9, 70 + r() * 60); }
+  rust(1.25, 0.45, 90); rust(1.95, 0.45, 70); rust(-1.5, -0.35, 50);
+  // lichen and moss: orange-grey and green rosettes, thickest near the edges and in the shade behind the tower
+  for (let i = 0; i < 46; i++) { // a colony: a loose cluster of tiny specks, denser in the middle
+    const ex = r() < 0.6 ? (r() < 0.5 ? r() * 70 : W - r() * 70) : r() * W, ey = r() < 0.6 ? (r() < 0.5 ? r() * 80 : H - r() * 60) : r() * H;
+    const lich = r() < 0.5, n = 30 + r() * 70, sp = 6 + r() * 16;
+    for (let j = 0; j < n; j++) {
+      const a = r() * 6.3, d = Math.pow(r(), 1.6) * sp;
+      x.fillStyle = lich ? `rgba(${165 + r() * 40},${140 + r() * 30},${80 + r() * 30},${0.25 + r() * 0.35})` : `rgba(${70 + r() * 30},${100 + r() * 30},${50 + r() * 20},${0.25 + r() * 0.4})`;
+      x.fillRect(ex + Math.cos(a) * d, ey + Math.sin(a) * d, 1 + r() * 2.2, 1 + r() * 2.2);
+    }
+  }
+  // grime: a darker band all round the edge, and needles / leaf litter swept into the corners
+  const e = x.createLinearGradient(0, 0, 0, 36); e.addColorStop(0, 'rgba(60,54,44,0.35)'); e.addColorStop(1, 'rgba(60,54,44,0)');
+  x.fillStyle = e; x.fillRect(0, 0, W, 36); x.save(); x.translate(0, H); x.scale(1, -1); x.fillRect(0, 0, W, 36); x.restore();
+  const e2 = x.createLinearGradient(0, 0, 36, 0); e2.addColorStop(0, 'rgba(60,54,44,0.35)'); e2.addColorStop(1, 'rgba(60,54,44,0)');
+  x.fillStyle = e2; x.fillRect(0, 0, 36, H); x.save(); x.translate(W, 0); x.scale(-1, 1); x.fillRect(0, 0, 36, H); x.restore();
+  for (let i = 0; i < 160; i++) { const cx = r() < 0.5 ? r() * 40 : W - r() * 40, cy = r() * H; x.strokeStyle = `rgba(${110 + r() * 40},${80 + r() * 20},${40 + r() * 20},0.7)`; x.lineWidth = 1.2; const a = r() * 6.3, l = 6 + r() * 10; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l); x.stroke(); }
+  // a stencilled survey mark and a date scratched in when it was wet
+  x.fillStyle = 'rgba(60,56,50,0.45)'; x.font = '600 22px "Josefin Sans", sans-serif'; x.fillText('USFS  BM 61', U(-2.2), Vv(1.75));
+  x.fillStyle = 'rgba(70,64,56,0.4)'; x.font = '400 30px "Caveat", cursive'; x.fillText(k === 'B' ? 'D.A. + L.A. 77' : 'D.A. 6/76', U(0.9), Vv(-1.25));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+// sides: 1.5 m tiles of formwork-board concrete (horizontal seams, tie holes), dirt splashed up from the ground at the bottom
+let padSide = null;
+function padSideTexture() {
+  if (padSide) return padSide;
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d');
+  let seed = 4242; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  x.fillStyle = '#aaa69c'; x.fillRect(0, 0, S, S);
+  for (let i = 0; i < 4000; i++) { x.fillStyle = r() < 0.5 ? `rgba(60,56,50,${0.1 + r() * 0.25})` : `rgba(220,214,204,${0.08 + r() * 0.2})`; x.fillRect(r() * S, r() * S, 1 + r() * 2, 1 + r() * 2); }
+  for (let y = 0; y < S; y += S / 5) { x.fillStyle = 'rgba(60,56,48,0.2)'; x.fillRect(0, y, S, 1.5); x.fillStyle = 'rgba(230,226,216,0.12)'; x.fillRect(0, y + 2, S, 1); for (let i = 0; i < S; i += 24 + r() * 30) { x.fillStyle = `rgba(80,74,64,${0.03 + r() * 0.06})`; x.fillRect(i, y, 12 + r() * 30, S / 5); } } // faint board marks
+  for (const [cx, cy] of [[S * 0.25, S * 0.3], [S * 0.75, S * 0.3], [S * 0.25, S * 0.7], [S * 0.75, S * 0.7]]) { x.fillStyle = 'rgba(40,36,30,0.6)'; x.beginPath(); x.arc(cx, cy, 3, 0, 6.3); x.fill(); x.fillStyle = 'rgba(120,66,30,0.3)'; x.fillRect(cx - 1.5, cy, 3, 18 + r() * 14); } // tie holes, rusting
+  for (let i = 0; i < 14; i++) { const cx = r() * S; const g = x.createLinearGradient(0, 0, 0, S * 0.8); g.addColorStop(0, 'rgba(50,46,40,0.25)'); g.addColorStop(1, 'rgba(50,46,40,0)'); x.fillStyle = g; x.fillRect(cx, 0, 3 + r() * 8, S * (0.3 + r() * 0.5)); } // streaks down from the top edge
+  const d = x.createLinearGradient(0, S * 0.55, 0, S); d.addColorStop(0, 'rgba(80,66,46,0)'); d.addColorStop(1, 'rgba(80,66,46,0.55)'); x.fillStyle = d; x.fillRect(0, S * 0.55, S, S * 0.45); // dirt splash
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  padSide = t;
+  return t;
+}
+
 function buildRepeater(ctx, k) {
   const rng = ctx.rng;
   const key = k === 'D' ? 'damHouse' : 'repeater' + k;
@@ -203,15 +269,38 @@ function buildRepeater(ctx, k) {
   // the pad is poured level: its top just clears the highest ground under it, and on a slope its downhill face shows
   // as a deep concrete footing going into the ground (nothing floats)
   const cs = Math.cos(toTower), sn = Math.sin(toTower), G = (lx, lz) => heightAt(px + lx * cs + lz * sn, pz - lx * sn + lz * cs);
+  // the pad is wide enough for everything that stands on it: tower, cabinet (and its door swinging open), battery box,
+  // solar panel and sign (PW x PD, centred PZ forward of the tower)
+  const PW = 5.0, PD = 3.6, PZ = 0.2;
   let gmax = -1e9, gmin = 1e9;
-  for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const g = G(i * 0.8, j * 0.8); gmax = Math.max(gmax, g); gmin = Math.min(gmin, g); }
+  for (let i = 0; i <= 6; i++) for (let j = 0; j <= 5; j++) { const g = G((i / 6 - 0.5) * PW, PZ + (j / 5 - 0.5) * PD); gmax = Math.max(gmax, g); gmin = Math.min(gmin, g); }
   const f = frameAt(px, pz, toTower, gmax - 0.17);
   const b = new GeoBuilder();
   const steel = C('#9a9c96'), steelD = C('#6e706a');
-  const padBot = gmin - f.y - 0.3;
-  b.boxAt(3.2, 0.25 - padBot, 3.2, 0, (0.25 + padBot) / 2, 0, PAL.concrete, 0, 0, 0, f.m);
-  b.boxAt(3.26, 0.04, 3.26, 0, 0.24, 0, PAL.concrete.clone().multiplyScalar(1.06), 0, 0, 0, f.m); // trowelled top edge
-  for (let i = 0; i < 9; i++) { const u = (i / 8 - 0.5) * 2.9; b.boxAt(0.012, 0.004, 0.5 + (i % 3) * 0.2, u, 0.262, (i % 2 - 0.5) * 0.8, PAL.concrete.clone().multiplyScalar(0.7), 0.3 * (i % 2 ? 1 : -1), 0, 0, f.m); } // hairline cracks
+  const padBot = gmin - f.y - 0.3, padH = 0.25 - padBot;
+  { // poured concrete with its own painted wear: the top (stains, cracks, rust runs, lichen) and the sides (formwork seams, dirt band)
+    const top = padTopTexture(k, PW, PD, PZ), side = padSideTexture();
+    const sx = side.clone(), sz = side.clone();
+    for (const [t, w] of [[sx, PD], [sz, PW]]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 1.5, padH / 1.5); t.offset.set(0, 1 - ((padH / 1.5) % 1)); t.needsUpdate = true; }
+    const mx = new THREE.MeshLambertMaterial({ map: sx }), mz = new THREE.MeshLambertMaterial({ map: sz }), mt = new THREE.MeshLambertMaterial({ map: top });
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(PW, padH, PD), [mx, mx, new THREE.MeshBasicMaterial({ visible: false }), mx, mz, mz]);
+    pad.matrixAutoUpdate = false;
+    pad.matrix.makeTranslation(0, 0.25 - padH / 2, PZ).premultiply(f.m);
+    pad.castShadow = true; pad.receiveShadow = true;
+    ctx.root.add(pad);
+    // the top as its own quad, UVs straight from the relay frame (canvas x = +x, canvas top = the back edge)
+    const x0 = -PW / 2, x1 = PW / 2, z0 = PZ - PD / 2, z1 = PZ + PD / 2;
+    const tg = new THREE.BufferGeometry();
+    tg.setAttribute('position', new THREE.Float32BufferAttribute([x0, 0.25, z0, x0, 0.25, z1, x1, 0.25, z1, x1, 0.25, z0], 3));
+    tg.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 1, 1], 2));
+    tg.setIndex([0, 1, 2, 0, 2, 3]);
+    tg.computeVertexNormals();
+    tg.applyMatrix4(f.m);
+    const padTop = new THREE.Mesh(tg, mt);
+    padTop.receiveShadow = true;
+    ctx.root.add(padTop);
+    ctx.box(f, 0, PZ, PW / 2, PD / 2, 0, padBot, 0.25); // you can walk onto it
+  }
   // guy wires to three anchor blocks in the ground, turnbuckles at the bottom
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2 + Math.PI / 3, ax = Math.cos(a) * 6.5, az = Math.sin(a) * 6.5, ag = G(ax, az) - f.y;
@@ -288,11 +377,13 @@ function buildRepeater(ctx, k) {
   b.beam(f.toWorld(1.4, 0.3, 0.2), f.toWorld(0.95, 0.3, 0.05), 0.05, conduit, null, 6);
   b.beam(f.toWorld(0.95, 0.3, 0.05), f.toWorld(0.85, 3.0, 0.02), 0.045, conduit, null, 6);
   for (let y = 0.8; y < 3; y += 0.7) b.boxAt(0.08, 0.03, 0.08, 0.88, y, 0.03, PAL.metal, 0, 0, 0, f.m);
-  { const gp = f.toWorld(-0.9, 0, 1.3); const gy = heightAt(gp.x, gp.z); b.beam(V(gp.x, gy - 0.3, gp.z), V(gp.x, gy + 0.2, gp.z), 0.03, C('#8a6a3a'), null, 6);
-    b.beam(V(gp.x, gy + 0.15, gp.z), f.toWorld(-0.45, 0.3, 0.5), 0.012, C('#5a8a6a'), null, 3); }
+  { const gp = f.toWorld(-1.3, 0, PZ + PD / 2 + 0.25); const gy = heightAt(gp.x, gp.z); b.beam(V(gp.x, gy - 0.3, gp.z), V(gp.x, gy + 0.2, gp.z), 0.03, C('#8a6a3a'), null, 6); // ground rod just off the pad
+    const edge = f.toWorld(-1.3, 0.27, PZ + PD / 2 - 0.02);
+    b.beam(V(gp.x, gy + 0.15, gp.z), edge, 0.012, C('#5a8a6a'), null, 3);
+    b.beam(edge, f.toWorld(-0.45, 0.27, 0.5), 0.012, C('#5a8a6a'), null, 3); }
   for (let i = 0; i < 46; i++) {
-    const a = rng() * 6.28, r = 1.75 + rng() * 0.9, lx = Math.cos(a) * r, lz = Math.sin(a) * r;
-    if (Math.abs(lx) < 1.7 && Math.abs(lz) < 1.7) continue;
+    const a = rng() * 6.28, r = 2.2 + rng() * 1.3, lx = Math.cos(a) * r * 1.2, lz = PZ + Math.sin(a) * r;
+    if (Math.abs(lx) < PW / 2 + 0.1 && Math.abs(lz - PZ) < PD / 2 + 0.1) continue;
     const p = f.toWorld(lx, 0, lz);
     stoneAt(b, rng, p.x, p.z, 0.05 + rng() * 0.08, C('#8a867c').multiplyScalar(0.8 + rng() * 0.3), { sy: 0.5, sink: 0.4 });
   }
