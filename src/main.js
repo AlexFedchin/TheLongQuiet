@@ -860,7 +860,8 @@ class Game {
 
   // ------------------------------------------------------------ main loop
   loop() {
-    const dt = Math.min(0.05, this.clock.getDelta());
+    const rawDt = this.clock.getDelta(); // the real frame time, for the hitch log (the simulation clamps it)
+    const dt = Math.min(0.05, rawDt);
     const t = this.clock.elapsedTime;
     ATMOS.uTime.value = t;
     const pl = this.player;
@@ -981,7 +982,7 @@ class Game {
     const tw = this.time.w;
     this.renderer.spot = { light: pl.flashlight, density: 0.00007 * Math.max(0, tw.vol - 0.6 + tw.rain * 0.8) * (1 - this.time.indoor * 0.5) + mineDepth * 0.00012 };
     this.renderer.render(this.scene, this.camera, this.time.sun);
-    if (this.diag) this.diagnostics(dt);
+    if (this.diag) this.diagnostics(rawDt);
   }
 
   // Where the placed sounds are, left/right of the camera: the lake (the water around you, weighted by nearness),
@@ -1056,7 +1057,7 @@ class Game {
     if (D.busyT > 120) { anom('busy', 'story sequence has been running for 2 min', { phase: s.s.phase, dlg: this.dlg.busy }, 120); D.busyT = 0; }
     D.dlgT = this.dlg.busy ? D.dlgT + dt : 0;
     if (D.dlgT > 180) { anom('dlg', 'dialogue has been playing for 3 min', { queue: this.dlg.queue.length }, 180); D.dlgT = 0; }
-    if (ms > 400 && this.state === 'play') anom('hitch', `frame hitch ${ms.toFixed(0)} ms`, undefined, 5);
+    if (ms > 250 && this.state !== 'paused' && document.hasFocus()) anom('hitch', `frame hitch ${ms.toFixed(0)} ms`, { state: this.state, in: this.indoor > 0.5 ? 1 : 0 }, 2);
     D.perfT += dt;
     if (D.perfT >= 15) {
       const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
@@ -1254,7 +1255,7 @@ class Game {
     if (H.mess) { this.story.s.flags.cabinMess = true; this.story.s.day = 3; this.story.applyEnvironment(); }
     // side-content staging: side (Lily's map + 2 treasures, 2 animals logged), phase=<phase>, obj=<objective key>, journal
     if (H.side) { const s = this.story.s; s.flags.lilyMap = true; s.lily = [1, 3]; s.wildlife = ['deer', 'hare']; s.bestSkip = 5; s.notes.push('lily_map', 'assignment_note'); this.story.applyEnvironment(); }
-    if (H.phase) this.story.s.phase = H.phase;
+    if (H.phase) { this.story.s.phase = H.phase; this.story.applyEnvironment(); }
     if (H.obj) this.story.setObjective(H.obj);
     if (H.crate) { this.story.s.day = 2; this.story.s.phase = 'supplies'; this.story.applyEnvironment(); }
     if (H.note) setTimeout(() => this.ui.showNote(this.notes[H.note]), 600); // debug: open a note full screen
@@ -1265,6 +1266,7 @@ class Game {
     if (H.lamp) this.world.dynamic.cabinState.lamp = true;
     if (H.campfire) { const c = this.world.dynamic.campfire; c.lit = true; c.amt = 1; c.day = this.story.s.day; }
     if (H.passdoor) setTimeout(() => this.passDoor(), +H.passdoor);
+    if (H.perfprobe) import('./perfprobe.js').then((m) => m.runPerfProbe(this)); // debug: frame times round the cabin
     if (H.sit) setTimeout(() => { const it = this.world.interactables.find((i) => i.id === H.sit); if (it) it.onUse(this, it); }, +(H.sitat || 0));
     if (H.sleep) setTimeout(() => this.goToSleep(), +H.sleep);
     if (H.wake) setTimeout(() => this.wakeUp(), +H.wake);

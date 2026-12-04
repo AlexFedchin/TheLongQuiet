@@ -343,11 +343,19 @@ export async function runAutotest(game) {
     await repair('C');
     await until(() => S.s.phase === 'returnC', 'relay C + second transmission');
     expect(game.world.dynamic.cabin_mess.visible, 'cabin has been ransacked');
-    await goTo(POI.cabin.spawn.x, POI.cabin.spawn.z);
+    { // round the back of the cabin the open door is out of sight: nothing yet
+      const f = POI.cabin.frame, { HD, FY } = POI.cabin.local, door = f.toWorld(0, FY + 1.1, HD), back = f.toWorld(0, 0, -HD - 9);
+      await goTo(back.x, back.z, door);
+      await tick(300);
+      expect(S.s.phase === 'returnC' && st.doorOpen, 'day 3: behind the cabin the open door is not seen yet (it stands open)');
+      const front = f.toWorld(1.5, 0, HD + 12);
+      await goTo(front.x, front.z, door);
+    }
     await until(() => S.s.phase === 'mess3', 'notice the open door');
     expect(st.doorOpen, 'day 3: the door is found standing open');
     await idle();
     await act('circled_map');
+    expect(!st.doorOpen, 'day 3: inside, the open door has shut behind you');
     await until(() => S.s.phase === 'sleep3', 'June: lock the door');
     expect(S.s.objective === 'rest3', 'daytime: free until dark, not "get some sleep"');
     await act('bed');

@@ -87,7 +87,23 @@ export function buildCabin(ctx) {
     const L = a.distanceTo(c), dir = c.clone().sub(a).normalize(), ry = Math.atan2(-dir.z, dir.x);
     for (let u = 0.12; u < L; u += 0.24) { const p = a.clone().addScaledVector(dir, u); b.boxAt(0.22, FY + 0.3, 0.03, p.x, (FY - 0.3) / 2 - 0.02, p.z, PAL.plankDark.clone().multiplyScalar(0.8 + ((u * 13) % 3) * 0.08), ry, 0, 0, f.m); }
   }
-  b.boxAt(HW * 2 + 0.2, 0.16, HD * 2 + 0.2, 0, FY - 0.1, 0, PAL.plankDark, 0, 0, 0, f.m);
+  // subfloor, built round the one board Hollis's maps hid under (x -1.7..-1.5, z -2.45..-1.55): a hollow lined with
+  // tar paper below it. The intact floor plane covers it; on the ransacked days the floor with that board gone shows it.
+  const HX0 = -1.7, HX1 = -1.5, HZ0 = -2.45, HZ1 = -1.55, sx0 = -HW - 0.1, sx1 = HW + 0.1, sz0 = -HD - 0.1, sz1 = HD + 0.1;
+  b.boxAt(HX0 - sx0, 0.16, sz1 - sz0, (sx0 + HX0) / 2, FY - 0.1, 0, PAL.plankDark, 0, 0, 0, f.m);
+  b.boxAt(sx1 - HX1, 0.16, sz1 - sz0, (HX1 + sx1) / 2, FY - 0.1, 0, PAL.plankDark, 0, 0, 0, f.m);
+  b.boxAt(HX1 - HX0, 0.16, HZ0 - sz0, (HX0 + HX1) / 2, FY - 0.1, (sz0 + HZ0) / 2, PAL.plankDark, 0, 0, 0, f.m);
+  b.boxAt(HX1 - HX0, 0.16, sz1 - HZ1, (HX0 + HX1) / 2, FY - 0.1, (HZ1 + sz1) / 2, PAL.plankDark, 0, 0, 0, f.m);
+  {
+    const tar = C('#1b1814'), tar2 = C('#24201b'), hx = (HX0 + HX1) / 2, hz = (HZ0 + HZ1) / 2, dep = 0.26, yb = FY - 0.18;
+    b.boxAt(0.36, 0.02, 1.06, hx, yb - dep, hz, tar, 0, 0, 0, f.m); // bottom
+    for (const sgn of [-1, 1]) {
+      b.boxAt(0.02, dep, 1.06, hx + sgn * 0.11, yb - dep / 2, hz, sgn < 0 ? tar : tar2, 0, 0, 0, f.m); // long sides
+      b.boxAt(0.24, dep, 0.02, hx, yb - dep / 2, hz + sgn * 0.46, tar2, 0, 0, 0, f.m); // ends
+    }
+    b.boxAt(0.12, 0.004, 0.2, hx + 0.02, yb - dep + 0.012, hz - 0.25, C('#3a3128'), 0.3, 0, 0, f.m); // a torn scrap of tar paper
+    b.boxAt(0.08, 0.004, 0.06, hx - 0.03, yb - dep + 0.012, hz + 0.3, C('#8a7a60'), 1.1, 0, 0, f.m); // corner of a paper left behind
+  }
   // floor: one painted plank texture for the whole room (grain, knots, nails, a trodden path from the door, scorch by the stove)
   const floorTex = Pp.plankFloor(HW * 2, HD * 2, {
     wear: [[0, 3.6, 0.55, 1.1, 0.22], [0.4, 2.0, 0.9, 0.9, 0.14], [1.38, -3.0, 0.45, 0.45, 0.2], [-2.2, -1.1, 0.5, 0.6, 0.12], [2.5, 0.5, 0.3, 1.6, 0.16], [-2.05, -3.1, 0.3, 0.7, 0.12], [-1.0, 0.8, 0.9, 0.5, 0.1]],
@@ -95,6 +111,17 @@ export function buildCabin(ctx) {
   });
   const floorPlane = texturedPlane(ctx.root, floorTex, f, 0, FY + 0.004, 0, 0, HW * 2, HD * 2, { rx: -Math.PI / 2 });
   floorPlane.material.polygonOffsetUnits = -1;
+  { // the same floor with that one board pried out (shown on the ransacked days instead of the whole one)
+    const sh = new THREE.Shape([V(-HW, -HD), V(HW, -HD), V(HW, HD), V(-HW, HD)].map((p) => new THREE.Vector2(p.x, p.y)));
+    sh.holes.push(new THREE.Path([new THREE.Vector2(HX0, -HZ1), new THREE.Vector2(HX0, -HZ0), new THREE.Vector2(HX1, -HZ0), new THREE.Vector2(HX1, -HZ1)]));
+    const geo = new THREE.ShapeGeometry(sh), pos = geo.attributes.position, uv = geo.attributes.uv; // plane y = -local z
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + HW) / (HW * 2), (pos.getY(i) + HD) / (HD * 2));
+    const holed = new THREE.Mesh(geo, floorPlane.material);
+    holed.position.copy(floorPlane.position); holed.rotation.copy(floorPlane.rotation);
+    holed.receiveShadow = true; holed.visible = false;
+    ctx.root.add(holed);
+    ctx.dynamic.floor_hole = { set visible(v) { holed.visible = v; floorPlane.visible = !v; if (ctx.dynamic.prised_board) ctx.dynamic.prised_board.visible = v; } };
+  }
 
   // ------------------------------------------------------------ walls
   const wy0 = FY - 0.04, WH = 2.75;
@@ -742,8 +769,14 @@ export function buildCabin(ctx) {
   mb.boxAt(0.44, 0.2, 0.6, dx + 0.6, fy + 0.1, dz + 0.9, PAL.plank, 0.3, 0, 0, f.m); // pulled drawer
   for (let i = 0; i < 7; i++) mb.boxAt(0.18, 0.04, 0.26, 2.3 - i * 0.12, fy + 0.03 + (i % 2) * 0.04, -2.1 + (i % 3) * 0.2, bookCols[i % bookCols.length], i * 0.7, 0, (i % 2) * 0.2, f.m);
   // the pried-up floorboard and the hollow underneath
-  mb.boxAt(0.2, 0.012, 0.9, -1.7, fy - 0.01, -2.0, C('#120c08'), 0, 0, 0, f.m);
-  mb.boxAt(0.19, 0.03, 0.9, -1.45, fy + 0.18, -2.0, PAL.floor, 0, 0, 0.9, f.m);
+  { // the board itself, levered out and dropped beside the hole, bent nails up
+    const pb = new GeoBuilder();
+    pb.boxAt(0.19, 0.03, 0.9, -1.2, fy + 0.016, -1.98, C('#946e48'), 0.12, 0, 0, f.m);
+    for (const dz of [-0.4, 0.4]) pb.cylAt(0.004, 0.004, 0.05, 4, -1.2 + dz * 0.12, fy + 0.05, -1.98 + dz, C('#4a4038'), 0, 0.3, 0, f.m);
+    const pm = new THREE.Mesh(pb.build(), ctx.mat); pm.castShadow = pm.receiveShadow = true; pm.visible = false;
+    ctx.root.add(pm);
+    ctx.dynamic.prised_board = pm;
+  }
   const messMesh = new THREE.Mesh(mb.build(), ctx.mat);
   messMesh.receiveShadow = true;
   messGroup.add(messMesh);
@@ -830,8 +863,7 @@ export function buildCabin(ctx) {
     // the door stays shut: using it walks you through (open, step through, pull it closed behind you)
     labelFn: (g) => (state.doorOpen ? 'Close the door' : g.isIndoors() || g.player.pos.distanceTo(W(0, FY, HD - 1)) < g.player.pos.distanceTo(W(0, FY, HD + 1)) ? 'Go outside' : 'Go inside'),
     onUse: (g) => {
-      if (state.doorOpen) { state.doorOpen = false; g.audio.door(false); if (g.story.s.day === 3) g.story.s.flags.doorShut3 = true; return; }
-      if (g.story.s.day === 3) g.story.s.flags.doorShut3 = true;
+      if (state.doorOpen) { state.doorOpen = false; g.audio.door(false); g.story.s.flags.inside3 = true; return; }
       g.passDoor();
     },
   });
@@ -873,7 +905,7 @@ export function buildCabin(ctx) {
     labelFn: () => (state.coffee ? 'Pour another cup' : 'Make coffee'),
     onUse: (g) => { g.audio.pour(); state.coffee = true; think(g, ['Percolator coffee. Burnt, bitter, perfect.', 'Another cup. My hands stop shaking a little.', 'That\'s enough coffee for one cabin.'][Math.min(2, (state.cups = (state.cups || 0) + 1) - 1)]); },
   });
-  I('floorboard', -1.6, fy + 0.1, -2.0, { label: 'Look at the floorboard', radius: 1.7, onUse: (g) => think(g, 'Someone pried this board up. There\'s a hollow underneath, lined with tar paper. Empty now.') }).enabled = false;
+  I('floorboard', -1.6, fy + 0.05, -2.0, { label: 'Look at the floorboard', radius: 1.7, onUse: (g) => think(g, 'Someone pried this board up. There\'s a hollow underneath, lined with tar paper. Empty now.') }).enabled = false;
   ctx.dynamic.floorboardInteract = ctx.interactables[ctx.interactables.length - 1];
   // seats
   const seats = [
@@ -937,7 +969,9 @@ export function buildCabin(ctx) {
     const inside = (lampOn ? fl : 0) + (state.stove ? 0.3 * sf : 0) + (state.deskLamp ? 0.25 : 0);
     const dark = 1 - g.time.daylight * 0.85;
     winGlowMat.color.setRGB(1.0, 0.62, 0.3).multiplyScalar(inside * dark * 0.6);
-    spillMat.uniforms.uCol.value.setRGB(1.0, 0.6, 0.28).multiplyScalar(inside * dark * 0.42);
+    // the patch on the ground needs a light above the windows: only the hanging lantern (2 m up) throws one. The stove
+    // and the desk lamp sit at or below the sills, so their light goes up through the glass, never down onto the ground.
+    spillMat.uniforms.uCol.value.setRGB(1.0, 0.6, 0.28).multiplyScalar((lampOn ? fl : 0) * dark * 0.42);
     // soft daylight bounce so the room isn't a cave at noon. It takes the colour of the sky outside (warm at noon, cool
     // and dim at dusk, gone at night), so with the lamps out the room is never brighter or warmer than the evening.
     const dl = g.time.daylight * (1 - g.time.w.overcast * 0.5);

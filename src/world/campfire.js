@@ -373,7 +373,11 @@ export function buildCampfire(ctx, cx, cz, faceRot) {
   light.shadow.bias = -0.004;
   light.shadow.radius = 2.5;
   light.shadow.autoUpdate = false;
-  fire.add(light);
+  // the light hangs off the scene root, not the fire group: the group is hidden while the fire is out, and a hidden
+  // light drops out of the light count, which recompiles every material in the scene (a freeze of seconds)
+  const lightBase = fire.position.clone().add(V(0, 0.7, 0));
+  light.position.copy(lightBase);
+  ctx.root.add(light);
   fire.visible = false;
 
   // ---- state + interaction
@@ -408,11 +412,11 @@ export function buildCampfire(ctx, cx, cz, faceRot) {
     g.camera.getWorldPosition(camPos);
     const d = camPos.distanceTo(fire.position);
     g.audio.state.campfire = a * Math.max(0, 1 - d / 16) ** 1.3;
-    if (!fire.visible) return;
+    if (!fire.visible) { light.intensity = 0; return; }
     flick += dt;
     const fl = 0.8 + Math.sin(flick * 9.3) * 0.08 + Math.sin(flick * 23.1) * 0.06 + Math.sin(flick * 3.7) * 0.06;
     light.intensity = 6.5 * a * fl;
-    light.position.x = Math.sin(flick * 5.1) * 0.06; light.position.z = Math.cos(flick * 4.3) * 0.06;
+    light.position.set(lightBase.x + Math.sin(flick * 5.1) * 0.06, lightBase.y, lightBase.z + Math.cos(flick * 4.3) * 0.06);
     light.shadow.needsUpdate = d < 40;
     const yaw = Math.atan2(camPos.x - cx, camPos.z - cz);
     for (const [i, f] of flames.entries()) { f.rotation.set(0, yaw + (i - 1.5) * 0.35, 0); f.material.uniforms.uAmt.value = Math.min(1, a * (1.1 - i * 0.05)); }

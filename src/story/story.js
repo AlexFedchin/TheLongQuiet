@@ -145,10 +145,12 @@ export class Story {
       g.setInteractEnabled(id, !s.inv[key]);
     }
     const messy = !!s.flags.cabinMess && s.day === 3;
-    // day 3: coming home, the door is standing open (it stays shut otherwise: see Game.passDoor)
-    if (d.cabinState) d.cabinState.doorOpen = s.day === 3 && (s.phase === 'returnC' || s.phase === 'mess3') && !s.flags.doorShut3;
+    // day 3: coming home, the door is standing open until Sam steps inside (it stays shut otherwise: see Game.passDoor)
+    if (d.cabinState) d.cabinState.doorOpen = this.doorAjar();
+    g.setInteractEnabled('door_cabin', !this.doorAjar()); // standing open: you just walk in
     if (d.cabin_mess) d.cabin_mess.visible = messy;
     if (d.cabin_tidy) d.cabin_tidy.visible = !messy;
+    if (d.floor_hole) d.floor_hole.visible = !!s.flags.cabinMess && s.day >= 3; // the pried-up board (see the floorboard)
     if (d.floorboardInteract) d.floorboardInteract.enabled = !!s.flags.cabinMess && s.day >= 3;
     if (d.circled_map) d.circled_map.visible = !!s.flags.cabinMess && s.day <= 4 && !s.flags.mapTaken;
     g.setInteractEnabled('circled_map', !!s.flags.cabinMess && !s.flags.mapTaken && s.day <= 4);
@@ -304,6 +306,33 @@ export class Story {
     g.audio.cue('dark');
   }
 
+  // day 3 evening: someone left the cabin door standing open; it stays that way until Sam goes in
+  doorAjar() { const s = this.s; return s.day === 3 && (s.phase === 'returnC' || s.phase === 'mess3') && !s.flags.inside3; }
+
+  cabinLocal(p) {
+    const f = POI.cabin.frame, dx = p.x - f.x, dz = p.z - f.z;
+    return { x: dx * Math.cos(f.rot) - dz * Math.sin(f.rot), z: dx * Math.sin(f.rot) + dz * Math.cos(f.rot) };
+  }
+
+  // well inside the room: a step past the door leaf, his back to it
+  insideCabin(p) { const l = this.cabinLocal(p); return Math.abs(l.x) < 3.3 && l.z > -4.3 && l.z < POI.cabin.local.HD - 1.0 && p.y < POI.cabin.floorY + 3; }
+
+  // can Sam see the cabin doorway from where he stands? In front of the cabin (not round the back or the sides,
+  // where the walls hide it), within ~40 m, and the doorway inside the view. Right at the door counts regardless.
+  seesCabinDoor() {
+    const g = this.g, f = POI.cabin.frame, { HD, FY } = POI.cabin.local, p = g.player.pos;
+    const door = f.toWorld(0, FY + 1.1, HD);
+    const dx = p.x - door.x, dz = p.z - door.z, dist = Math.hypot(dx, dz);
+    if (dist < 4) return true;
+    const ahead = dx * Math.sin(f.rot) + dz * Math.cos(f.rot); // metres in front of the door plane
+    const side = Math.abs(dx * Math.cos(f.rot) - dz * Math.sin(f.rot));
+    if (dist > 40 || ahead < 1.5 || side > ahead * 1.6 + 2) return false;
+    const cam = g.camera, v = this._seeV || (this._seeV = new THREE.Vector3());
+    cam.updateMatrixWorld();
+    v.copy(door).project(cam);
+    return v.z < 1 && Math.abs(v.x) < 0.8 && Math.abs(v.y) < 0.85;
+  }
+
   // ------------------------------------------------------------------ per-frame triggers
   update(dt) {
     const g = this.g, s = this.s;
@@ -314,6 +343,16 @@ export class Story {
     // walk-and-talk bookkeeping: distance walked outdoors since the radio was last busy
     if (this.lastP) { const step = Math.hypot(p.x - this.lastP.x, p.z - this.lastP.z); if (step < 3) this.walked += step; }
     this.lastP = { x: p.x, z: p.z };
+    // the open door on day 3: once Sam is a step inside (clear of the leaf, his back to it) it is simply shut behind
+    // him, no animation, no prompt
+    const cab = g.world.dynamic.cabinState;
+    if (cab && cab.doorOpen && this.doorAjar() && !g.moving && this.insideCabin(p)) {
+      s.flags.inside3 = true;
+      cab.doorOpen = false;
+      cab.doorAngle = 0;
+      g.setInteractEnabled('door_cabin', true);
+      log('ACT', 'stepped in through the open door: it is shut behind him');
+    }
     if (this.busy || g.dlg.busy || g.state !== 'play') { this.quietT = 0; this.walked = Math.min(this.walked, 40); return; }
     this.quietT += dt;
     if (g.world.dynamic.cabinState) g.setInteractEnabled('cook', !!g.world.dynamic.cabinState.stove);
@@ -330,7 +369,7 @@ export class Story {
     }
     if (s.day === 3) {
       if (s.phase === 'toC' && near('bridge', 14) && once('bridge')) this.run(() => this.d3Bridge());
-      if (s.phase === 'returnC' && near('cabin', 30) && once('home3')) this.run(() => this.d3Home());
+      if (s.phase === 'returnC' && this.seesCabinDoor() && once('home3')) this.run(() => this.d3Home());
       if (s.phase === 'sleep3' && g.time.hour > 20.95 && g.time.hour < 23 && !s.flags.missed3 && once('nine3')) this.run(() => this.nightTransmission());
     }
     if (s.day === 4) {

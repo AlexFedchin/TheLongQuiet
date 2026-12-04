@@ -50,7 +50,7 @@ Firewood is dropped, not placed: `makePile(groundAt, frame)` in `firewood.js` se
 
 ## Gotchas learned the hard way
 
-- Shadow-casting lights keep `castShadow = true` permanently and gate the cost with `shadow.autoUpdate` / `shadow.needsUpdate`: toggling `castShadow` changes the shadow count in every program and recompiles all materials (a hitch).
+- Shadow-casting lights keep `castShadow = true` permanently and gate the cost with `shadow.autoUpdate` / `shadow.needsUpdate`: toggling `castShadow` changes the shadow count in every program and recompiles all materials (a hitch of seconds on a big screen). The same goes for hiding a light, or a group a light hangs in: an invisible light drops out of the light count. Keep lights visible at the scene root and switch them with `intensity` (the campfire light is not in its fire group; the sun/moon gates `shadow.autoUpdate`, never `castShadow`). Check with `node scripts/dev/perfprobe.mjs` (frame times round the cabin: door, stove, lantern, campfire, rocker, dusk); the session log's `ANOM hitch` uses the real, unclamped frame time.
 - The fog chunk (`FOG_GLSL`) is injected into almost every material: never declare a uniform there that materials also declare themselves (`uTime`, `uNight`...). Use aliases (`uFogTime`, `uFogNight` = the same ATMOS objects).
 - A rock from `rockGeometry` is ~0.75 x size x sy tall and sits ~0.2 below its origin: stacked courses must step by that, or they float as "pancakes".
 

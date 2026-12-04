@@ -167,7 +167,9 @@ export class TimeOfDay {
     this.sun.target.updateMatrixWorld();
     this.sun.updateMatrixWorld();
     this.snapShadow(camPos, lightDir);
-    this.sun.castShadow = li > 0.02;
+    // castShadow stays on (toggling it changes the shadow count and recompiles every material, a freeze at dusk);
+    // when the light is too faint to matter the map just stops being redrawn
+    this.sun.shadow.autoUpdate = li > 0.02;
 
     this.hemi.color.copy(c.hemiSky);
     this.hemi.groundColor.copy(c.hemiGround);
