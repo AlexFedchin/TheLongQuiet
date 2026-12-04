@@ -1,6 +1,7 @@
 // Plays dialogue line arrays: subtitles + radio sfx + recorded voices + choices.
 import { wait, TIMING, gameNow } from '../engine/timing.js';
 import { log } from '../log.js';
+import { is } from '../input.js';
 // T = Sam's thoughts out loud (voiced); N = things he notices or reads (subtitle only, never voiced)
 const NAMES = { J: 'June', S: 'You', D: '???', T: '', N: '' };
 
@@ -14,7 +15,7 @@ export class Dialogue {
     this.skip = false;
     this.radioOpen = false;
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'Enter' || e.code === 'NumpadEnter') this.skip = true;
+      if (is(e, 'skip')) this.skip = true;
     });
   }
 

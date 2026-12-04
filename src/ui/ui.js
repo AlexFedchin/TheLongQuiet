@@ -4,6 +4,7 @@ import { densityAt } from '../world/terrain.js';
 import { NOTES } from '../story/script.js';
 
 import { wait, TIMING } from '../engine/timing.js';
+import { ACTIONS, K, DEFAULT_BINDINGS, keyName, kn, kb, is } from '../input.js';
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const DAY_WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five'];
 
@@ -20,6 +21,7 @@ export class UI {
     // hud
     const hud = mk('hud');
     hud.innerHTML = `
+      <div id="glasses"></div>
       <div id="crosshair"></div>
       <svg id="hold" class="hidden" viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" stroke="rgba(255,255,255,0.2)"/><circle id="holdArc" cx="23" cy="23" r="19" stroke="#ffd9a8" stroke-dasharray="119.4" stroke-dashoffset="119.4" transform="rotate(-90 23 23)"/></svg>
       <div id="prompt"></div>
@@ -167,6 +169,15 @@ export class UI {
     setTimeout(() => t.remove(), 4600);
   }
 
+  // field glasses: two overlapping circles of view, the rest dark (k 0..1)
+  setGlasses(k) {
+    if (Math.abs((this.glassK || 0) - k) < 0.004) return;
+    this.glassK = k;
+    const g = this.layers.hud.querySelector('#glasses');
+    g.style.opacity = Math.min(1, k * 1.4).toFixed(3);
+    g.style.setProperty('--gk', k.toFixed(3));
+  }
+
   setEdge(on) { this.layers.hud.querySelector('#edge').style.opacity = on ? 1 : 0; }
 
   // ------------------------------------------------------------ subtitles
@@ -261,7 +272,7 @@ export class UI {
         } else b.textContent = drawn ? pg.text : pg;
         p.appendChild(b);
         const nav = el('div', 'nav');
-        nav.innerHTML = `<span>${note.pages.length > 1 ? `<span class="key">A</span> prev &nbsp; <span class="key">D</span> next` : ''}</span><span>${note.pages.length > 1 ? `${page + 1} / ${note.pages.length}` : ''}</span><span><span class="key">E</span> close</span>`;
+        nav.innerHTML = `<span>${note.pages.length > 1 ? `<span class="key">${kn('left')}</span> prev &nbsp; <span class="key">${kn('right')}</span> next` : ''}</span><span>${note.pages.length > 1 ? `${page + 1} / ${note.pages.length}` : ''}</span><span><span class="key">${kn('interact')}</span> ${note.pages.length > 1 && page < note.pages.length - 1 ? 'next' : 'close'}</span>`;
         p.appendChild(nav);
         L.appendChild(p);
         // the sheet itself: old paper painted to its size (torn edge, stains, creases), its shadow following the outline
@@ -274,9 +285,9 @@ export class UI {
       render();
       this.modal = 'note';
       const onKey = (e) => {
-        if (e.code === 'KeyD' || e.code === 'ArrowRight') { if (page < note.pages.length - 1) { page++; render(); } return; }
-        if (e.code === 'KeyA' || e.code === 'ArrowLeft') { if (page > 0) { page--; render(); } return; }
-        if (e.code === 'KeyE' || e.code === 'Escape' || e.code === 'Space') {
+        if (is(e, 'right') || e.code === 'ArrowRight') { if (page < note.pages.length - 1) { page++; render(); } return; }
+        if (is(e, 'left') || e.code === 'ArrowLeft') { if (page > 0) { page--; render(); } return; }
+        if (is(e, 'interact') || e.code === 'Escape' || is(e, 'skip') || e.code === 'Space') {
           if (e.code !== 'Escape' && page < note.pages.length - 1) { page++; render(); return; }
           e.stopPropagation();
           window.removeEventListener('keydown', onKey, true);
@@ -393,7 +404,7 @@ export class UI {
     this.mapBase = c;
     this.mapR = R;
     const L = this.layers.map;
-    L.innerHTML = '<div class="wrap"></div><div class="legend">[M] close<br>— trail &nbsp; ◇ objective</div>';
+    L.innerHTML = '<div class="wrap"></div><div class="legend"></div>';
     const wrap = L.querySelector('.wrap');
     wrap.appendChild(c);
     const ov = document.createElement('canvas');
@@ -404,6 +415,7 @@ export class UI {
 
   toggleMap(on) {
     if (!this.mapBase) this.buildMap();
+    this.layers.map.querySelector('.legend').innerHTML = `${kb('map')} close<br>— trail &nbsp; ◇ objective`;
     this.layers.map.classList.toggle('hidden', !on);
     this.mapOpen = on;
   }
@@ -475,7 +487,7 @@ export class UI {
       e.onclick = async () => { L.classList.add('hidden'); await this.showNote(n); if (this.journalOpen) L.classList.remove('hidden'); };
       p.appendChild(e);
     }
-    p.appendChild(el('div', 'hint', '[J] close &nbsp;·&nbsp; [M] map &nbsp;·&nbsp; [R] report on what you see &nbsp;·&nbsp; [F] flashlight &nbsp;·&nbsp; [Enter] skip line'));
+    p.appendChild(el('div', 'hint', `${kb('journal')} close &nbsp;·&nbsp; ${kb('map')} map &nbsp;·&nbsp; ${kb('report')} radio June about what you see &nbsp;·&nbsp; ${kb('glasses')} field glasses &nbsp;·&nbsp; ${kb('flashlight')} flashlight &nbsp;·&nbsp; ${kb('skip')} skip line`));
     L.appendChild(p);
   }
 
@@ -531,6 +543,8 @@ export class UI {
       ${row('Mouse sensitivity', range('sensitivity', 0.2, 3, 0.05))}
       ${row('Invert mouse Y', check('invertY'))}
       ${row('Head bob', check('headBob'))}
+      ${row('Toggle run (tap instead of hold)', check('toggleRun'))}
+      ${row('Navigation', `<select data-k="navigation"><option value="guided">Guided — marker and map position</option><option value="explorer">Explorer — find your own way</option></select>`)}
       ${row('Objective marker on compass', check('marker'))}
       ${row('Fullscreen', check('fullscreen'))}
       ${row('Master volume', range('master', 0, 1, 0.01))}
@@ -538,9 +552,11 @@ export class UI {
       ${row('Ambience', range('ambience', 0, 1, 0.01))}
       ${row('Effects', range('sfx', 0, 1, 0.01))}
       ${row('Voices & radio', range('voice', 0, 1, 0.01))}
-      <button class="btn back">Back</button>`;
+      <div class="btnrow"><button class="btn controls">Controls</button><button class="btn back">Back</button></div>`;
     this.showPanel(html, (p) => {
-      p.querySelector('select').value = settings.quality;
+      p.querySelector('[data-k="quality"]').value = settings.quality;
+      p.querySelector('[data-k="navigation"]').value = settings.navigation || 'guided';
+      p.querySelector('.controls').onclick = () => { this.sound?.click(); this.controlsPanel(settings, onChange, () => this.settingsPanel(settings, onChange, onBack)); };
       p.querySelectorAll('[data-k]').forEach((inp) => {
         const k = inp.dataset.k;
         const ev = inp.type === 'range' ? 'input' : 'change';
@@ -549,6 +565,51 @@ export class UI {
           onChange(settings, k);
         });
       });
+      p.querySelector('.back').onclick = onBack;
+    }, onBack);
+  }
+
+  // Controls: click an action, press the key (or mouse button) to put it on; Esc cancels. A key already used by another
+  // action is swapped onto that one, so nothing is ever left unbound by accident.
+  controlsPanel(settings, onChange, onBack) {
+    const html = `<h2>Controls</h2><div class="binds"></div>
+      <div class="hint">Click an action, then press a key or mouse button. Esc cancels. Arrow keys always move; 1 2 3 pick a reply.</div>
+      <div class="btnrow"><button class="btn reset">Reset to defaults</button><button class="btn back">Back</button></div>`;
+    this.showPanel(html, (p) => {
+      const box = p.querySelector('.binds');
+      const draw = () => {
+        box.innerHTML = '';
+        for (const a of ACTIONS) {
+          const r = el('div', 'row bind', `<label>${a.label}</label><button class="key">${keyName(K[a.id])}</button>`);
+          r.querySelector('button').onclick = (ev) => { ev.stopPropagation(); this.sound?.click(); capture(a, r.querySelector('button')); };
+          box.appendChild(r);
+        }
+      };
+      const capture = (a, btn) => {
+        btn.textContent = 'press a key…';
+        btn.classList.add('wait');
+        const done = (code) => {
+          window.removeEventListener('keydown', onKey, true);
+          window.removeEventListener('mousedown', onMouse, true);
+          this.capturing = false;
+          if (code) {
+            const b = { ...K };
+            const other = Object.keys(b).find((k) => k !== a.id && b[k] === code);
+            if (other) b[other] = b[a.id]; // swap
+            b[a.id] = code;
+            settings.bindings = b;
+            onChange(settings, 'bindings');
+          }
+          draw();
+        };
+        const onKey = (e) => { e.preventDefault(); e.stopImmediatePropagation(); done(e.code === 'Escape' ? null : e.code); };
+        const onMouse = (e) => { e.preventDefault(); e.stopImmediatePropagation(); done('Mouse' + e.button); };
+        this.capturing = true;
+        window.addEventListener('keydown', onKey, true);
+        setTimeout(() => window.addEventListener('mousedown', onMouse, true), 80); // not the click that opened it
+      };
+      draw();
+      p.querySelector('.reset').onclick = () => { this.sound?.click(); settings.bindings = { ...DEFAULT_BINDINGS }; onChange(settings, 'bindings'); draw(); };
       p.querySelector('.back').onclick = onBack;
     }, onBack);
   }
@@ -569,12 +630,12 @@ export class UI {
 
   async textSlides(lines, opts = {}) {
     const c = this.layers.cine;
-    c.innerHTML = '<div class="txt"></div><div class="skip">Space — continue</div>';
+    c.innerHTML = `<div class="txt"></div><div class="skip">${kn('skip')} — continue</div>`;
     c.classList.remove('hidden');
     c.style.opacity = 1;
     const tx = c.querySelector('.txt');
     let skip = false;
-    const onKey = (e) => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') skip = true; };
+    const onKey = (e) => { if (is(e, 'skip') || is(e, 'interact') || e.code === 'Space') skip = true; };
     window.addEventListener('keydown', onKey);
     for (const l of lines) {
       tx.style.opacity = 0;
@@ -612,7 +673,7 @@ export class UI {
     if (this.cineEl) return this.cineEl;
     const e = el('div', 'layer');
     e.id = 'cinelayer';
-    e.innerHTML = '<div class="lb top"></div><div class="lb bot"></div><div class="cap"></div><div class="skiph"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" class="bg"/><circle cx="15" cy="15" r="12" class="fg" stroke-dasharray="75.4" stroke-dashoffset="75.4" transform="rotate(-90 15 15)"/></svg><span>Hold Space to skip</span></div><div class="tcard"><h1>The Long<b>Quiet</b></h1></div>';
+    e.innerHTML = `<div class="lb top"></div><div class="lb bot"></div><div class="cap"></div><div class="skiph"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" class="bg"/><circle cx="15" cy="15" r="12" class="fg" stroke-dasharray="75.4" stroke-dashoffset="75.4" transform="rotate(-90 15 15)"/></svg><span>Hold Space or ${kn('skip')} to skip</span></div><div class="tcard"><h1>The Long<b>Quiet</b></h1></div>`;
     this.root.appendChild(e);
     this.cineEl = e;
     return e;

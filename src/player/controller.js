@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { down } from '../input.js';
 import { PLAY_RADIUS, heightAt, waterLevelAt, pathAt, meadowAt, burnAt, insideMine, creekAt, normalAt } from '../world/layout.js';
 
 const EYE = 1.68;
@@ -33,6 +34,9 @@ export class PlayerController {
     this.brush = 0; // 0..1: pushing through bushes / young trees (slows you down)
     this.wetFeet = 0;
     this.lookTarget = null; // smoothly turn the camera toward a point (cinematics)
+    this.toggleRun = false; // settings: tap Run to start running instead of holding it
+    this.runLatched = false;
+    this.stillT = 0;
 
     this.flashlight = new THREE.SpotLight(0xfff0d8, 0, 38, 0.48, 0.55, 1.4);
     // it casts shadows (trunks, timbers and fence rails throw long wedges that swing as you walk) and projects a cookie:
@@ -53,8 +57,19 @@ export class PlayerController {
     this.flashTarget.position.set(0, 0, -6);
     this.flashlight.target = this.flashTarget;
 
-    window.addEventListener('keydown', (e) => { this.keys[e.code] = true; });
+    window.addEventListener('keydown', (e) => {
+      if (!e.repeat && this.toggleRun && down({ [e.code]: true }, 'run')) this.runLatched = !this.runLatched;
+      this.keys[e.code] = true;
+    });
     window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
+    // mouse buttons are keys too ('Mouse2' = right button: the field glasses by default), so they can be bound
+    window.addEventListener('mousedown', (e) => {
+      const code = 'Mouse' + e.button;
+      if (this.toggleRun && down({ [code]: true }, 'run')) this.runLatched = !this.runLatched;
+      this.keys[code] = true;
+    });
+    window.addEventListener('mouseup', (e) => { this.keys['Mouse' + e.button] = false; });
+    window.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('blur', () => { this.keys = {}; });
     document.addEventListener('mousemove', (e) => {
       if (!this.enabled || !this.lookEnabled || document.pointerLockElement !== this.dom) return;
@@ -118,7 +133,7 @@ export class PlayerController {
   update(dt) {
     const k = this.keys;
     if (this.seat) {
-      if (this.enabled && (k.KeyW || k.KeyA || k.KeyS || k.KeyD || k.Space)) { if (this.onStandUp) this.onStandUp(); else this.stand(); }
+      if (this.enabled && (down(k, 'forward') || down(k, 'back') || down(k, 'left') || down(k, 'right') || down(k, 'jump'))) { if (this.onStandUp) this.onStandUp(); else this.stand(); }
       else {
         const cam = this.camera;
         const breathe = Math.sin(performance.now() * 0.0011) * 0.006;
@@ -130,18 +145,22 @@ export class PlayerController {
     }
     let fx = 0, fz = 0;
     if (this.enabled && this.moveEnabled) {
-      if (k.KeyW || k.ArrowUp) fz -= 1;
-      if (k.KeyS || k.ArrowDown) fz += 1;
-      if (k.KeyA || k.ArrowLeft) fx -= 1;
-      if (k.KeyD || k.ArrowRight) fx += 1;
+      if (down(k, 'forward') || k.ArrowUp) fz -= 1;
+      if (down(k, 'back') || k.ArrowDown) fz += 1;
+      if (down(k, 'left') || k.ArrowLeft) fx -= 1;
+      if (down(k, 'right') || k.ArrowRight) fx += 1;
     }
     // pushing through bushes / saplings slows you down (eased so it doesn't snap)
     const brushNow = this.brushFn ? this.brushFn(this.pos.x, this.pos.z) : 0;
     this.brush += (brushNow - this.brush) * Math.min(1, dt * 6);
     const len = Math.hypot(fx, fz);
     if (len > 0) { fx /= len; fz /= len; }
-    const sprint = (k.ShiftLeft || k.ShiftRight) && fz < 0;
-    let speed = (sprint ? 4.4 : 2.15) * this.speedMul * (1 - this.brush * 0.45);
+    // run: held, or latched by a tap when "toggle run" is on (the latch lets go once you stop walking)
+    if (len > 0) this.stillT = 0; else if ((this.stillT += dt) > 0.6) this.runLatched = false;
+    const slow = down(k, 'walk');
+    const sprint = !slow && (this.toggleRun ? this.runLatched : down(k, 'run') || k.ShiftRight) && fz < 0;
+    let speed = (sprint ? 4.4 : slow ? 1.05 : 2.15) * this.speedMul * (1 - this.brush * 0.45);
+    this.slow = slow && len > 0;
     const surf = this.lastSurface;
     if (surf === 'water') speed *= 0.6;
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
@@ -186,7 +205,7 @@ export class PlayerController {
 
     // vertical
     const ground = this.colliders.groundAt(this.pos.x, this.pos.z, this.pos.y);
-    if (this.enabled && this.moveEnabled && k.Space && this.onGround) { this.vy = 3.6; this.onGround = false; }
+    if (this.enabled && this.moveEnabled && down(k, 'jump') && this.onGround) { this.vy = 3.6; this.onGround = false; }
     this.vy -= 13 * dt;
     this.pos.y += this.vy * dt;
     if (this.pos.y <= ground) {
@@ -203,12 +222,12 @@ export class PlayerController {
     this.lastSurface = this.surfaceAt(this.pos.x, this.pos.z, onBox);
     if (this.onGround && moved > 0.0005) {
       // one footstep per stride; the bob dips once per step (a full sway left-right takes two)
-      const stride = sprint ? 1.45 : 0.98;
+      const stride = sprint ? 1.45 : slow ? 0.7 : 0.98;
       this.bobT += moved / stride;
       this.stepAcc += moved;
       if (this.stepAcc > stride) {
         this.stepAcc -= stride;
-        if (this.onStep) this.onStep(this.lastSurface, sprint ? 1.1 : 0.8);
+        if (this.onStep) this.onStep(this.lastSurface, sprint ? 1.1 : slow ? 0.45 : 0.8); // creeping: soft steps
       }
       // foliage rustles as you push through it: once on the way in, then every half stride or so
       if (brushNow > 0.12) {

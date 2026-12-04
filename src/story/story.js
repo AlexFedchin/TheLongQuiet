@@ -4,6 +4,7 @@ import { POI } from '../world/layout.js';
 
 import { wait as sleep, TIMING } from '../engine/timing.js';
 import { log } from '../log.js';
+import { kb } from '../input.js';
 import {
   BANTER, WILDLIFE, LILY_STONES, LILY_FINALE, LILY_TELL_BEFORE, LILY_TELL_AFTER, POI_THOUGHTS, POI_APPROACH, SIDE_REPORTS,
   WEATHER_READ, DAY1_HOME, DAY1_COOKED, DAY1_SUNSET, DAY2_CRATE, CHORE_THOUGHTS, NOTES_SIDE,
@@ -473,7 +474,7 @@ export class Story {
     const s = this.s, g = this.g;
     s.inv[what] = true;
     g.audio.play('pickup', { gain: 0.5 });
-    g.ui.toast({ radio: 'Took the handheld radio  ·  [R] to report', map: 'Took the map  ·  [M] to open', flashlight: 'Took the flashlight  ·  [F] to toggle' }[what]);
+    g.ui.toast({ radio: `Took the handheld radio  ·  ${kb('report')} to radio June about things`, map: `Took the map  ·  ${kb('map')} to open`, flashlight: `Took the flashlight and the field glasses  ·  ${kb('flashlight')} light  ·  hold ${kb('glasses')} to look` }[what]);
     this.applyEnvironment();
     if (s.day === 1 && s.inv.radio && s.inv.map && s.inv.flashlight && s.phase === 'gear') {
       s.phase = 'radioIntro';
@@ -1193,11 +1194,12 @@ export class Story {
       if (s.wildlife.includes(a.kind)) continue;
       _v.copy(a.pos).add({ x: 0, y: a.kind === 'deer' ? 1.0 : 0.25, z: 0 }).sub(cam);
       const dist = _v.length();
-      if (dist > 32) continue;
+      const zoom = g.player.zoom || 0; // through the field glasses you can call in an animal much farther off
+      if (dist > 32 + zoom * 80) continue;
       const along = _v.dot(fwd);
       if (along < 1) continue;
       const perp = Math.sqrt(Math.max(0, dist * dist - along * along));
-      if (perp > 1.0 + dist * 0.1) continue;
+      if (perp > 1.0 + dist * (0.1 - zoom * 0.07)) continue;
       if (perp < bs) { bs = perp; best = a.kind; }
     }
     return best;

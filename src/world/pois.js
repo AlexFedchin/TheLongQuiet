@@ -1,3 +1,4 @@
+import { down } from '../input.js';
 // Side points of interest along the long walks: things to stop for, read, report to June, and a few of Lily's
 // hidden treasures. Story hooks (thoughts, reports, side quests) live in src/story/side.js; this file only builds
 // the geometry, colliders and interactables.
@@ -132,7 +133,7 @@ function buildChores(ctx) {
   ctx.anims.push((dt, g) => {
     const s = g.story.s;
     // ---- chopping
-    const chopping = !!g.target && g.state === 'play' && g.target.it === chopIt && g.target.prompt && g.target.prompt.hold && g.player.keys.KeyE && g.holdT > 0;
+    const chopping = !!g.target && g.state === 'play' && g.target.it === chopIt && g.target.prompt && g.target.prompt.hold && down(g.player.keys, 'interact') && g.holdT > 0;
     if (chopping && !held.parent) g.camera.add(held);
     held.visible = !!chopping;
     stuck.visible = !chopping;
@@ -166,7 +167,7 @@ function buildChores(ctx) {
       h.g.position.y = c.top - (c.top - c.y - 0.01) * k2 * k2;
     }
     // ---- cooking
-    const cooking = !!g.target && g.state === 'play' && g.target.it.id === 'cook' && g.target.prompt && g.target.prompt.hold && g.player.keys.KeyE && g.holdT > 0;
+    const cooking = !!g.target && g.state === 'play' && g.target.it.id === 'cook' && g.target.prompt && g.target.prompt.hold && down(g.player.keys, 'interact') && g.holdT > 0;
     const cookedToday = !!s.flags.cooked && s.day === 1;
     food.visible = !!(cooking || cookedToday);
     const k = cookedToday ? 1 : cooking ? Math.min(1, g.holdT / 3) : 0;

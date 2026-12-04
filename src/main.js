@@ -38,6 +38,7 @@ import { playIntro, holdShot } from './cinematic.js';
 import { TIMING, setPaused, wait as gameWait, newEpoch, currentEpoch } from './engine/timing.js';
 import { runAutotest } from './autotest.js';
 import { createTerrainShadow } from './engine/terrainShadow.js';
+import { K, is, down, kb, kn, setBindings } from './input.js';
 import { listSaves, writeSave, readSave, latestSave, loadSettings, saveSettings } from './save.js';
 
 const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
@@ -166,6 +167,8 @@ class Game {
     this.player.invertY = s.invertY;
     this.player.headBob = s.headBob ? 1 : 0;
     this.player.fovBase = s.fov;
+    this.player.toggleRun = !!s.toggleRun;
+    setBindings(s.bindings);
     Object.assign(this.audio.vol, { master: s.master, music: s.music, ambience: s.ambience, sfx: s.sfx, voice: s.voice });
     this.audio.applyVolumes();
     if (window.lqNative) window.lqNative.setFullscreen(s.fullscreen);
@@ -359,7 +362,7 @@ class Game {
       { label: 'Load Game', action: () => this.loadMenu(() => this.pauseMenu()) },
       { label: 'Settings', action: () => this.ui.settingsPanel(this.settings, (s, k) => this.onSettingChange(s, k), () => this.pauseMenu()) },
       { label: 'Quit to Title', action: () => this.quitToTitle() },
-    ], '<div class="hint">WASD move · Shift run · E interact · R report · M map · J journal · F flashlight · Enter skip line</div>');
+    ], `<div class="hint">${kn('forward')}${kn('left')}${kn('back')}${kn('right')} move · ${kn('run')} run · ${kn('walk')} walk slowly · ${kn('interact')} interact · ${kn('report')} radio June · ${kn('glasses')} field glasses · ${kn('map')} map · ${kn('journal')} notebook · ${kn('flashlight')} flashlight · ${kn('skip')} skip line</div>`);
   }
 
   resume() {
@@ -574,7 +577,7 @@ class Game {
     pl.moveEnabled = true;
     this.state = 'play';
     this.moving = false;
-    this.ui.toast('[E] or move to stand up');
+    this.ui.toast(`${kb('interact')} or move to stand up`);
   }
 
   // Get up from a seat: lean forward and rise.
@@ -712,7 +715,7 @@ class Game {
         return;
       }
       if (e.code === 'F8') { this.markMoment(); return; }
-      if (e.code === 'KeyE') {
+      if (is(e, 'interact')) {
         if (this.viewer) { this.endViewer(); return; }
         if (this.player.seat) { this.standUp(); return; }
         const t = this.target;
@@ -723,18 +726,18 @@ class Game {
           else this.story.onInteract(t.it.id);
         }
       }
-      if (e.code === 'KeyR') {
+      if (is(e, 'report')) {
         if (this.target && this.target.canReport) { log('ACT', 'R report on ' + this.target.it.id); this.story.onReport(this.target.it.id); }
         else if (!this.story.reportAnimal()) log('ACT', 'R pressed with nothing reportable' + (this.target ? ' (target ' + this.target.it.id + ')' : ''));
       }
-      if (e.code === 'KeyF') { if (this.player.hasFlashlight) { this.player.setFlashlight(!this.player.flashOn); this.audio.play('flashlight', { gain: 0.5 }); } }
-      if (e.code === 'KeyM') {
+      if (is(e, 'flashlight')) { if (this.player.hasFlashlight) { this.player.setFlashlight(!this.player.flashOn); this.audio.play('flashlight', { gain: 0.5 }); } }
+      if (is(e, 'map')) {
         if (!this.ui.hasMap) { this.ui.toast('I don\'t have a map yet'); return; }
         this.ui.toggleMap(!this.ui.mapOpen);
         if (this.ui.journalOpen) this.ui.showJournal(false, this.story);
         this.audio.play('map', { gain: 0.35 });
       }
-      if (e.code === 'KeyJ' || e.code === 'Tab') {
+      if (is(e, 'journal') || e.code === 'Tab') {
         e.preventDefault();
         const on = !this.ui.journalOpen;
         this.ui.showJournal(on, this.story);
@@ -757,7 +760,7 @@ class Game {
     this.viewer = { t: 0 };
     this.player.moveEnabled = false;
     this.player.lookTarget = new THREE.Vector3(POI.steeple.x, -2, POI.steeple.z);
-    this.ui.toast('[E] step away');
+    this.ui.toast(`${kb('interact')} step away`);
     setTimeout(() => { if (this.viewer) this.player.lookTarget = null; }, 1600);
     void o;
   }
@@ -815,24 +818,35 @@ class Game {
       pl.update(this.state === 'play' ? dt : 0);
       if (this.state !== 'paused') for (const tk of this.tickers.slice()) tk(dt);
       if (this.camPose) { this.camera.position.copy(this.camPose.p); this.camera.quaternion.copy(this.camPose.q); }
-      if (this.viewer) { pl.zoom = Math.min(1, pl.zoom + dt * 1.5); }
+      if (this.viewer) { pl.zoom = Math.min(1, pl.zoom + dt * 1.5); this.ui.setGlasses(0); }
+      else { // field glasses (they came with the flashlight): hold to look, the view narrows to two circles
+        const want = this.state === 'play' && !this.ui.modal && !this.ui.mapOpen && !this.ui.journalOpen && this.story.s.inv.flashlight && down(pl.keys, 'glasses') ? 1 : 0;
+        if (want && !this.glassesOn) { this.glassesOn = true; this.audio.play('cloth', { gain: 0.25 }); log('ACT', 'field glasses up'); }
+        if (!want) this.glassesOn = false;
+        pl.zoom += (want * 0.82 - pl.zoom) * Math.min(1, dt * 7);
+        if (pl.zoom < 0.002) pl.zoom = 0;
+        this.ui.setGlasses(pl.zoom / 0.82);
+      }
       // interaction
       if (this.state === 'play' && !this.ui.modal) {
         this.target = pl.seat ? null : this.pickInteractable();
         const items = [];
-        if (pl.seat) items.push({ key: 'E', label: 'Stand up' });
+        if (pl.seat) items.push({ key: kn('interact'), label: 'Stand up' });
+        let reportable = false;
         if (this.target) {
           const { it, prompt, canReport, hasE } = this.target;
-          if (hasE) items.push({ key: 'E', label: prompt?.label || it.label, hold: prompt?.hold, disabled: prompt?.disabled });
-          if (canReport) items.push({ key: 'R', label: 'Report' });
-        } else if (!pl.seat) {
-          const kind = this.story.animalInView();
-          if (kind) items.push({ key: 'R', label: 'Report the ' + ANIMAL_NAMES[kind] + ' to June' });
+          if (hasE) items.push({ key: kn('interact'), label: prompt?.label || it.label, hold: prompt?.hold, disabled: prompt?.disabled });
+          if (canReport) { items.push({ key: kn('report'), label: 'Radio June about this', radio: true }); reportable = true; }
         }
+        if (!pl.seat && !reportable) { // an animal in view can be called in even with something else under the crosshair
+          const kind = this.story.animalInView();
+          if (kind) { items.push({ key: kn('report'), label: 'Radio June: a ' + ANIMAL_NAMES[kind], radio: true }); reportable = true; }
+        }
+        if (reportable && !this.story.s.flags.hintR) { this.story.s.flags.hintR = true; this.ui.toast(`${kb('report')} tells June about what you're looking at`); }
         this.ui.setPrompt(items.length ? items : null);
         // hold to repair
         const hold = this.target?.prompt?.hold;
-        if (hold && pl.keys.KeyE && !this.target.prompt.disabled) {
+        if (hold && down(pl.keys, 'interact') && !this.target.prompt.disabled) {
           this.holdT += dt;
           const hs = this.target.it.holdSound; // per-interactable hold sound (axe strikes, sizzle), else the repair ratchet
           if (hs) { const ev = hs.every; if (hs.name && (Math.floor(this.holdT / ev) !== Math.floor((this.holdT - dt) / ev) || this.holdT === dt)) this.audio.play(hs.name, { gain: hs.gain, rate: 0.92 + Math.random() * 0.16 }); } // name null: the interactable animates its own sounds
@@ -964,7 +978,7 @@ class Game {
       if (Math.hypot(p.x, p.z * 1.08) > 640) anom('far', 'player is outside the play area', { x: p.x, z: p.z });
       // stuck: pressing a move key for 4 s without getting anywhere
       const k = pl.keys || {};
-      const pushing = this.state === 'play' && pl.moveEnabled && !pl.seat && !this.ui.modal && (k.KeyW || k.KeyA || k.KeyS || k.KeyD);
+      const pushing = this.state === 'play' && pl.moveEnabled && !pl.seat && !this.ui.modal && (down(k, 'forward') || down(k, 'back') || down(k, 'left') || down(k, 'right'));
       if (pushing) {
         if (!D.lastPos) D.lastPos = p.clone();
         D.stuckT += dt;
@@ -1145,6 +1159,9 @@ class Game {
       const M = MINE.mouth, fy = POI.mine.floor, L = (v) => { const [a, b2, c2] = v.split(',').map(Number); return new THREE.Vector3(M.x + a, fy + b2, M.z + c2); };
       const eye = L(H.mcam), at = L(H.mlook || '0,1,-46'); this.holdCamera(eye, this.poseQuat(eye, at));
     }
+    if (H.glasses) setTimeout(() => { this.player.keys[K.glasses] = true; }, 300); // debug: look through the field glasses
+    if (H.settings) setTimeout(() => this.ui.settingsPanel(this.settings, (s2, k) => this.onSettingChange(s2, k), () => this.ui.hidePanel()), 500);
+    if (H.controls) setTimeout(() => this.ui.controlsPanel(this.settings, (s2, k) => this.onSettingChange(s2, k), () => this.ui.hidePanel()), 500);
     if (H.sitdesk) this.world.interactables.find((i) => i.id === 'sit_desk').onUse(this);
     if (H.stove) this.world.dynamic.cabinState.stove = true;
     if (H.desklamp) this.world.dynamic.cabinState.deskLamp = true;
@@ -1159,7 +1176,7 @@ class Game {
     if (H.note) setTimeout(() => this.ui.showNote(this.notes[H.note]), 600); // debug: open a note full screen
     if (H.journal) setTimeout(() => this.ui.showJournal(true, this.story), 500);
     // animation staging for captures: holde (hold E on whatever is aimed at), passdoor=ms, sit=<seat id>&sitat=ms, sleep=ms, wake=ms
-    if (H.holde) setTimeout(() => { this.player.keys.KeyE = true; }, parseFloat(H.holde) || 0);
+    if (H.holde) setTimeout(() => { this.player.keys[K.interact] = true; }, parseFloat(H.holde) || 0);
     if (H.stovelit) this.world.dynamic.cabinState.stove = true;
     if (H.lamp) this.world.dynamic.cabinState.lamp = true;
     if (H.campfire) { const c = this.world.dynamic.campfire; c.lit = true; c.amt = 1; c.day = this.story.s.day; }

@@ -1,5 +1,6 @@
 // Opening lore sequence: slow camera moves across the basin with captions and the intro score.
 import * as THREE from 'three';
+import { is } from './input.js';
 import { POI, heightAt, waterLevelAt } from './world/layout.js';
 import { TIMING, wait } from './engine/timing.js';
 
@@ -86,7 +87,7 @@ export async function playIntro(g) {
   g.cine = cur;
   let skip = false;
   let holdT = 0;
-  const onKey = (e) => { if (e.code === 'Space' || e.code === 'Escape' || e.code === 'Enter') holdT = holdT || performance.now(); };
+  const onKey = (e) => { if (e.code === 'Space' || e.code === 'Escape' || is(e, 'skip')) holdT = holdT || performance.now(); };
   const onUp = () => { holdT = 0; g.ui.skipHint(0); };
   addEventListener('keydown', onKey);
   addEventListener('keyup', onUp);

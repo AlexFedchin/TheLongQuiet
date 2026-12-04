@@ -182,3 +182,21 @@ body { font-family: 'Josefin Sans', sans-serif; color: var(--ink); user-select: 
 #loading .t { font-size: clamp(22px, 1.5vw, 40px); letter-spacing: 0.7em; color: #f4ead6; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
 #loading .bar { width: clamp(280px, 18vw, 480px); }
 #loading .s { font-size: clamp(12px, 0.75vw, 18px); color: rgba(244, 234, 214, 0.6); }
+
+/* field glasses: two overlapping round fields of view, soft rims, dark outside (opacity driven by the zoom) */
+#glasses { position: absolute; inset: 0; pointer-events: none; opacity: 0; --gk: 0; background: rgba(6, 4, 8, 0.97);
+  /* dark everywhere except inside either of the two circles: each mask hides its circle, intersected */
+  -webkit-mask-image: radial-gradient(circle at calc(50% - 15vh) 50%, transparent 36vh, #000 41vh), radial-gradient(circle at calc(50% + 15vh) 50%, transparent 36vh, #000 41vh);
+  -webkit-mask-composite: source-in; mask-image: radial-gradient(circle at calc(50% - 15vh) 50%, transparent 36vh, #000 41vh), radial-gradient(circle at calc(50% + 15vh) 50%, transparent 36vh, #000 41vh);
+  mask-composite: intersect; }
+/* controls panel */
+.btnrow { display: flex; gap: 28px; align-items: center; margin-top: 18px; }
+.btnrow .back { margin-top: 0; }
+.row.bind button.key { min-width: 120px; height: 30px; cursor: pointer; background: rgba(255, 255, 255, 0.04); color: var(--ink); font-family: inherit; letter-spacing: 0.08em; }
+.row.bind button.key:hover { border-color: #ffb36b; color: #ffd9a8; }
+.row.bind button.key.wait { border-color: #e8794a; color: #ffb36b; font-style: italic; }
+.panel select { background: rgba(255, 255, 255, 0.05); color: var(--ink); border: 1px solid rgba(255, 255, 255, 0.2); font-family: inherit; padding: 4px 6px; max-width: 340px; }
+.panel select option { background: #1b1220; }
+.panel::-webkit-scrollbar { width: 8px; }
+.panel::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); }
+.panel::-webkit-scrollbar-thumb { background: rgba(255, 179, 107, 0.35); border-radius: 4px; }

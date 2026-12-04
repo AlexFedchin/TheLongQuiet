@@ -39,7 +39,7 @@ export async function latestSave() {
 }
 
 export const DEFAULT_SETTINGS = {
-  quality: 'high', fov: 72, sensitivity: 1, invertY: false, headBob: true, marker: true, fullscreen: true,
+  quality: 'high', fov: 72, sensitivity: 1, invertY: false, headBob: true, marker: true, fullscreen: true, toggleRun: false, navigation: 'guided', bindings: null,
   master: 0.85, music: 0.6, ambience: 0.85, sfx: 0.9, voice: 0.45,
 };
 
