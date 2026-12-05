@@ -119,7 +119,7 @@ Press **F8** when something looks wrong. The moment is marked in the game's log 
 
 *The Long Quiet* is built from scratch in **three.js**, inside a custom engine. The renderer handles volumetric light, terrain shadowing from the surrounding ridgeline, height fog with drifting banks, ambient occlusion and a painterly colour grade. **Vite** bundles it and **Electron** runs it.
 
-- **Made in code.** The terrain, forests, cabin, relay towers, dam, mine and props are all generated in code. June's figure is a rigged character model, *Woman character* by Incod ART 3D (CC BY 4.0), restyled for the game.
+- **Made in code.** The terrain, forests, cabin, relay towers, dam, mine and props are all generated in code. June's figure is a rigged, stylised character model, *Casual NPC Woman* by Stan (CC BY 4.0), recoloured for the game.
 - **Recorded, not synthesised.** All sound effects and ambience are real recordings: CC0 and CC BY field recordings and foley from Freesound. The music is by Kevin MacLeod (CC BY 4.0).
 - **Voices.** The voices were generated locally with open text-to-speech models (Chatterbox and VoxCPM2). Every line was directed for its emotional weight and checked with Whisper.
 - **Paintings.** A handful of in-world paintings, photographs and children's drawings were generated locally with SDXL.

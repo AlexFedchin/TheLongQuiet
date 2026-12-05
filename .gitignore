@@ -10,3 +10,4 @@ scripts/voice/.cache/
 scripts/art/.cache/
 scripts/sfx/.cache/
 __pycache__/
+scripts/models/.cache/

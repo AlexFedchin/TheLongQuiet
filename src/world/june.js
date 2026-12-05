@@ -1,16 +1,17 @@
 // June in the world: sitting on the ore cart rails at dawn in the light ending, and on the rope in the shaft while Sam
-// hauls her up. The figure is "Woman character" by Incod ART 3D (Sketchfab, CC BY 4.0; see CREDITS.md), slimmed by
-// scripts/models/june.mjs and repainted by scripts/models/june_textures.py: auburn hair going grey with a braid, a cream
-// sweater, faded muddy jeans, leather boots, and Daniel's brown wool coat, grown here as a shell over her body mesh that
-// bends with the same skeleton. Poses aim each bone of the Mixamo skeleton along a direction in her own frame.
+// hauls her up. The figure is "Casual NPC Woman | Free Low-Poly 3D Model" by Stan (Sketchfab, CC BY 4.0; see
+// CREDITS.md), a stylised flat-colour figure that sits with the painterly world: scripts/models/june.mjs drops her bag,
+// scripts/models/june_textures.py repaints her palette (Daniel's brown coat over a cream sweater, faded jeans, brown
+// boots, auburn hair going grey) and a braid is added here. Poses aim each bone of the Mixamo skeleton along a
+// direction in her own frame; sitting, her legs are solved onto the ground in front of her.
 // The story switches her with dynamic.june.show(mode) and drives the haul with june.haul({ climb, stroke, out }).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { POI } from './layout.js';
+import { POI, heightAt } from './layout.js';
 import { patchMaterial } from '../engine/atmosphere.js';
 import { buildBundle, buildBraid, figureMat } from './figure.js';
 
-const HEIGHT = 1.66; // metres (the model is 177 units tall)
+const HEIGHT = 1.6; // metres from her soles to the top of her head bone (the hair stands a little above)
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const smooth = (x) => x * x * (3 - 2 * x);
 
@@ -103,39 +104,28 @@ export function buildJune(ctx) {
   new GLTFLoader().load('./models/june.glb', (gltf) => {
     const model = gltf.scene;
     model.updateMatrixWorld(true);
-    const mats = {
-      Bodymat_0: mat('june_body.jpg'), Glovemat: mat('june_gloves.jpg'), Shoesmat: mat('june_boots.jpg'), Bottommat: mat('june_jeans.jpg'), Hairmat: mat('june_hair.jpg', { side: THREE.DoubleSide }), Topmat: mat('june_sweater.jpg'),
-    };
-    const parts = {};
+    // one flat palette: nearest filtering keeps each swatch clean (no bleeding between neighbouring colours)
+    const pal = map('june_palette.png');
+    pal.magFilter = THREE.NearestFilter; pal.minFilter = THREE.NearestFilter; pal.generateMipmaps = false;
+    const skin = patchMaterial(new THREE.MeshLambertMaterial({ map: pal }));
     model.traverse((o) => {
-      if (o.isBone) bones[o.name.replace(/^mixamorig/, '').replace(/_\d+$/, '')] = o;
+      if (o.isBone) bones[o.name.replace(/^mixamorig:?/, '').replace(/_\d+$/, '')] = o;
       if (!o.isSkinnedMesh) return;
-      // the eyelash cards were made for a texture of their own that the model doesn't ship (their UVs land on plain
-      // skin): drawn solid they were black crescents, with the body texture skin-coloured flaps. Hidden; the face
-      // texture has the lash line painted on the lids.
-      if (o.material.name === 'Bodymat') { o.visible = false; return; }
-      o.material = mats[o.material.name] || mats.Bodymat_0;
+      o.material = skin;
       o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-      if (o.material === mats.Bodymat_0 && o.geometry.attributes.position.count > 5000) parts.body = o;
-      if (o.material === mats.Topmat) parts.top = o;
-      if (o.material === mats.Bottommat) parts.jeans = o;
     });
     for (const n in bones) bindQ[n] = bones[n].quaternion.clone();
-    // Daniel's coat, in three shells over her (the body mesh has no skin under the clothes): the top's torso, the body's
-    // arms down to the wrists (reaching in past the top's armholes and standing a little prouder, so the two overlap
-    // instead of leaving dark slits at the shoulders), the jeans from the waist to mid-thigh
-    const coatMat = mat('june_coat.jpg', { side: THREE.DoubleSide, vertexColors: true });
-    if (parts.top) { parts.top.parent.add(coatShell(parts.top, coatMat, () => true, () => 1.1)); parts.top.visible = false; }
-    if (parts.body) parts.body.parent.add(coatShell(parts.body, coatMat, (p) => Math.abs(p.x) > 12.5 && Math.abs(p.x) < 60 && p.y > 118, (p) => 1.6 + Math.max(0, 22 - Math.abs(p.x)) * 0.06));
-    if (parts.jeans) parts.jeans.parent.add(coatShell(parts.jeans, coatMat, (p) => p.y > 74, (p) => 1.3 + Math.max(0, 95 - p.y) * 0.04));
-    // the braid, from under the bob at the nape round her left side onto her chest, riding on the head bone
+    // her size in the file's own units, soles to the top of the head bone
+    const h0 = world('HeadTop_End').y - Math.min(world('LeftToe_End').y, world('LeftFoot').y);
+    const u = h0 / 170; // the braid below is laid out in centimetres of a 170 cm woman
+    // the braid, from under the hair at the nape round her left side onto her chest, riding on the head bone
     const head = bones.Head, hp = head.getWorldPosition(V(0, 0, 0));
-    const path = [V(0, 4, -8), V(3, -1, -9), V(7.5, -5.5, -6), V(10.5, -10, -1), V(11.5, -16, 4), V(11, -23, 7), V(10, -30, 8.5)].map((p) => p.add(hp));
-    const braid = new THREE.Mesh(buildBraid(path, 2.3).build(), figureMat());
+    const path = [V(0, 4, -8), V(3, -1, -9), V(7, -5.5, -6.5), V(9.5, -10, -2), V(10.5, -16, 3), V(10, -23, 6), V(9, -29, 7.5)].map((p) => p.multiplyScalar(u).add(hp));
+    const braid = new THREE.Mesh(buildBraid(path, 2.3 * u).build(), figureMat());
     braid.geometry.applyMatrix4(head.matrixWorld.clone().invert());
     braid.castShadow = true;
     head.add(braid);
-    model.scale.setScalar(HEIGHT / 177);
+    model.scale.setScalar(HEIGHT / h0);
     root.add(model);
     root.updateMatrixWorld(true);
     for (const p in POSES) poseQ[p] = computePose(POSES[p]);
@@ -227,7 +217,7 @@ export function buildJune(ctx) {
       mode = m;
       root.visible = m !== 'hidden';
       if (!ready) { pending = m; return; }
-      if (m === 'sit') placeSit();
+      if (m === 'sit') { placeSit(); sitQ = null; }
       if (m === 'haul') { outPath = null; attachBundleBack(); placeClimb(0, 0); ropeInHands(); } else ropeStraight();
     },
     // the haul, one call per frame: climb 0..1 up the rope (stroke counts her hand-over-hand moves), then out 0..1
@@ -257,74 +247,80 @@ export function buildJune(ctx) {
   };
   ctx.dynamic.june = june;
 
-  // on the rail: the seat of her jeans on the rail head, facing the trail; the bundle across her lap
+  // on the rail: the seat of her jeans on the rail head, facing the trail, knees up and her boots flat on the ground
+  // in front of her (the legs are solved onto the terrain, which falls away from the rail); the bundle across her lap
   function placeSit() {
     const s = POI.orecart.seat;
     if (!s) return;
     root.position.set(s.x, s.y, s.z);
     root.rotation.set(0, s.yaw, 0);
-    blend('sit', 'sit', 0);
+    sitPose();
     root.updateMatrixWorld(true);
     root.position.y += s.y + 0.09 - world('Hips').y;
     root.updateMatrixWorld(true);
+    sitPose();
     const lap = world('LeftUpLeg').add(world('RightUpLeg')).multiplyScalar(0.5).lerp(world('LeftLeg').add(world('RightLeg')).multiplyScalar(0.5), 0.45);
     root.add(bundle);
     bundle.scale.setScalar(1);
     bundle.position.copy(root.worldToLocal(lap.add(V(0, 0.1, 0))));
     bundle.rotation.set(-0.2, Math.PI / 2 - 0.2, 0.1);
   }
+  // the sitting pose, then each leg as a two-bone chain: the heel on the ground ahead of the hip (a little out to its
+  // side), the knee bending up and forward, the foot flat
+  const ik = { a: V(0, 0, 0), k: V(0, 0, 0), f: V(0, 0, 0), t: V(0, 0, 0) };
+  function sitPose() {
+    blend('sit', 'sit', 0);
+    root.updateMatrixWorld(true);
+    const yaw = root.rotation.y, fwd = V(Math.sin(yaw), 0, Math.cos(yaw)), left = V(Math.cos(yaw), 0, -Math.sin(yaw));
+    for (const side of ['Left', 'Right']) {
+      const up = bones[side + 'UpLeg'], lo = bones[side + 'Leg'], ft = bones[side + 'Foot'];
+      up.getWorldPosition(ik.a); lo.getWorldPosition(ik.k); ft.getWorldPosition(ik.f);
+      const L1 = ik.a.distanceTo(ik.k), L2 = ik.k.distanceTo(ik.f), reach = (L1 + L2) * 0.66;
+      const out = (side === 'Left' ? 1 : -1) * 0.09;
+      // slide the heel forward until it is `reach` from the hip, on the ground where it lands (ankle 8 cm above it)
+      let d = 0.2;
+      for (let i = 0; i < 24; i++) {
+        ik.t.copy(ik.a).addScaledVector(fwd, d).addScaledVector(left, out);
+        ik.t.y = heightAt(ik.t.x, ik.t.z) + 0.08;
+        const r = ik.t.distanceTo(ik.a);
+        d += (reach - r) * 0.7;
+        d = Math.max(0.05, Math.min(L1 + L2, d));
+      }
+      ik.t.copy(ik.a).addScaledVector(fwd, d).addScaledVector(left, out);
+      ik.t.y = heightAt(ik.t.x, ik.t.z) + 0.08;
+      // the knee: law of cosines in the plane through hip, heel and "up"
+      const ax = ik.t.clone().sub(ik.a), dist = Math.min(ax.length(), L1 + L2 - 1e-3); ax.normalize();
+      const cosA = (L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+      const pole = V(0, 1, 0).addScaledVector(fwd, 0.3).addScaledVector(ax, -V(0, 1, 0).addScaledVector(fwd, 0.3).dot(ax)).normalize();
+      const knee = ik.a.clone().addScaledVector(ax, cosA * L1).addScaledVector(pole, sinA * L1);
+      aimBone(side + 'UpLeg', knee.clone().sub(ik.a));
+      aimBone(side + 'Leg', ik.t.clone().sub(knee));
+      aimBone(side + 'Foot', fwd.clone().add(V(0, -0.15, 0)));
+    }
+  }
+  // turn one bone (in world space) so it points at `dir`, toward its aim child
+  function aimBone(n, dir) {
+    const b = bones[n], ch = bones[childOf(n)];
+    root.updateMatrixWorld(true);
+    const a = b.getWorldPosition(V(0, 0, 0)), cur = ch.getWorldPosition(V(0, 0, 0)).sub(a).normalize();
+    const dq = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().normalize());
+    const wq = b.getWorldQuaternion(new THREE.Quaternion()), pq = b.parent.getWorldQuaternion(new THREE.Quaternion());
+    b.quaternion.copy(pq.invert().multiply(dq.multiply(wq)));
+    b.updateMatrixWorld(true);
+  }
 
   // small life while she sits: breathing in the chest, the head shifting a little, now and then a deeper breath
   const q = new THREE.Quaternion(), e = new THREE.Euler();
+  let sitQ = null;
   ctx.anims.push((dt) => {
     if (!ropeSet && POI.mine && POI.mine.shaftPos) ropeStraight();
     if (mode !== 'sit' || !ready || !root.visible) return;
     t += dt;
-    blend('sit', 'sit', 0);
+    if (!sitQ) { sitQ = {}; for (const n in bones) sitQ[n] = bones[n].quaternion.clone(); }
+    for (const n in bones) bones[n].quaternion.copy(sitQ[n]);
     const br = Math.sin(t * 1.35) * 0.02 + Math.max(0, Math.sin(t * 0.21)) ** 8 * 0.05;
     bones.Spine2.quaternion.multiply(q.setFromEuler(e.set(-br, 0, 0)));
     bones.Head.quaternion.multiply(q.setFromEuler(e.set(Math.sin(t * 0.37) * 0.03, Math.sin(t * 0.23) * 0.05, 0)));
   });
   return june;
-}
-
-// A shell of the coat over one of her meshes: the triangles whose vertices pass `keep` (bind pose, 177 units tall,
-// T-pose, +z ahead), pushed out along the smoothed normals by `offset` units and skinned to the same skeleton, so it
-// moves with her. Uses that mesh's UVs (the wool weave tiles anywhere). Vertex colours carry the grime.
-function coatShell(src, material, keep, offset) {
-  const g = src.geometry, pos = g.attributes.position, nor = g.attributes.normal, n = pos.count;
-  const M = src.matrixWorld, wp = V(0, 0, 0), key = (i) => `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
-  const scale = new THREE.Vector3().setFromMatrixScale(M).x;
-  const inCoat = new Uint8Array(n), smooth = {};
-  for (let i = 0; i < n; i++) {
-    wp.fromBufferAttribute(pos, i).applyMatrix4(M);
-    inCoat[i] = keep(wp) ? 1 : 0;
-    const k = key(i), s = smooth[k] || (smooth[k] = V(0, 0, 0));
-    s.x += nor.getX(i); s.y += nor.getY(i); s.z += nor.getZ(i);
-  }
-  const out = new Float32Array(n * 3), col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    wp.fromBufferAttribute(pos, i).applyMatrix4(M);
-    const s = smooth[key(i)].clone().normalize(), off = offset(wp) / scale;
-    out[i * 3] = pos.getX(i) + s.x * off; out[i * 3 + 1] = pos.getY(i) + s.y * off; out[i * 3 + 2] = pos.getZ(i) + s.z * off;
-    // grime: mud toward the hem and the cuffs, darker on her right side (she slid down the rock on it)
-    const m = Math.max(0, (90 - wp.y) / 18) * 0.5 + (Math.abs(wp.x) > 50 ? 0.25 : 0) + (wp.x < -5 ? 0.12 : 0);
-    const c = 1 - Math.min(0.45, m * (0.6 + 0.4 * Math.sin(wp.x * 0.7 + wp.y * 0.4)));
-    col[i * 3] = c; col[i * 3 + 1] = c * 0.97; col[i * 3 + 2] = c * 0.92;
-  }
-  const idx = g.index ? g.index.array : [...Array(n).keys()], tris = [];
-  for (let i = 0; i < idx.length; i += 3) if (inCoat[idx[i]] && inCoat[idx[i + 1]] && inCoat[idx[i + 2]]) tris.push(idx[i], idx[i + 1], idx[i + 2]);
-  const cg = new THREE.BufferGeometry();
-  cg.setAttribute('position', new THREE.BufferAttribute(out, 3));
-  cg.setAttribute('uv', g.attributes.uv);
-  cg.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  cg.setAttribute('skinIndex', g.attributes.skinIndex);
-  cg.setAttribute('skinWeight', g.attributes.skinWeight);
-  cg.setIndex(tris);
-  cg.computeVertexNormals();
-  const coat = new THREE.SkinnedMesh(cg, material);
-  coat.position.copy(src.position); coat.quaternion.copy(src.quaternion); coat.scale.copy(src.scale);
-  coat.bind(src.skeleton, src.bindMatrix);
-  coat.castShadow = true; coat.receiveShadow = true; coat.frustumCulled = false;
-  return coat;
 }

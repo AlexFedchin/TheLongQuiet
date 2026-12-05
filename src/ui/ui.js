@@ -855,7 +855,7 @@ export class UI {
 
   async credits() {
     const c = this.layers.credits;
-    c.innerHTML = `<h1>THE LONG QUIET</h1><p>A story of the Kestrel Basin</p><p style="margin-top:30px">Written and built with three.js and a lot of pine trees</p><p>Music by <b>bbatv</b>, <b>migfus20</b> and <b>SpringySpringo</b> (OpenGameArt.org) — CC BY 3.0 / 4.0</p><p>and <b>Kevin MacLeod</b> (incompetech.com) — CC BY 4.0</p><p>Field recordings &amp; foley by the <b>Freesound.org</b> community</p><p>June's figure: "Woman character" by <b>Incod ART 3D</b> (Sketchfab) — CC BY 4.0</p><p style="font-size:11px">full list in CREDITS.md</p><p style="margin-top:40px">Thank you for listening.</p>`;
+    c.innerHTML = `<h1>THE LONG QUIET</h1><p>A story of the Kestrel Basin</p><p style="margin-top:30px">Written and built with three.js and a lot of pine trees</p><p>Music by <b>bbatv</b>, <b>migfus20</b> and <b>SpringySpringo</b> (OpenGameArt.org) — CC BY 3.0 / 4.0</p><p>and <b>Kevin MacLeod</b> (incompetech.com) — CC BY 4.0</p><p>Field recordings &amp; foley by the <b>Freesound.org</b> community</p><p>June's figure: "Casual NPC Woman" by <b>Stan</b> (Sketchfab) — CC BY 4.0</p><p style="font-size:11px">full list in CREDITS.md</p><p style="margin-top:40px">Thank you for listening.</p>`;
     c.style.opacity = 0;
     c.classList.remove('hidden');
     await wait(0.1);
