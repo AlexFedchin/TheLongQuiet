@@ -247,55 +247,68 @@ export function buildJune(ctx) {
   };
   ctx.dynamic.june = june;
 
-  // on the rail: the seat of her jeans on the rail head, facing the trail, knees up and her boots flat on the ground
-  // in front of her (the legs are solved onto the terrain, which falls away from the rail); the bundle across her lap
+  // on the cart's end timber: the seat of her jeans on the timber, thighs level, boots flat on the ground in front of
+  // her (the legs are solved onto the terrain), the bundle lying across her thighs and her hands resting on top of it.
+  // Everything is placed from the solved body, so nothing passes through anything else.
   function placeSit() {
     const s = POI.orecart.seat;
     if (!s) return;
     root.position.set(s.x, s.y, s.z);
     root.rotation.set(0, s.yaw, 0);
-    sitPose();
+    blend('sit', 'sit', 0);
     root.updateMatrixWorld(true);
     root.position.y += s.y + 0.09 - world('Hips').y;
     root.updateMatrixWorld(true);
     sitPose();
-    const lap = world('LeftUpLeg').add(world('RightUpLeg')).multiplyScalar(0.5).lerp(world('LeftLeg').add(world('RightLeg')).multiplyScalar(0.5), 0.45);
-    root.add(bundle);
-    bundle.scale.setScalar(1);
-    bundle.position.copy(root.worldToLocal(lap.add(V(0, 0.1, 0))));
-    bundle.rotation.set(-0.2, Math.PI / 2 - 0.2, 0.1);
   }
-  // the sitting pose, then each leg as a two-bone chain: the heel on the ground ahead of the hip (a little out to its
-  // side), the knee bending up and forward, the foot flat
   const ik = { a: V(0, 0, 0), k: V(0, 0, 0), f: V(0, 0, 0), t: V(0, 0, 0) };
+  // two-bone chain from `a` (lengths L1, L2) to target `t`, bending toward `pole`: the middle joint
+  function solve2(a, t, L1, L2, pole) {
+    const ax = t.clone().sub(a), dist = Math.min(ax.length(), L1 + L2 - 1e-3); ax.normalize();
+    const cosA = (L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+    const pl = pole.clone().addScaledVector(ax, -pole.dot(ax)).normalize();
+    return a.clone().addScaledVector(ax, cosA * L1).addScaledVector(pl, sinA * L1);
+  }
   function sitPose() {
     blend('sit', 'sit', 0);
     root.updateMatrixWorld(true);
-    const yaw = root.rotation.y, fwd = V(Math.sin(yaw), 0, Math.cos(yaw)), left = V(Math.cos(yaw), 0, -Math.sin(yaw));
+    const yaw = root.rotation.y, fwd = V(Math.sin(yaw), 0, Math.cos(yaw)), left = V(Math.cos(yaw), 0, -Math.sin(yaw)), up = V(0, 1, 0);
+    // legs: heel on the ground ahead of the hip, about a right angle at the knee
     for (const side of ['Left', 'Right']) {
-      const up = bones[side + 'UpLeg'], lo = bones[side + 'Leg'], ft = bones[side + 'Foot'];
-      up.getWorldPosition(ik.a); lo.getWorldPosition(ik.k); ft.getWorldPosition(ik.f);
-      const L1 = ik.a.distanceTo(ik.k), L2 = ik.k.distanceTo(ik.f), reach = (L1 + L2) * 0.66;
-      const out = (side === 'Left' ? 1 : -1) * 0.09;
-      // slide the heel forward until it is `reach` from the hip, on the ground where it lands (ankle 8 cm above it)
-      let d = 0.2;
+      bones[side + 'UpLeg'].getWorldPosition(ik.a); bones[side + 'Leg'].getWorldPosition(ik.k); bones[side + 'Foot'].getWorldPosition(ik.f);
+      const L1 = ik.a.distanceTo(ik.k), L2 = ik.k.distanceTo(ik.f), reach = (L1 + L2) * 0.9;
+      const out = (side === 'Left' ? 1 : -1) * 0.07;
+      let d = 0.3;
       for (let i = 0; i < 24; i++) {
         ik.t.copy(ik.a).addScaledVector(fwd, d).addScaledVector(left, out);
-        ik.t.y = heightAt(ik.t.x, ik.t.z) + 0.08;
-        const r = ik.t.distanceTo(ik.a);
-        d += (reach - r) * 0.7;
-        d = Math.max(0.05, Math.min(L1 + L2, d));
+        ik.t.y = heightAt(ik.t.x, ik.t.z) + 0.07;
+        d = Math.max(0.05, Math.min(L1 + L2, d + (reach - ik.t.distanceTo(ik.a)) * 0.7));
       }
       ik.t.copy(ik.a).addScaledVector(fwd, d).addScaledVector(left, out);
-      ik.t.y = heightAt(ik.t.x, ik.t.z) + 0.08;
-      // the knee: law of cosines in the plane through hip, heel and "up"
-      const ax = ik.t.clone().sub(ik.a), dist = Math.min(ax.length(), L1 + L2 - 1e-3); ax.normalize();
-      const cosA = (L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist), sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
-      const pole = V(0, 1, 0).addScaledVector(fwd, 0.3).addScaledVector(ax, -V(0, 1, 0).addScaledVector(fwd, 0.3).dot(ax)).normalize();
-      const knee = ik.a.clone().addScaledVector(ax, cosA * L1).addScaledVector(pole, sinA * L1);
+      ik.t.y = heightAt(ik.t.x, ik.t.z) + 0.07;
+      const knee = solve2(ik.a, ik.t, L1, L2, up.clone().addScaledVector(fwd, 0.5));
       aimBone(side + 'UpLeg', knee.clone().sub(ik.a));
       aimBone(side + 'Leg', ik.t.clone().sub(knee));
-      aimBone(side + 'Foot', fwd.clone().add(V(0, -0.15, 0)));
+      aimBone(side + 'Foot', fwd.clone().add(V(0, -0.05, 0)));
+    }
+    // the bundle across her thighs, resting on them (thigh 7 cm thick, the bundle 9 cm half-height)
+    const thighs = [];
+    for (const side of ['Left', 'Right']) thighs.push(world(side + 'UpLeg').lerp(world(side + 'Leg'), 0.55));
+    const lap = thighs[0].add(thighs[1]).multiplyScalar(0.5).add(V(0, 0.07 + 0.09, 0));
+    root.add(bundle);
+    bundle.scale.setScalar(1 / root.getWorldScale(V(1, 1, 1)).x);
+    bundle.position.copy(root.worldToLocal(lap.clone()));
+    bundle.rotation.set(0, Math.PI / 2, 0.06);
+    // hands on top of the bundle, a hand's width either side of its middle, elbows out and back
+    for (const side of ['Left', 'Right']) {
+      const s = side === 'Left' ? 1 : -1;
+      const sh = world(side + 'Arm'), el = world(side + 'ForeArm'), wr = world(side + 'Hand');
+      const L1 = sh.distanceTo(el), L2 = el.distanceTo(wr);
+      const target = lap.clone().addScaledVector(left, s * 0.11).addScaledVector(fwd, -0.02).add(V(0, 0.09 + 0.035, 0));
+      const elbow = solve2(sh, target, L1, L2, left.clone().multiplyScalar(s * 0.8).addScaledVector(fwd, -0.6).add(V(0, -0.2, 0)));
+      aimBone(side + 'Arm', elbow.clone().sub(sh));
+      aimBone(side + 'ForeArm', target.clone().sub(elbow));
+      aimBone(side + 'Hand', fwd.clone().addScaledVector(left, -s * 0.3).add(V(0, -0.35, 0)));
     }
   }
   // turn one bone (in world space) so it points at `dir`, toward its aim child

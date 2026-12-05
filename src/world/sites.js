@@ -1219,21 +1219,20 @@ export function buildOreCart(ctx) {
   }
   ctx.addMesh(b, { cast: false });
 
-  // ---- the cart, on the rails nearest its POI
-  const P = POI.orecart;
-  let ci = 1, cd = 1e9;
-  ties.forEach((t, i) => { const d = Math.hypot(t.x - P.x, t.z - P.z); if (i > 1 && i < ties.length - 2 && d < cd) { cd = d; ci = i; } });
-  const t = ties[ci], ta = ties[ci - 1], tb = ties[ci + 1];
+  // ---- the cart, on the last run of rails before the portal, a few metres from the cave mouth
+  const ci = Math.max(2, ties.length - 4);
+  const t = ties[ci], ta = ties[ci - 1], tb = ties[Math.min(ties.length - 1, ci + 1)];
   const yaw = Math.atan2(t.dx, t.dz), pitch = Math.atan2(tb.top - ta.top, 1.4);
   const pos = V(t.x, t.top + 0.085, t.z);
-  // where June sits at dawn (light ending): on the rail a few ties down from the cart, facing the trail
-  {
-    const ts = ties[Math.min(ties.length - 2, ci + 3)], spawn = { x: POI.mine.x + 1.5, z: POI.mine.z + 10 };
-    const side = (spawn.x - ts.x) * ts.nx + (spawn.z - ts.z) * ts.nz > 0 ? 1 : -1;
-    POI.orecart.seat = { x: ts.x + ts.nx * side * gauge, z: ts.z + ts.nz * side * gauge, y: ts.top + 0.1, ground: heightAt(ts.x + ts.nx * side * 0.95, ts.z + ts.nz * side * 0.95), yaw: Math.atan2(ts.nx * side, ts.nz * side) };
-  }
+  POI.orecart.x = t.x; POI.orecart.z = t.z;
   const m = new THREE.Matrix4().compose(pos, new THREE.Quaternion().setFromEuler(new THREE.Euler(-pitch, yaw, 0, 'YXZ')), V(1, 1, 1));
   const fc = { m, rot: yaw, y: pos.y, toWorld: (x, y, z) => V(x, y, z).applyMatrix4(m) };
+  // where June sits at dawn (light ending): on the cart's back end timber (chair height), her back to the hopper,
+  // facing down the track toward the trail, boots on the ground
+  {
+    const sp = fc.toWorld(0, 0.46, -0.8);
+    POI.orecart.seat = { x: sp.x, z: sp.z, y: sp.y, yaw: yaw + Math.PI };
+  }
   const c = new GeoBuilder();
   const iron = C('#5e4a3e'), ironD = C('#3a2e28');
   const bodyCol = (lx, ly, lz, v) => mix(iron, C('#7a4a2e'), wn2(v.x * 1.4, v.y * 1.4, v.z * 1.4) * 1.2 - 0.2).multiplyScalar(0.85 + wn(v.x * 3, v.y * 3, v.z * 3) * 0.25);
